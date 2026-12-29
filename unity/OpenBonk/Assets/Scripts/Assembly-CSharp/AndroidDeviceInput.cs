@@ -10,6 +10,8 @@ internal static class AndroidDeviceInput
     internal static Vector2 Look { get; private set; }
     internal static bool HasControllerAxes { get; private set; }
     internal static bool HasControllerLook { get; private set; }
+    // Left and right, from 0 to 1.
+    internal static Vector2 Triggers { get; private set; }
     internal static Vector2 MouseDelta { get; private set; }
     internal static bool MouseCaptured { get; private set; }
     internal static bool MouseAim { get; private set; }
@@ -18,7 +20,16 @@ internal static class AndroidDeviceInput
 #if UNITY_ANDROID && !UNITY_EDITOR
     private static AndroidJavaObject activity;
     private static bool unavailable;
+    private static object[] rightStick;
 #endif
+
+    // Axes chosen in the launcher, or -1 to let the activity find them.
+    internal static void SetRightStick(int x, int y, bool invertX, bool invertY)
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        rightStick = new object[] { x, y, invertX, invertY };
+#endif
+    }
 
     internal static Vector2 CombineMovement(Vector2 stick, Vector2 dpad)
     {
@@ -47,7 +58,7 @@ internal static class AndroidDeviceInput
 
     internal static void Sample()
     {
-        Move = Look = MouseDelta = Vector2.zero;
+        Move = Look = MouseDelta = Triggers = Vector2.zero;
         HasControllerAxes = HasControllerLook = false;
         ControllerButtons = 0;
         MouseCaptured = MouseAim = false;
@@ -58,16 +69,22 @@ internal static class AndroidDeviceInput
             if (activity == null)
                 using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                     activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            if (rightStick != null)
+            {
+                activity.Call("setOpenBonkRightStick", rightStick);
+                rightStick = null;
+            }
             bool capture = WantsPointerCapture();
             activity.Call("setOpenBonkPointerCapture", capture);
             float[] state = activity.Call<float[]>("pollOpenBonkInput");
             ControllerRevision = activity.Call<int>("getOpenBonkControllerRevision");
             ControllerButtons = activity.Call<int>("getOpenBonkControllerButtons");
-            if (state == null || state.Length != 12 || !Application.isFocused) return;
+            if (state == null || state.Length != 14 || !Application.isFocused) return;
             Move = CombineMovement(new Vector2(state[0], state[1]), new Vector2(state[2], state[3]));
             Look = FilterLook(new Vector2(state[8], state[9]));
             HasControllerAxes = state[10] != 0;
             HasControllerLook = state[11] != 0;
+            Triggers = new Vector2(Mathf.Clamp01(state[12]), Mathf.Clamp01(state[13]));
             MouseCaptured = capture && state[6] != 0;
             if (MouseCaptured)
             {

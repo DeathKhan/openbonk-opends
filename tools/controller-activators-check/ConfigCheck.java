@@ -17,6 +17,14 @@ public final class ConfigCheck {
         }
         JSONObject copy=new JSONObject(settings.toString());copy.getJSONArray("rules").getJSONObject(0).put("repeatGapMs",19);invalid(copy);
         copy=new JSONObject(settings.toString());copy.getJSONArray("rules").getJSONObject(0).remove("repeat");invalid(copy);
+        copy=new JSONObject(settings.toString());copy.getJSONArray("rules").getJSONObject(0).put("button",9);valid(copy);
+        copy.getJSONArray("rules").getJSONObject(0).put("button",10);invalid(copy);
+        JSONArray all=new JSONArray();for(int i=0;i<LauncherControllerRules.BUTTONS.length;i++)all.put(LauncherControllerRules.rule(i));valid(new JSONObject(settings.toString()).put("rules",all));
+        copy=new JSONObject(settings.toString());LauncherControllerRules.putRightStick(copy,12,13,false,true);valid(copy);
+        LauncherControllerRules.putRightStick(copy,-1,-1,false,false);valid(copy);
+        for(int[] axes:new int[][]{{12,12},{12,-1},{-1,12},{12,64},{-2,-2}}){copy=new JSONObject(settings.toString());LauncherControllerRules.putRightStick(copy,axes[0],axes[1],false,false);invalid(copy);}
+        copy=new JSONObject(settings.toString());copy.put("lookAxisX",12);invalid(copy);
+        valid(new JSONObject(settings.toString()).put("digitalMove",true));invalid(new JSONObject(settings.toString()).put("digitalMove",1));invalid(new JSONObject(settings.toString()).put("lookInvertY","no"));
         System.out.println("PASS launcher controller configuration: "+checks+" assertions");
     }
 }

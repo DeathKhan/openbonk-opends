@@ -94,7 +94,7 @@ public class InputSetting : BetterSetting
 		bool triggerReady = false;
 		while (generation == nativeListenGeneration && Time.unscaledTime < timeout)
 		{
-			float left = Input.GetAxisRaw("NativeAimTrigger"), right = Input.GetAxisRaw("NativeMapTrigger");
+			float left = AndroidNativeInput.Trigger(false), right = AndroidNativeInput.Trigger(true);
 			if (left < .2f && right < .2f) triggerReady = true;
 			if (Time.unscaledTime >= ready)
 			{
@@ -106,7 +106,7 @@ public class InputSetting : BetterSetting
 				{
 					AndroidControllerBindings.Set((string)_settingValue, button);
 					// Do not deliver the binding press to the currently selected UI button.
-					while (generation == nativeListenGeneration && (Input.GetKey((KeyCode)((int)KeyCode.JoystickButton0 + button)) || (button == 6 && Input.GetAxisRaw("NativeAimTrigger") > .4f) || (button == 7 && Input.GetAxisRaw("NativeMapTrigger") > .4f))) yield return null;
+					while (generation == nativeListenGeneration && (Input.GetKey((KeyCode)((int)KeyCode.JoystickButton0 + button)) || (button == 6 && AndroidNativeInput.Trigger(false) > .4f) || (button == 7 && AndroidNativeInput.Trigger(true) > .4f))) yield return null;
 					break;
 				}
 			}
