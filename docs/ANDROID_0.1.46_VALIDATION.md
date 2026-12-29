@@ -100,6 +100,29 @@ Also checked on 0.1.46:
   option off and does not with it on. While bunny hopping for three seconds, a
   stick 12° off centre drifts to 45° with it off and stays straight with it on.
 
+## Phone checks
+
+Run on a Xiaomi Redmi 12C (Android 17) with virtual USB devices created through
+Linux uinput. To leave the phone's own OpenBonk alone, this was a side-by-side
+copy: its own app ID and name, no internet permission, and otherwise the same
+code, native libraries and game data as the signed APK. The libraries were not
+patched as on the emulator.
+
+| Check | Result |
+| --- | --- |
+| Install, import of the game ZIP, first start, first run | pass |
+| Xbox-style pad without a key layout, as in #80: right stick, camera at rest after using the triggers, RT opens the map, left stick, A, Start | pass |
+| Xbox-style pad that Android 17 has its own layout for: same checks | pass |
+| Generic HID pad, stick on Z/RZ and triggers on RX/RY: same checks | pass |
+| Axis layout of a Retroid Pocket 5, stick on Z/RZ and triggers on GAS/BRAKE: same checks | pass |
+| Keyboard in a run: D and W stop when released; Space, Tab, Left Ctrl and Esc work; the focused view accepts no text | pass |
+| Keyboard only, 5.5 minutes with level-ups, deaths and restarts | keys kept working in runs and menus, no crash |
+| Mouse camera | pass |
+| Leaving the app with W held | paused on return, key not stuck |
+| Right stick setup in the launcher | saves RX/RY and shows the values |
+| Touch mode: both sticks, A and pause | pass |
+| Starting the app and a run, more than ten times | no crash |
+
 ## Signed APK
 
 | | |
@@ -122,8 +145,10 @@ Also checked on 0.1.46:
 
 ## Coverage limits
 
-- No phone was available for this build: these are emulator results. No PDP
-  controller, Retroid Pocket 4 or Tecno Spark 30C was tested.
+- All controllers, keyboards and mice were virtual. No PDP controller, Retroid
+  Pocket 4 or Tecno Spark 30C was tested.
+- The update over 0.1.45, the test keyboard app, the L3/R3 rules and the WASD
+  option were only checked on the emulator.
 - #68's cause is not confirmed. The new rules cover pads like the one in #80 and
   devices that list no axes. A handheld's own screen mapping can also take the
   stick before apps see it; the setup dialog helps to tell these apart.
