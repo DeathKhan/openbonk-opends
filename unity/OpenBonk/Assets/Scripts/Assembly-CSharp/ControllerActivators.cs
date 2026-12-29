@@ -3,6 +3,8 @@ using System;
 // Pure timing/state policy. No Unity or Android dependencies; time is monotonic seconds.
 public static class ControllerActivators
 {
+    // A, B, X, Y, LB, RB, LT, RT, L3, R3, numbered like Unity's joystick buttons.
+    public const int ButtonCount = 10;
     public static readonly string[] Actions = { "None", "Jump", "Jump Bhop", "Interact", "Slide", "Aim", "MapOverlay", "Wallrun", "QuickReset" };
     [Serializable] public sealed class Rule
     {
@@ -19,13 +21,19 @@ public static class ControllerActivators
         public int version = 1;
         public bool enabled;
         public Rule[] rules = new Rule[0];
+        // Independent of the rules and their switch. -1 finds the right stick automatically.
+        public int lookAxisX = -1, lookAxisY = -1;
+        public bool lookInvertX, lookInvertY;
+        public bool digitalMove;
         public bool Valid()
         {
-            if (version != 1 || rules == null || rules.Length > 8) return false;
+            if (version != 1 || rules == null || rules.Length > ButtonCount) return false;
+            if (lookAxisX < -1 || lookAxisX > 63 || lookAxisY < -1 || lookAxisY > 63 ||
+                (lookAxisX < 0) != (lookAxisY < 0) || (lookAxisX >= 0 && lookAxisX == lookAxisY)) return false;
             int seen = 0;
             foreach (var r in rules)
             {
-                if (r == null || r.button < 0 || r.button > 7 || (seen & (1 << r.button)) != 0 ||
+                if (r == null || r.button < 0 || r.button >= ButtonCount || (seen & (1 << r.button)) != 0 ||
                     r.tapAction < 0 || r.tapAction >= Actions.Length || r.holdAction < 0 || r.holdAction >= Actions.Length ||
                     r.holdDelayMs < 100 || r.holdDelayMs > 3000 || r.pressMs < 1 || r.pressMs > 2000 ||
                     r.repeatGapMs < 20 || r.repeatGapMs > 2000) return false;

@@ -29,6 +29,16 @@ public static class AndroidNativeInput
 		float scale = (magnitude - deadZone) / ((1f - deadZone) * magnitude);
 		return new Vector2(Mathf.Clamp(raw.x * scale, -1f, 1f), Mathf.Clamp(raw.y * scale, -1f, 1f));
 	}
+	// The same eight directions that WASD gives, from half the stick's travel. The game
+	// lets each axis build up to full speed, so without this a slight sideways push drifts
+	// into a diagonal, and a diagonal push accelerates less than two held keys.
+	internal static Vector2 ToEightDirections(Vector2 stick)
+	{
+		float magnitude = stick.magnitude;
+		if (magnitude < 1f / 3f) return Vector2.zero; // 0.5 before the dead zone
+		float edge = magnitude * .38268343f; // sin(22.5 degrees), so all eight are equally wide
+		return new Vector2(Mathf.Abs(stick.x) < edge ? 0f : Mathf.Sign(stick.x), Mathf.Abs(stick.y) < edge ? 0f : Mathf.Sign(stick.y));
+	}
 	internal static float CombineMoveAxis(float keyboard, float stick) => Mathf.Abs(keyboard) >= Mathf.Abs(stick) ? keyboard : stick;
 	internal static float ResolveUiAxis(string axis, bool nativeAxes, Vector2 nativeMove,
 		Func<KeyCode, bool> key, Func<string, float> legacy)
@@ -53,7 +63,15 @@ public static class AndroidNativeInput
 	private static Vector2 MoveStick()
 	{
 		var legacy = ApplyMoveStickDeadZone(new Vector2(Input.GetAxisRaw("NativeStickMoveHorizontal"), Input.GetAxisRaw("NativeStickMoveVertical")));
-		return new Vector2(CombineMoveAxis(legacy.x, AndroidDeviceInput.Move.x), CombineMoveAxis(legacy.y, AndroidDeviceInput.Move.y));
+		var stick = new Vector2(CombineMoveAxis(legacy.x, AndroidDeviceInput.Move.x), CombineMoveAxis(legacy.y, AndroidDeviceInput.Move.y));
+		return AndroidControllerActivators.DigitalMove ? ToEightDirections(stick) : stick;
+	}
+	// Unity only reads dedicated trigger axes. Android's own events also cover pads
+	// whose triggers use other axes, so prefer them once a controller sends any.
+	internal static float Trigger(bool right)
+	{
+		if (AndroidDeviceInput.HasControllerAxes) return right ? AndroidDeviceInput.Triggers.y : AndroidDeviceInput.Triggers.x;
+		return Input.GetAxisRaw(right ? "NativeMapTrigger" : "NativeAimTrigger");
 	}
 
 	internal static void RefreshChestHorizontalNavigation(bool chestOpen, bool allowAD)
@@ -98,7 +116,7 @@ public static class AndroidNativeInput
 	{
 		AndroidDeviceInput.Sample();
 		AndroidTouchInput.Sample();
-		float left = Input.GetAxisRaw("NativeAimTrigger"), right = Input.GetAxisRaw("NativeMapTrigger");
+		float left = Trigger(false), right = Trigger(true);
 		AndroidControllerActivators.Sample(left, right);
 		SampleAction(aimTrigger, "Aim", left, right);
 		SampleAction(mapTrigger, "MapOverlay", left, right);

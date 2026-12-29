@@ -32,7 +32,7 @@ public static class AndroidControllerBindingsCheck
                     Check(locale == null, "duplicate locale " + code); locale = candidate;
                 }
                 Check(locale != null, "Spanish locale " + code); LocalizationSettings.SelectedLocale = locale;
-                Check(AndroidControllerBindings.ButtonName(-2) == "Sin asignar" && AndroidControlText.PressButton == "Pulsa un botón" && AndroidControlText.Fixed == "Fijo" && AndroidControlText.SwapMenuButtons == "Intercambiar A/B en menús" && AndroidControllerBindings.ButtonName(8) == "Botón 8", "Spanish controller labels");
+                Check(AndroidControllerBindings.ButtonName(-2) == "Sin asignar" && AndroidControlText.PressButton == "Pulsa un botón" && AndroidControlText.Fixed == "Fijo" && AndroidControlText.SwapMenuButtons == "Intercambiar A/B en menús" && AndroidControllerBindings.ButtonName(8) == "L3" && AndroidControllerBindings.ButtonName(9) == "R3" && AndroidControllerBindings.ButtonName(12) == "Botón 12", "Spanish controller labels");
             }
             LocalizationSettings.SelectedLocale = AssetDatabase.LoadAssetAtPath<Locale>("Assets/Localization/Locales/English (en).asset");
             Check(AndroidControllerBindings.ButtonName(-2) == "Unbound" && AndroidControlText.PressButton == "Press a button", "English controller labels");

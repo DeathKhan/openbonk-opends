@@ -4,7 +4,9 @@ Choose **Controller** in the launcher's **Controls** tab. In the game's settings
 select a controller action and press the desired button. Jump, Interact, Slide,
 Aim, Quick Reset, Map Overlay and Wallrun can be rebound. Triggers are supported;
 assigning an occupied button swaps the conflicting action. Menu A/B swapping is
-separate from gameplay bindings. Movement and camera sticks are not rebindable.
+separate from gameplay bindings. The left stick moves and the right stick turns
+the camera; the launcher can set [which axes](#right-stick) the right stick uses
+and make the left stick move [like WASD](#left-stick-like-wasd).
 
 ## Android handheld movement
 
@@ -18,13 +20,66 @@ Version 0.1.45-beta extends that fallback to right-stick camera control and
 left-stick/D-pad menu navigation. It recognizes centered Z/RZ and RX/RY right
 sticks, preserves camera settings and keyboard navigation, and uses native
 neutral samples so stale Unity axes cannot keep the camera or menu moving.
-Physical Retroid confirmation is still pending; see
-[0.1.45 validation](ANDROID_0.1.45_VALIDATION.md).
+The #68 reporter then confirmed menus, but not the camera; see
+[Right stick](#right-stick) for the 0.1.46-beta follow-up.
 
 If movement still fails, report the exact OpenBonk version, Android version,
 controller model, handheld controller mode, whether left/right sticks work, and
 whether the D-pad works in menus versus gameplay. Test without a touchscreen
 mapping overlay so it does not intercept the physical controller.
+
+## Right stick
+
+Android names axes, not sticks. The right stick can be Z/RZ or RX/RY, and on
+some pads the other pair is the triggers. Every one of them is reported from -1
+to 1, so the range cannot tell them apart. Version 0.1.45-beta always preferred
+Z/RZ, which on such pads made the triggers turn the camera (#80).
+
+Since 0.1.46-beta the game decides per controller:
+
+- With only one of the pairs, that is the right stick.
+- With both, the pair that has a flat zone is the stick: Linux gives an
+  Xbox-style pad's sticks a flat zone and its triggers none.
+- If both or neither have one, Z/RZ is the stick on pads with dedicated trigger
+  axes and on generic HID pads, and RX/RY on the rest.
+- The pair left over drives LT and RT.
+- When the device sending the events lists no axes at all, as a handheld's
+  virtual controller may do, the layout comes from the connected controller
+  that does. If there is none, whichever pair moves turns the camera.
+
+If the camera still does not follow the stick, open **Launcher → Controls →
+Controller sticks → Right stick** and follow the two steps: push the stick
+right, let go, then push it down. The dialog shows the axis values it receives,
+which are useful in a report. **Use automatic** goes back to the rules above.
+A setup only applies to controllers that have the chosen axes.
+
+If the values in that dialog do not change on a handheld, its own screen or
+touch mapping is taking the stick before apps can see it. Turn that mapping off
+in the handheld's controls menu.
+
+## Left stick like WASD
+
+**Launcher → Controls → Controller sticks → Left stick moves like WASD** makes
+the left stick send the same eight directions a keyboard gives, from half its
+travel (#67). It is off by default and does not affect touch movement.
+
+The game accelerates forward and sideways separately, each up to full speed. With
+the option off, a slight sideways push therefore drifts into a diagonal, and a
+diagonal push accelerates each direction at about 70% of a held key. With it on,
+a mostly straight push stays straight and diagonals accelerate like two held
+keys, which helps when chaining bunny hops. Running speed on the ground is the
+same either way.
+
+## Physical keyboards
+
+Android offers each physical key to the active keyboard app first whenever a
+text field has focus. Until 0.1.45-beta a run gave focus to the game surface,
+which counts as a text field, so a keyboard app could take WASD as typing (#81).
+Since 0.1.46-beta a plain view holds focus during a run and keys go to the game.
+
+WASD moves, Space jumps, E interacts, Left Ctrl slides, Tab shows the map and Esc
+pauses. The mouse turns the camera and its right button aims. These keys cannot
+be changed yet.
 
 ## Samsung DeX and physical mice
 
@@ -52,10 +107,11 @@ for Retroid Pocket 4 or Samsung DeX testing; those reports remain open.
 ## Launcher tap / hold rules (0.1.42-beta)
 
 In **Launcher → Controls → Controller tap / hold**, enable custom button rules
-and choose A, B, X, Y, LB, RB, LT or RT. Each button has its own **Use custom
-rule** switch. Both switches must be on; otherwise the usual in-game binding
-is used. A rule replaces only that button's gameplay binding. Menu controls
-and other buttons retain their existing behavior.
+and choose A, B, X, Y, LB, RB, LT, RT, or L3 and R3 (the stick clicks, since
+0.1.46-beta). Each button has its own **Use custom rule** switch. Both switches
+must be on; otherwise the usual in-game binding is used. A rule replaces only
+that button's gameplay binding. Menu controls and other buttons retain their
+existing behavior.
 
 Choose a normal action and a hold action independently. **Jump** and **Jump
 (Ignore Extra Jumps)** are separate choices: the latter uses the game's
@@ -85,7 +141,7 @@ in `controller-activators.json` separately from normal in-game bindings and
 reload when the game starts or regains focus. Menus, focus loss, app suspension
 and controller disconnects cancel active rules; release the button before
 activating it again. The same rules apply to connected controllers using the
-standard Android button events and Unity trigger axes; labels use Xbox names.
+standard Android button events and trigger axes; labels use Xbox names.
 Digital rules use native Android press/release state so a stale Unity button
 state cannot keep a repeat running after release.
 

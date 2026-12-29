@@ -27,6 +27,16 @@ public static class AndroidDeviceInputCheck
         Check(Look(new Vector2(.2f, -.1f)), Vector2.zero, "look dead zone");
         Check(Look(new Vector2(.8f, -.6f)), new Vector2(.8f, -.6f), "look sign and magnitude");
         Check(Look(new Vector2(4, -4)), new Vector2(1, -1), "look clamp");
+        var eight = typeof(AndroidNativeInput).GetMethod("ToEightDirections", BindingFlags.Static | BindingFlags.NonPublic);
+        Vector2 Eight(float x, float y) => (Vector2)eight.Invoke(null, new object[] { new Vector2(x, y) });
+        Check(Eight(0, 0), Vector2.zero, "WASD stick at rest");
+        Check(Eight(.2f, .2f), Vector2.zero, "WASD stick needs half its travel");
+        Check(Eight(.4f, 0), Vector2.right, "WASD stick has no speeds in between");
+        Check(Eight(-1, .3f), Vector2.left, "WASD stick keeps an uneven push straight");
+        Check(Eight(.38f, .92f), Vector2.up, "WASD straight sector edge");
+        Check(Eight(.4f, .92f), Vector2.one, "WASD diagonal sector edge");
+        Check(Eight(.7f, -.7f), new Vector2(1, -1), "WASD diagonal is two full keys");
+        Check(Eight(0, -1), Vector2.down, "WASD D-pad stays the same");
         var nav = typeof(AndroidNativeInput).GetMethod("ResolveUiAxis", BindingFlags.Static | BindingFlags.NonPublic);
         float Nav(string axis, bool available, Vector2 move, float legacy, params KeyCode[] keys)
         {
@@ -55,10 +65,17 @@ public static class AndroidDeviceInputCheck
         var hasLook = type.GetProperty("HasControllerLook", BindingFlags.Static | BindingFlags.NonPublic);
         var nativeLook = type.GetProperty("Look", BindingFlags.Static | BindingFlags.NonPublic);
         var nativeMove = type.GetProperty("Move", BindingFlags.Static | BindingFlags.NonPublic);
+        var nativeTriggers = type.GetProperty("Triggers", BindingFlags.Static | BindingFlags.NonPublic);
+        var trigger = typeof(AndroidNativeInput).GetMethod("Trigger", BindingFlags.Static | BindingFlags.NonPublic);
+        float Trigger(bool right) => (float)trigger.Invoke(null, new object[] { right });
         GameObject uiTest = null;
         try
         {
+            nativeTriggers.SetValue(null, new Vector2(.7f, .2f));
+            Axis(Trigger(false), 0, "Unity triggers before native axes");
             nativeAxes.SetValue(null, true); hasLook.SetValue(null, true);
+            Axis(Trigger(false), .7f, "native left trigger");
+            Axis(Trigger(true), .2f, "native right trigger");
             nativeLook.SetValue(null, new Vector2(.75f, -.5f));
             Axis(AndroidNativeInput.GetAxis("Look Horizontal"), .75f, "native horizontal reaches camera action");
             Axis(AndroidNativeInput.GetAxis("Look Vertical"), -.5f, "native vertical reaches camera action");
@@ -75,12 +92,12 @@ public static class AndroidDeviceInputCheck
         }
         finally
         {
-            nativeAxes.SetValue(null, false); hasLook.SetValue(null, false); nativeLook.SetValue(null, Vector2.zero); nativeMove.SetValue(null, Vector2.zero);
+            nativeAxes.SetValue(null, false); hasLook.SetValue(null, false); nativeLook.SetValue(null, Vector2.zero); nativeMove.SetValue(null, Vector2.zero); nativeTriggers.SetValue(null, Vector2.zero);
             if (uiTest != null) UnityEngine.Object.DestroyImmediate(uiTest);
         }
         AndroidInputBindingCheck.Run();
         AndroidMenuSwapCheck.Run();
         AndroidControllerBindingsCheck.Run();
-        Debug.Log("AndroidDeviceInputCheck PASS: movement, native look/menu fallback and existing controller regressions");
+        Debug.Log("AndroidDeviceInputCheck PASS: movement, WASD stick, native look/menu/trigger input and existing controller regressions");
     }
 }

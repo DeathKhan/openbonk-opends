@@ -8,7 +8,7 @@ import org.json.*;
 
 /** Dedicated settings file shared with Unity; normal in-game bindings are untouched. */
 final class LauncherControllerRules {
-    static final String[] BUTTONS = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT"};
+    static final String[] BUTTONS = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3"};
     private static File path(Context context) throws IOException {
         File dir = context.getExternalFilesDir(null);
         if (dir == null) throw new IOException("App storage is unavailable");
@@ -33,16 +33,26 @@ final class LauncherControllerRules {
     static void validate(JSONObject value) throws JSONException {
         number(value, "version", 1, 1); flag(value, "enabled");
         JSONArray rules = value.getJSONArray("rules");
-        if (rules.length() > 8) throw new JSONException("Too many controller rules");
+        if (rules.length() > BUTTONS.length) throw new JSONException("Too many controller rules");
         int seen = 0;
         for (int i = 0; i < rules.length(); i++) {
-            JSONObject r = rules.getJSONObject(i); int button = number(r, "button", 0, 7);
+            JSONObject r = rules.getJSONObject(i); int button = number(r, "button", 0, BUTTONS.length - 1);
             if ((seen & (1 << button)) != 0) throw new JSONException("Duplicate controller button");
             seen |= 1 << button;
             flag(r, "enabled"); flag(r, "tapOnPress"); flag(r, "keepTapOnHold"); flag(r, "repeat");
             number(r, "tapAction", 0, 8); number(r, "holdAction", 0, 8);
             number(r, "holdDelayMs", 100, 3000); number(r, "pressMs", 1, 2000); number(r, "repeatGapMs", 20, 2000);
         }
+        // Stick settings are optional: files saved before 0.1.46 do not have them.
+        if (value.has("lookAxisX") || value.has("lookAxisY")) {
+            int x = number(value, "lookAxisX", -1, 63), y = number(value, "lookAxisY", -1, 63);
+            if ((x < 0) != (y < 0) || (x >= 0 && x == y)) throw new JSONException("Invalid right stick");
+        }
+        for (String key : new String[]{"lookInvertX", "lookInvertY", "digitalMove"}) if (value.has(key)) flag(value, key);
+    }
+    /** Axes of -1 return the right stick to automatic. */
+    static void putRightStick(JSONObject value, int x, int y, boolean invertX, boolean invertY) throws JSONException {
+        value.put("lookAxisX", x).put("lookAxisY", y).put("lookInvertX", invertX).put("lookInvertY", invertY);
     }
     private static void flag(JSONObject o, String key) throws JSONException {
         if (!(o.get(key) instanceof Boolean)) throw new JSONException("Invalid " + key);

@@ -4,8 +4,11 @@ import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.text.InputType;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.*;
+import java.util.Locale;
 import org.json.*;
 
 /** Touch and D-pad accessible editor. Edits are drafts until Save succeeds. */
@@ -31,21 +34,75 @@ final class LauncherControllerPanel {
     private CheckBox check(String s,boolean value) { CheckBox c=new CheckBox(a);c.setText(s);c.setTextSize(13);c.setTextColor(ink);c.setButtonTintList(ColorStateList.valueOf(ink));c.setChecked(value);return c; }
     private String tr(String en,String spanish) { return es ? spanish : en; }
     private void render() {
-        panel.removeAllViews();a.divider(panel,10);panel.addView(a.cardTitle(tr("Controller tap / hold","Pulsar / mantener en el mando")));
+        panel.removeAllViews();renderSticks();
+        a.divider(panel,10);panel.addView(a.cardTitle(tr("Controller tap / hold","Pulsar / mantener en el mando")));
         panel.addView(text(tr("Give a button separate normal and hold actions. Rules apply during gameplay only; other buttons keep their in-game bindings.","Asigná acciones distintas al pulsar y mantener. Solo se aplican durante la partida; los demás botones conservan sus asignaciones.")));
         CheckBox master=check(tr("Enable custom button rules","Activar reglas de botones"),settings.optBoolean("enabled"));panel.addView(master);
         master.setOnCheckedChangeListener((v,on)->{
             try { JSONObject draft=new JSONObject(settings.toString());draft.put("enabled",on);LauncherControllerRules.save(a,draft);settings=draft;saved(); }
-            catch(Exception e) { master.setOnCheckedChangeListener(null);master.setChecked(settings.optBoolean("enabled"));render();status.setText(tr("Could not save changes.","No se pudieron guardar los cambios.")); }
+            catch(Exception e) { master.setOnCheckedChangeListener(null);master.setChecked(settings.optBoolean("enabled"));render();notSaved(); }
         });
-        for(int i=0;i<8;i++) {
+        for(int i=0;i<LauncherControllerRules.BUTTONS.length;i++) {
             final int index=i;
             JSONObject r=find(i);String summary=r==null||!r.optBoolean("enabled")?tr("In-game binding","Asignación del juego"):
                 actions[r.optInt("tapAction")]+" / "+actions[r.optInt("holdAction")];
-            panel.addView(button(LauncherControllerRules.BUTTONS[i]+" — "+summary,()->edit(index)),a.buttonParams());
+            panel.addView(button(name(i)+" — "+summary,()->edit(index)),a.buttonParams());
         }
         status=text(tr("Saved rules apply on the next launch or return to the game. Button labels use Xbox names; Android mappings may vary by controller.","Las reglas se aplican al iniciar o volver al juego. Las etiquetas usan nombres Xbox; Android puede variar según el mando."));panel.addView(status);
     }
+    private String name(int button) {
+        String name=LauncherControllerRules.BUTTONS[button];
+        return button==8?name+tr(" (left stick click)"," (clic del stick izquierdo)"):button==9?name+tr(" (right stick click)"," (clic del stick derecho)"):name;
+    }
+    private void renderSticks() {
+        a.divider(panel,10);panel.addView(a.cardTitle(tr("Controller sticks","Sticks del mando")));
+        int x=settings.optInt("lookAxisX",-1),y=settings.optInt("lookAxisY",-1);
+        panel.addView(button(tr("Right stick (camera)","Stick derecho (cámara)")+" — "+(x<0?tr("Automatic","Automático"):axis(x)+" / "+axis(y)),this::detectRightStick),a.buttonParams());
+        panel.addView(text(tr("If the right stick does not move the camera, or a trigger does, set it up here.","Si el stick derecho no mueve la cámara, o la mueve un gatillo, configuralo acá.")));
+        CheckBox digital=check(tr("Left stick moves like WASD","Mover el stick izquierdo como WASD"),settings.optBoolean("digitalMove"));panel.addView(digital);
+        digital.setOnCheckedChangeListener((v,on)->{
+            try { JSONObject draft=new JSONObject(settings.toString());draft.put("digitalMove",on);LauncherControllerRules.save(a,draft);settings=draft;saved(); }
+            catch(Exception e) { render();notSaved(); }
+        });
+        panel.addView(text(tr("Eight directions at full strength, like WASD on a keyboard. A straight push stays straight and diagonals speed up faster, which helps with bunny hops.","Ocho direcciones a plena potencia, como WASD en un teclado. Al empujar derecho vas derecho y en diagonal acelerás más, lo que ayuda con los saltos encadenados.")));
+    }
+    private static String axis(int axis) { return MotionEvent.axisToString(axis).replace("AXIS_",""); }
+    private void detectRightStick() {
+        LinearLayout form=column();form.setPadding(a.dp(18),a.dp(4),a.dp(18),0);
+        TextView step=text("");step.setTextSize(16);form.addView(step);
+        TextView seen=text(tr("No stick movement yet.","Todavía no se detectó movimiento.")+"\n");form.addView(seen);
+        form.addView(text(tr("Do not touch the triggers. If nothing changes on a handheld, turn off its own screen or touch mapping: it takes over the stick before apps see it.","No toques los gatillos. Si no cambia nada en una consola portátil, desactivá su mapeo táctil o de pantalla: usa el stick antes de que llegue a las apps.")));
+        Runnable right=()->step.setText(tr("1 of 2: push the right stick all the way right, then let go.","1 de 2: llevá el stick derecho hasta la derecha y soltalo."));right.run();
+        ScrollView scroll=new ScrollView(a);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(a).setTitle(tr("Set up right stick","Configurar stick derecho")).setView(scroll)
+            .setNegativeButton(tr("Cancel","Cancelar"),null).setNeutralButton(tr("Use automatic","Usar automático"),(d,w)->saveRightStick(-1,-1,false,false)).create();
+        a.showDialog(dialog);
+        LauncherStickDetector detector=new LauncherStickDetector();
+        dialog.getWindow().getDecorView().setOnGenericMotionListener((v,event)->{
+            if(!event.isFromSource(InputDevice.SOURCE_JOYSTICK)||event.getActionMasked()!=MotionEvent.ACTION_MOVE)return false;
+            seen.setText(readings(event));
+            if(detector.sample(event)&&detector.done()) {
+                dialog.dismiss();saveRightStick(detector.x,detector.y,detector.invertX,detector.invertY);
+            } else if(detector.x<0)right.run();
+            else step.setText(tr("2 of 2: now push it all the way down.","2 de 2: ahora llevalo hasta abajo."));
+            return false;
+        });
+    }
+    /** Shown while setting up, so a report can say what this controller sends. */
+    private static String readings(MotionEvent event) {
+        InputDevice device=event.getDevice();
+        StringBuilder s=new StringBuilder(device==null?"?":device.getName()).append('\n');
+        for(int axis:new int[]{MotionEvent.AXIS_Z,MotionEvent.AXIS_RZ,MotionEvent.AXIS_RX,MotionEvent.AXIS_RY,MotionEvent.AXIS_LTRIGGER,MotionEvent.AXIS_RTRIGGER,MotionEvent.AXIS_BRAKE,MotionEvent.AXIS_GAS})
+            if(OpenBonkControllerAxes.range(device,axis)!=null||event.getAxisValue(axis)!=0)s.append(axis(axis)).append(String.format(Locale.ROOT," %.2f   ",event.getAxisValue(axis)));
+        return s.toString();
+    }
+    private void saveRightStick(int x,int y,boolean invertX,boolean invertY) {
+        try {
+            JSONObject draft=new JSONObject(settings.toString());LauncherControllerRules.putRightStick(draft,x,y,invertX,invertY);
+            LauncherControllerRules.save(a,draft);settings=draft;render();saved();
+        } catch(Exception e) { notSaved(); }
+    }
+    private void notSaved() { status.setText(tr("Could not save changes.","No se pudieron guardar los cambios.")); }
     private JSONObject find(int button) {
         JSONArray rules=settings.optJSONArray("rules");
         for(int i=0;i<rules.length();i++)if(rules.optJSONObject(i).optInt("button")==button)return rules.optJSONObject(i);
@@ -83,7 +140,7 @@ final class LauncherControllerPanel {
             duration.setEnabled(repeat.isChecked());gap.setEnabled(repeat.isChecked());repeat.setOnCheckedChangeListener((v,on)->{duration.setEnabled(on);gap.setEnabled(on);});
             form.addView(text(tr("Repeat timing follows game frames. Releasing the button, opening menus, losing focus or disconnecting stops the rule. Jump actions stay separate; no keyboard keys are simulated.","La repetición sigue los cuadros del juego. Soltar, abrir menús, perder el foco o desconectar detiene la regla. Los saltos son acciones separadas; no se simulan teclas.")));
             TextView error=text("");form.addView(error);ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);scroll.addView(form);
-            AlertDialog dialog=new AlertDialog.Builder(a).setTitle(LauncherControllerRules.BUTTONS[button]+tr(" button rule",": regla del botón")).setView(scroll)
+            AlertDialog dialog=new AlertDialog.Builder(a).setTitle(name(button)+tr(": button rule",": regla del botón")).setView(scroll)
                 .setNegativeButton(tr("Cancel","Cancelar"),null).setPositiveButton(tr("Save","Guardar"),null).create();
             a.showDialog(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{

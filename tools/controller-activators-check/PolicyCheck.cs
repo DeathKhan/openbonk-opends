@@ -20,10 +20,16 @@ static class PolicyCheck
         e=Make(new ControllerActivators.Rule{enabled=true});e.Step(.1,32,true);e.Step(.41,32,true);e.Step(20,32,true);Check(!e.Held("Jump Bhop"),"hitch releases without catch-up burst");e.Step(20.01,32,true);Check(!e.Held("Jump Bhop"),"gap preserved after hitch");
         var settings=new ControllerActivators.Settings{enabled=false,rules=new[]{r}};e=new ControllerActivators.Engine(settings);e.Step(0,0,true);e.Step(1,32,true);Check(e.Consumed==0&&!e.Held("Jump"),"master disabled passes through");
         settings.enabled=true;settings.rules=new[]{new ControllerActivators.Rule{enabled=false}};e=new ControllerActivators.Engine(settings);Check(e.Consumed==0,"disabled individual rule passes through");
-        settings.rules=new[]{r,r};Check(!settings.Valid(),"duplicate buttons rejected");settings.rules=new[]{new ControllerActivators.Rule{button=8}};Check(!settings.Valid(),"unsupported buttons rejected");
+        settings.rules=new[]{r,r};Check(!settings.Valid(),"duplicate buttons rejected");settings.rules=new[]{new ControllerActivators.Rule{button=10}};Check(!settings.Valid(),"unsupported buttons rejected");
         settings.rules=new[]{new ControllerActivators.Rule{repeatGapMs=0}};Check(!settings.Valid(),"unbounded repeat rejected");settings.rules=new[]{new ControllerActivators.Rule{tapAction=100}};Check(!settings.Valid(),"unknown action rejected");settings.rules=null;Check(!settings.Valid(),"null rule array rejected");
         var a=new ControllerActivators.Rule{button=0,enabled=true,tapAction=5,holdAction=0};var b=new ControllerActivators.Rule{button=1,enabled=true,tapAction=5,holdAction=0};
         e=new ControllerActivators.Engine(new ControllerActivators.Settings{enabled=true,rules=new[]{a,b}});e.Step(0,0,true);e.Step(.1,3,true);Check(e.Down("Aim"),"two rules merge same action");e.Step(.2,2,true);Check(e.Held("Aim")&&!e.Up("Aim"),"releasing one does not release other");e.Step(.3,0,true);Check(e.Up("Aim"),"last release clears action");
+        settings=new ControllerActivators.Settings{enabled=true,rules=new ControllerActivators.Rule[10]};for(int i=0;i<10;i++)settings.rules[i]=new ControllerActivators.Rule{button=i,enabled=true,tapAction=i==9?3:1,holdAction=0};
+        Check(settings.Valid(),"every button can have a rule");e=new ControllerActivators.Engine(settings);Check(e.Consumed==1023,"stick clicks consumed");
+        e.Step(0,0,true);e.Step(.1,1<<9,true);Check(e.Down("Interact")&&!e.Held("Jump"),"R3 interacts");e.Step(.2,0,true);Check(e.Up("Interact"),"R3 release");
+        settings=new ControllerActivators.Settings();Check(settings.Valid()&&settings.lookAxisX==-1&&settings.lookAxisY==-1&&!settings.digitalMove,"sticks are automatic and analog by default");
+        settings.lookAxisX=12;settings.lookAxisY=13;Check(settings.Valid(),"right stick axes");
+        settings.lookAxisY=12;Check(!settings.Valid(),"one axis cannot be both directions");settings.lookAxisY=-1;Check(!settings.Valid(),"half a right stick rejected");settings.lookAxisY=64;Check(!settings.Valid(),"unknown axis rejected");
         Console.WriteLine("PASS controller activators: "+checks+" assertions");
     }
 }
