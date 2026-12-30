@@ -115,7 +115,7 @@ public final class OpenDsPresentation extends Presentation {
         int h = c.getHeight();
         c.drawRect(0, 0, w, h, bgPaint);
 
-        float radius = Math.min(w * 0.36f, h * 0.44f);
+        float radius = Math.min(w * 0.33f, h * 0.39f);
         float cx = w * 0.40f;
         float cy = h * 0.50f;
         dstRect.set(cx - radius, cy - radius, cx + radius, cy + radius);
@@ -133,9 +133,9 @@ public final class OpenDsPresentation extends Presentation {
         }
         c.drawCircle(cx, cy, radius, ringPaint);
 
-        // Draw synchronized N / E / S / W cardinal markers around the bezel
+        // Draw synchronized N / E / S / W cardinal markers cleanly outside the bezel
         float yaw = headingDegrees;
-        float labelRadius = radius + 28f;
+        float labelRadius = radius + 46f;
         float vOffset = -(compassPaint.descent() + compassPaint.ascent()) * 0.5f;
         for (int i = 0; i < CARDINALS.length; i++) {
             double rad = Math.toRadians(cardinalScreenAngle(i, yaw));
