@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.opends;
+
+import android.content.Context;
+import android.hardware.display.DisplayManager;
+import android.view.Display;
+
+/**
+ * Finds the built-in secondary touchscreen on dual-screen Android handhelds
+ * (Retroid Pocket Duo Lite Plus, AYN Thor, and generic presentation panels).
+ */
+public final class OpenDsDisplayFinder {
+    // android.view.Display.FLAG_TRUSTED (hidden API constant)
+    public static final int FLAG_TRUSTED = 1 << 7;
+
+    private OpenDsDisplayFinder() {}
+
+    public static boolean isRetroidDuoPanel(int displayId, String name, int flags) {
+        int required = FLAG_TRUSTED | Display.FLAG_PRESENTATION;
+        return displayId != Display.DEFAULT_DISPLAY
+            && "Built-in Screen#2".equals(name)
+            && (flags & (required | Display.FLAG_PRIVATE)) == required;
+    }
+
+    public static boolean isAynThorPanel(int displayId, String name, int flags) {
+        return displayId != Display.DEFAULT_DISPLAY
+            && "Screen-2".equals(name)
+            && (flags & Display.FLAG_PRIVATE) == 0;
+    }
+
+    public static boolean isGenericPresentationPanel(int displayId, int flags) {
+        return displayId != Display.DEFAULT_DISPLAY
+            && (flags & Display.FLAG_PRESENTATION) != 0
+            && (flags & Display.FLAG_PRIVATE) == 0;
+    }
+
+    /**
+     * Returns a priority score (higher is better), or 0 if not a usable secondary display.
+     */
+    public static int scoreDisplay(int displayId, String name, int flags, boolean valid) {
+        if (!valid) return 0;
+        if (isRetroidDuoPanel(displayId, name, flags)) return 100;
+        if (isAynThorPanel(displayId, name, flags)) return 90;
+        if (isGenericPresentationPanel(displayId, flags)) return 50;
+        return 0;
+    }
+
+    public static Display findSecondaryDisplay(Context context) {
+        DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+        if (dm == null) return null;
+
+        Display best = null;
+        int bestScore = 0;
+        for (Display d : dm.getDisplays()) {
+            if (d == null) continue;
+            int score = scoreDisplay(d.getDisplayId(), d.getName(), d.getFlags(), d.isValid());
+            if (score > bestScore) {
+                bestScore = score;
+                best = d;
+            }
+        }
+        return best;
+    }
+}
