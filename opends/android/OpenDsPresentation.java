@@ -29,6 +29,8 @@ public final class OpenDsPresentation extends Presentation {
 
     private final Object frameLock = new Object();
     private Bitmap mapBitmap;
+    private volatile int zoom;
+    public void zoomBy(int delta) { zoom = Math.max(0, Math.min(4, zoom + delta)); }
     private volatile float headingDegrees;
     private volatile ActionListener listener;
     private SurfaceView surfaceView;
@@ -122,7 +124,10 @@ public final class OpenDsPresentation extends Presentation {
 
         synchronized (frameLock) {
             if (mapBitmap != null && !mapBitmap.isRecycled()) {
-                srcRect.set(0, 0, mapBitmap.getWidth(), mapBitmap.getHeight());
+                int step = zoom;
+                int dx = mapBitmap.getWidth() * step / 12;
+                int dy = mapBitmap.getHeight() * step / 12;
+                srcRect.set(dx, dy, mapBitmap.getWidth() - dx, mapBitmap.getHeight() - dy);
                 c.save();
                 clipPath.reset();
                 clipPath.addCircle(cx, cy, radius, Path.Direction.CW);

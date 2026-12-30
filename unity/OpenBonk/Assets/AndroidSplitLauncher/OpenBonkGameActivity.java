@@ -48,8 +48,16 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
         }
     };
 
+    public dev.opends.OpenDsHost openDs;
+
+    @Override protected void onResume() {
+        super.onResume();
+        openDs.resume();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        openDs = new dev.opends.OpenDsHost(this);
         inputManager = (InputManager)getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(devices, null);
         playFocus = createPlayFocus();
@@ -245,6 +253,7 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
     }
 
     @Override protected void onPause() {
+        openDs.pause();
         captureWanted = false;
         updatePointerCapture();
         clearController();

@@ -9,6 +9,8 @@ This guide is for developers on Linux x86-64. It builds OpenBonk from this check
 
 ## Prerequisites
 
+For this fork, run `bash opends/stage.sh` before the Unity export. See [OpenDS build inputs](../opends/README.md#build-the-android-and-unity-inputs).
+
 - Git, Python 3.13 with `venv`, a C++17 compiler, `tar`, and substantial free disk space for Unity and intermediate files. Allow at least 35 GB for a dual-platform build; local tests recovered space during the run by removing verified intermediate Gradle exports. The output must be on a filesystem that permits executing generated scripts; a `noexec` mount caused Gradle's Android build to fail in a local test.
 - [Unity 2023.2.22f1](https://unity.com/releases/editor/archive) with Android Build Support, its SDK, NDK and OpenJDK. Activate Unity in Unity Hub before building.
 - [AssetRipper 2.0.0](https://github.com/AssetRipper/AssetRipper/releases/tag/2.0.0), Linux x64 free edition. The executable must report `AssetRipper.GUI.Web 2.0.0`.

@@ -9,6 +9,13 @@ public final class OpenDsDisplayFinderTest {
     }
 
     public static void main(String[] args) {
+        check(OpenDsHost.canPresent(true, true, false, 2, -1, 0), "No panel host required");
+        check(!OpenDsHost.canPresent(true, true, false, 2, 2, 0), "Yield the occupied screen");
+        check(OpenDsHost.canPresent(true, true, false, 2, 3, 0), "Ignore unrelated panels");
+        check(!OpenDsHost.canPresent(true, true, false, 2, -1, 2), "Never cover the game");
+        check(!OpenDsHost.canPresent(true, true, true, 2, -1, 0), "Wait for panel ownership");
+        check(!OpenDsHost.canPresent(false, true, false, 2, -1, 0), "Release when paused");
+        check(!OpenDsHost.canPresent(true, false, false, 2, -1, 0), "Release after a run");
         int duoFlags = OpenDsDisplayFinder.FLAG_TRUSTED | Display.FLAG_PRESENTATION;
         check(OpenDsDisplayFinder.isRetroidDuoPanel(2, "Built-in Screen#2", duoFlags),
             "Should match Retroid Pocket Duo Lite Plus panel");

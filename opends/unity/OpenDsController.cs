@@ -140,6 +140,7 @@ namespace OpenDS
 
         private void DisposeRing()
         {
+            if (_pending && !_req.done) _req.WaitForCompletion();
             _pending = false;
             _bufferBytes = 0;
             for (int i = 0; i < _ring.Length; i++)

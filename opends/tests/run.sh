@@ -12,6 +12,9 @@ trap 'rm -rf "$TMP"' EXIT
 javac --release 11 -cp "$ANDROID_JAR" -d "$TMP" \
     "$ROOT/android/OpenDsDisplayFinder.java" \
     "$ROOT/android/OpenDsNative.java" \
+    "$ROOT/android/OpenDsHost.java" \
+    "$ROOT/interop/DualKitTalk.java" \
+    "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherDroidDeck.java" \
     "$ROOT/android/OpenDsPresentation.java" \
     "$ROOT/tests/OpenDsDisplayFinderTest.java"
 

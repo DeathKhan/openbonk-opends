@@ -85,7 +85,7 @@ public final class SplitDataLauncher extends Activity {
     private Button choose;
     private Button play;
     private EditText playerNameField;
-    private Button chooseSteam;
+    private Button chooseSteam, useDroidDeck;
     private LauncherSteamUi steamUi;
     private Button chooseProfile;
     private Button exportCurrentProfile;
@@ -174,10 +174,13 @@ public final class SplitDataLauncher extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(20), dp(6), dp(16), dp(6));
         header.setBackgroundColor(PANEL);
-        TextView title = uiText("OPENBONK", 22, GOLD);
+        TextView title = uiText("OpenBonk\nOpenDS", 17, GOLD);
         title.setTypeface(DISPLAY);
-        title.setLetterSpacing(0.045f);
-        header.addView(title, new LinearLayout.LayoutParams(wide ? dp(154) : -1, dp(38)));
+        title.setLetterSpacing(0);
+        title.setMaxLines(2);
+        title.setIncludeFontPadding(false);
+        title.setAutoSizeTextTypeUniformWithConfiguration(10, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        header.addView(title, new LinearLayout.LayoutParams(wide ? dp(154) : -1, dp(44)));
         title.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout tabs = new LinearLayout(this);
         header.addView(tabs, new LinearLayout.LayoutParams(wide ? 0 : -1, dp(44), wide ? 1 : 0));
@@ -207,6 +210,7 @@ public final class SplitDataLauncher extends Activity {
         } catch (IOException ignored) { }
         mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mascot.setPadding(dp(6), dp(8), dp(6), dp(8));
+        if (mascot.getDrawable() == null) art.setVisibility(View.GONE);
         art.addView(mascot, new android.widget.FrameLayout.LayoutParams(-1, -1));
         body.addView(art, new LinearLayout.LayoutParams(wide ? 0 : -1, dp(wide ? 232 : 140), wide ? 0.85f : 0));
 
@@ -249,6 +253,15 @@ public final class SplitDataLauncher extends Activity {
         choose.setOnClickListener(v -> openPicker()); choose.setEnabled(false);
         styleButton(choose, false);
         if (embeddedData()) choose.setVisibility(View.GONE);
+        useDroidDeck = new Button(this);
+        useDroidDeck.setText(es ? "Megabonk encontrado · Usar ZIP de DroidDeck" : "Megabonk detected · Use DroidDeck ZIP");
+        useDroidDeck.setVisibility(View.GONE);
+        useDroidDeck.setEnabled(false);
+        useDroidDeck.setOnClickListener(v -> {
+            if (chooseSteam.isEnabled() && IMPORT_GATE.begin()) prepareSteamZip(LauncherDroidDeck.ZIP);
+        });
+        styleButton(useDroidDeck, true);
+        dataCard.addView(useDroidDeck, buttonParams());
         chooseSteam = new Button(this); chooseSteam.setText(es ? "ZIP de archivos de Megabonk" : "Megabonk game files ZIP");
         chooseSteam.setOnClickListener(v -> openSteamPicker()); chooseSteam.setEnabled(false);
         styleButton(chooseSteam, true); dataCard.addView(chooseSteam, buttonParams());
@@ -433,7 +446,7 @@ public final class SplitDataLauncher extends Activity {
             tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
             tab.setOnClickListener(v -> {
                 boolean game = index == 0;
-                art.setVisibility(game ? View.VISIBLE : View.GONE);
+                art.setVisibility(game && mascot.getDrawable() != null ? View.VISIBLE : View.GONE);
                 right.setVisibility(game ? View.VISIBLE : View.GONE);
                 contentParams.setMarginStart(wide && game ? dp(12) : 0);
                 contentParams.topMargin = !wide && game ? dp(12) : 0;
@@ -488,6 +501,14 @@ public final class SplitDataLauncher extends Activity {
         gameStatusCard.addView(gameVersion);
 
         setContentView(layout);
+        new Thread(() -> {
+            if (!LauncherDroidDeck.detected(getApplicationContext())) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || play.isEnabled()) return;
+                useDroidDeck.setVisibility(View.VISIBLE);
+                styleButton(chooseSteam, false);
+            });
+        }, "DroidDeck ZIP check").start();
         (LauncherOnlineUi.UPDATE.snapshot().busy ? tabButtons[4] : tabButtons[0]).performClick();
         checkData();
         long lastCheck = launcherPrefs.getLong("last_update_check", 0);
@@ -1187,6 +1208,8 @@ public final class SplitDataLauncher extends Activity {
         choose.setText(LauncherDiagnosticIntegration.available(this)
             ? (es ? "Importar datos Android preparados" : "Import prepared Android data")
             : (ready ? (es ? "Cambiar datos" : "Change data") : (es ? "Seleccionar datos" : "Choose data")));
+        useDroidDeck.setEnabled(!ready);
+        if (ready) useDroidDeck.setVisibility(View.GONE);
         choose.setEnabled(true); chooseSteam.setEnabled(true); chooseProfile.setEnabled(true); exportCurrentProfile.setEnabled(true); play.setEnabled(ready);
         if (steamUi != null) { steamUi.setDataReady(ready); steamUi.setEnabled(true); }
         mods.setEnabled(true); importModButton.setEnabled(true); onlineMods.setEnabled(true); updateButton.setEnabled(!LauncherOnlineUi.UPDATE.snapshot().busy);
@@ -1196,6 +1219,7 @@ public final class SplitDataLauncher extends Activity {
     private void setImportBusy() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         gameDataStatus.setText(es ? "◌  Preparando archivos…" : "◌  Preparing files…"); gameDataStatus.setTextColor(MUTED);
+        useDroidDeck.setEnabled(false);
         choose.setEnabled(false); chooseSteam.setEnabled(false); chooseProfile.setEnabled(false); exportCurrentProfile.setEnabled(false);
         play.setEnabled(false); mods.setEnabled(false); importModButton.setEnabled(false); onlineMods.setEnabled(false); updateButton.setEnabled(false);
         if (steamUi != null) steamUi.setEnabled(false);
@@ -1503,6 +1527,7 @@ public final class SplitDataLauncher extends Activity {
             Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE); pick.setType("*/*");
             pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            LauncherDroidDeck.configure(pick);
             startActivityForResult(pick, PICK_STEAM);
         } catch (Exception e) { message.setText(es ? "No se pudo abrir el selector de archivos." : "Could not open the file picker."); }
     }
@@ -2177,7 +2202,11 @@ public final class SplitDataLauncher extends Activity {
             message.setText(es ? "Ya hay una importación en curso." : "An import is already in progress.");
             return;
         }
-        if (request == PICK_STEAM) { prepareSteamZip(data.getData()); return; }
+        if (request == PICK_STEAM) {
+            LauncherDroidDeck.remember(this, data.getData());
+            prepareSteamZip(data.getData());
+            return;
+        }
         if (request == PICK_PROFILE) { prepareProfileZip(data.getData()); return; }
         if (request == PICK_MOD) { importMod(data.getData()); return; }
         setImportBusy();
