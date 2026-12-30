@@ -29,14 +29,18 @@ public final class OpenDsPresentation extends Presentation {
 
     private final Object frameLock = new Object();
     private Bitmap mapBitmap;
+    private volatile float headingDegrees;
     private volatile ActionListener listener;
     private SurfaceView surfaceView;
+
+    private static final String[] CARDINALS = {"N", "E", "S", "W"};
 
     private final Paint bgPaint = new Paint();
     private final Paint mapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint btnPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint compassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
     private final Rect srcRect = new Rect();
     private final RectF dstRect = new RectF();
@@ -55,6 +59,24 @@ public final class OpenDsPresentation extends Presentation {
         textPaint.setColor(Color.WHITE);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTextSize(42f);
+        compassPaint.setColor(Color.WHITE);
+        compassPaint.setTextAlign(Paint.Align.CENTER);
+        compassPaint.setTextSize(44f);
+        compassPaint.setFakeBoldText(true);
+    }
+
+    /** Sets player/camera yaw in degrees (0 = North, 90 = East, 180 = South, 270 = West). */
+    public void setHeadingDegrees(float yawDegrees) {
+        this.headingDegrees = yawDegrees;
+    }
+
+    /**
+     * Returns screen angle in degrees (0 = top/12-o'clock, increasing clockwise)
+     * for cardinal index 0=N, 1=E, 2=S, 3=W given player heading yawDegrees.
+     */
+    public static float cardinalScreenAngle(int cardinalIndex, float yawDegrees) {
+        float deg = (cardinalIndex * 90f - yawDegrees) % 360f;
+        return deg < 0f ? deg + 360f : deg;
     }
 
     @Override
@@ -110,6 +132,17 @@ public final class OpenDsPresentation extends Presentation {
             }
         }
         c.drawCircle(cx, cy, radius, ringPaint);
+
+        // Draw synchronized N / E / S / W cardinal markers around the bezel
+        float yaw = headingDegrees;
+        float labelRadius = radius + 28f;
+        float vOffset = -(compassPaint.descent() + compassPaint.ascent()) * 0.5f;
+        for (int i = 0; i < CARDINALS.length; i++) {
+            double rad = Math.toRadians(cardinalScreenAngle(i, yaw));
+            float lx = cx + (float) (Math.sin(rad) * labelRadius);
+            float ly = cy - (float) (Math.cos(rad) * labelRadius) + vOffset;
+            c.drawText(CARDINALS[i], lx, ly, compassPaint);
+        }
 
         float bx = w * 0.78f;
         float bw = w * 0.18f;

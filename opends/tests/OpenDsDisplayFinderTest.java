@@ -24,6 +24,15 @@ public final class OpenDsDisplayFinderTest {
             "Thor panel should score 90");
         check(OpenDsDisplayFinder.scoreDisplay(2, "Built-in Screen#2", duoFlags, false) == 0,
             "Invalid display must score 0");
+
+        // Cardinal compass angle checks (0=top, 90=right, 180=bottom, 270=left)
+        check(OpenDsPresentation.cardinalScreenAngle(0, 0f) == 0f, "N at top when facing N");
+        check(OpenDsPresentation.cardinalScreenAngle(1, 0f) == 90f, "E at right when facing N");
+        check(OpenDsPresentation.cardinalScreenAngle(3, 270f) == 0f, "W at top when facing W");
+        check(OpenDsPresentation.cardinalScreenAngle(0, 270f) == 90f, "N at right when facing W");
+        check(OpenDsPresentation.cardinalScreenAngle(1, 270f) == 180f, "E at bottom when facing W");
+        check(OpenDsPresentation.cardinalScreenAngle(2, 270f) == 270f, "S at left when facing W");
+
         System.out.println("OpenDsDisplayFinderTest: ALL PASSED");
     }
 }

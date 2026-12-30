@@ -26,9 +26,13 @@ namespace OpenDS
         [Tooltip("Optional top-screen minimap camera to mute (keeping enabled=true) while DS is active.")]
         public Camera topMinimapCamera;
 
+        [Tooltip("Optional player/camera transform whose Y-axis yaw drives the compass bezel.")]
+        public Transform headingSource;
+
         public bool IsFullMapOpen { get; set; }
 
         private readonly NativeArray<byte>[] _ring = new NativeArray<byte>[2];
+        private readonly float[] _ringYaw = new float[2];
         private int _ringIndex;
         private int _bufferBytes;
         private bool _pending;
@@ -39,7 +43,8 @@ namespace OpenDS
         private CameraClearFlags _savedMinimapClear;
         private bool _minimapMuted;
 
-        public event Action<IntPtr, int, int> OnMapFrameReady;
+        /// <summary>Fires with (rgbaPtr, width, height, synchronizedYawDegrees).</summary>
+        public event Action<IntPtr, int, int, float> OnMapFrameReady;
 
         private void OnDisable()
         {
@@ -76,12 +81,13 @@ namespace OpenDS
                     unsafe
                     {
                         void* ptr = NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(_ring[_ringIndex]);
-                        OnMapFrameReady?.Invoke((IntPtr)ptr, w, h);
+                        OnMapFrameReady?.Invoke((IntPtr)ptr, w, h, _ringYaw[_ringIndex]);
                     }
                 }
                 _ringIndex ^= 1;
             }
 
+            _ringYaw[_ringIndex] = headingSource != null ? headingSource.eulerAngles.y : 0f;
             _req = AsyncGPUReadback.RequestIntoNativeArray(ref _ring[_ringIndex], mapRenderTexture, 0, TextureFormat.RGBA32);
             _pending = true;
         }
