@@ -1,3 +1,6 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/openbonk_mascot" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:fillColor="#0D1919" android:fillType="evenOdd" android:pathData="M0 0H96V96H0Z" />
+    <path android:fillColor="#FFCE58" android:fillType="evenOdd" android:pathData="M22 16H74V19H77V48H19V19H22ZM25 22V42H71V22ZM19 51H77V76H74V79H22V76H19ZM33 56V74H63V56Z" />
+    <path android:fillColor="#F4F8F2" android:fillType="evenOdd" android:pathData="M38 27H43V32H38ZM53 27H58V32H53ZM43 34H53V38H43ZM22 63H25V60H27V63H30V66H27V69H25V66H22ZM66 65H69V68H66ZM71 60H74V63H71Z" />
+    <path android:fillColor="#FFCE58" android:fillType="evenOdd" android:pathData="M48 58L56 71L48 68L40 71Z" />
+</vector>

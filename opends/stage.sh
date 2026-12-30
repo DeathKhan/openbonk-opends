@@ -23,5 +23,5 @@ cp "$root/interop/LICENSE-Apache-2.0" "$tmp/aar/"
 (cd "$tmp/aar" && zip -qr "$tmp/opends.aar" .)
 cp "$tmp/opends.aar" "$assets/Plugins/Android/"
 cp "$root/unity/OpenDsController.cs" "$assets/OpenDS/Readback/"
-echo '{"name":"OpenDS.Readback","allowUnsafeCode":true,"references":["Unity.Collections"]}' >"$assets/OpenDS/Readback/OpenDS.Readback.asmdef"
-cp "$root/unity/OpenDsRun.cs" "$assets/OpenDS/"
+echo '{"name":"OpenDS.Readback","allowUnsafeCode":true}' >"$assets/OpenDS/Readback/OpenDS.Readback.asmdef"
+cp "$root"/unity/OpenDs{Run,Survey,Choices}.cs "$assets/OpenDS/"

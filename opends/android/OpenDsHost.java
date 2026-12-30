@@ -98,6 +98,22 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         if (old != null) old.dismiss();
     }
 
+    public boolean wantsFrames() {
+        OpenDsPresentation current = map;
+        return current != null && current.mapVisible;
+    }
+
+    public void publish(String scene, String nearby, String run, String gear, String[] labels, int[] actions) {
+        OpenDsPresentation current = map;
+        if (current == null) return;
+        ui.post(() -> {
+            if (map == current) current.pages.update(scene, nearby, run, gear, labels, actions);
+        });
+    }
+
+    public void onChoice(int token) {
+        if (map != null && token > 3) command.compareAndSet(0, token);
+    }
     public boolean isPresenting() { return map != null; }
     public int takeCommand() { return command.getAndSet(0); }
     public void onZoomIn() { if (map != null) map.zoomBy(1); }

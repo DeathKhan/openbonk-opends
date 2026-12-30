@@ -25,6 +25,7 @@ public final class OpenDsPresentation extends Presentation {
         void onZoomIn();
         void onZoomOut();
         void onTogglePause();
+        void onChoice(int token);
     }
 
     private final Object frameLock = new Object();
@@ -34,6 +35,8 @@ public final class OpenDsPresentation extends Presentation {
     private volatile float headingDegrees;
     private volatile ActionListener listener;
     private SurfaceView surfaceView;
+    OpenDsPages pages;
+    volatile boolean mapVisible;
 
     private static final String[] CARDINALS = {"N", "E", "S", "W"};
 
@@ -85,8 +88,14 @@ public final class OpenDsPresentation extends Presentation {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         surfaceView = new SurfaceView(getContext());
+        surfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
+            public void surfaceCreated(SurfaceHolder holder) { mapVisible = true; }
+            public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {}
+            public void surfaceDestroyed(SurfaceHolder holder) { mapVisible = false; }
+        });
         surfaceView.setOnTouchListener((v, ev) -> handleTouch(ev));
-        setContentView(surfaceView);
+        pages = new OpenDsPages(getContext(), surfaceView, listener::onChoice);
+        setContentView(pages);
     }
 
     public Bitmap ensureBitmap(int width, int height) {
@@ -100,10 +109,12 @@ public final class OpenDsPresentation extends Presentation {
     }
 
     public void presentFrame() {
-        if (surfaceView == null) return;
+        if (!mapVisible || surfaceView == null) return;
         SurfaceHolder holder = surfaceView.getHolder();
         if (holder == null || !holder.getSurface().isValid()) return;
-        Canvas canvas = holder.lockCanvas();
+        Canvas canvas;
+        try { canvas = holder.lockCanvas(); }
+        catch (IllegalArgumentException | IllegalStateException lostSurface) { return; }
         if (canvas == null) return;
         try {
             drawFrame(canvas);
@@ -117,6 +128,10 @@ public final class OpenDsPresentation extends Presentation {
         int h = c.getHeight();
         c.drawRect(0, 0, w, h, bgPaint);
 
+        float unit = Math.min(w / 1280f, h / 864f);
+        ringPaint.setStrokeWidth(8f * unit);
+        textPaint.setTextSize(Math.min(42f * unit, w * .057f));
+        compassPaint.setTextSize(44f * unit);
         float radius = Math.min(w * 0.33f, h * 0.39f);
         float cx = w * 0.40f;
         float cy = h * 0.50f;
@@ -140,7 +155,7 @@ public final class OpenDsPresentation extends Presentation {
 
         // Draw synchronized N / E / S / W cardinal markers cleanly outside the bezel
         float yaw = headingDegrees;
-        float labelRadius = radius + 46f;
+        float labelRadius = radius + 46f * unit;
         float vOffset = -(compassPaint.descent() + compassPaint.ascent()) * 0.5f;
         for (int i = 0; i < CARDINALS.length; i++) {
             double rad = Math.toRadians(cardinalScreenAngle(i, yaw));

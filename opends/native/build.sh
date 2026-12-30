@@ -11,6 +11,6 @@ OUT_DIR="${1:-$SCRIPT_DIR/build/arm64-v8a}"
 mkdir -p "$OUT_DIR"
 
 "$CC" -O2 -Wall -Wextra -shared -fPIC -Wl,-z,max-page-size=16384 \
-    "$SCRIPT_DIR/opends_blit.c" -ljnigraphics -o "$OUT_DIR/libopends.so"
+    "$SCRIPT_DIR/opends_blit.c" "$SCRIPT_DIR/survey.c" -Wl,-soname,libopends.so -Wl,--no-undefined -lm -ljnigraphics -o "$OUT_DIR/libopends.so"
 
 echo "Built $OUT_DIR/libopends.so"

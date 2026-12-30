@@ -84,6 +84,15 @@ public class FullMap : MonoBehaviour
 		visitedCords[index] = true;
 		revealedIndices.Add(index);
 	}
+	public float CopyExploration(byte[] destination)
+	{
+		if (pixels == null || destination.Length != pixels.Length || worldSize <= 0f ||
+			ChallengesTracker.HasChallengeModifier("blind")) return 0f;
+		// The normal full-map UI defers applying explored cells until it opens.
+		RevealFog();
+		for (int i = 0; i < pixels.Length; ++i) destination[i] = pixels[i].r;
+		return worldSize;
+	}
 	private bool IsMapOpen() { return mapsOpen > 0; }
 	private void RevealFog()
 	{
