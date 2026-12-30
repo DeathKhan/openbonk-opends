@@ -3,244 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenBonk OpenDS — Open-Source Dual-Screen Architecture for Android Handhelds</title>
-  <meta name="description" content="Open-source GPLv3 dual-screen support and zero-stall AsyncGPUReadback performance for OpenBonk on Retroid Pocket Duo and AYN Thor.">
+  <meta name="description" content="Explore a dual-screen layout for Megabonk on Android. See a run on both screens and learn how to import your game files.">
+  <title>OpenBonk OpenDS — Megabonk on two screens</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#">OpenBonk OpenDS</a>
-      <nav class="nav">
-        <a href="#showcase">Screens</a>
-        <a href="#benchmarks">Benchmarks</a>
-        <a href="#comparison">Why OpenDS</a>
-        <a href="#architecture">Architecture</a>
-        <a class="nav-cta" href="https://github.com/DeathKhan/openbonk-opends">GitHub</a>
-      </nav>
+<header>
+  <a class="brand" href="./"><svg aria-hidden="true" viewBox="0 0 30 32" width="30" height="32" fill="currentColor"><path fill-rule="evenodd" d="M2 0h26v2h2v12H0V2h2zm2 4v6h22V4zM0 17h30v13h-2v2H2v-2H0zm8 3v8h14v-8z"/></svg>OpenBonk OpenDS</a>
+  <nav><a href="#setup">Setup</a><a href="https://github.com/DeathKhan/openbonk-opends">GitHub ↗</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Fight up top.<br><span>Map below.</span></h1>
+      <p>Keep an eye on the horde while you check the way to your next chest. OpenDS aims to bring Megabonk to dual-screen Android handhelds.</p>
+      <p class="note">OpenDS is in development. There’s no APK yet.</p>
+      <a class="action" href="#play">What can I play now? ↓</a>
     </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <h1>Locked 60 FPS dual-screen OpenBonk, built in the open.</h1>
-          <p class="lead">
-            An open-source GPLv3 dual-screen module for Retroid Pocket Duo Lite Plus, AYN Thor,
-            and Android clamshell handhelds. Replaces blocking GPU readbacks with double-buffered
-            <code>AsyncGPUReadback</code>, cutting whole-device power to <strong>3.26 W</strong>
-            while preserving every visual effect and dual-screen control.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/DeathKhan/openbonk-opends">View Repository</a>
-            <a class="btn btn-secondary" href="#benchmarks">Read Benchmarks</a>
-          </div>
-          <dl class="hero-metrics">
-            <div>
-              <dt>Steady Gameplay</dt>
-              <dd>59.94 FPS at 3.26 W</dd>
-            </div>
-            <div>
-              <dt>Energy / Frame</dt>
-              <dd>54.3 mJ (-40% vs baseline)</dd>
-            </div>
-            <div>
-              <dt>255-Enemy + Boss Swarm</dt>
-              <dd>59.87 FPS at 4.06 W</dd>
-            </div>
-          </dl>
-        </div>
-
-        <figure class="hero-visual">
-          <img src="shots/dual-forest.png" alt="Retroid Pocket Duo Lite Plus running Green Forest on the top OLED and live rotating compass map on the bottom OLED">
-          <figcaption>Retroid Pocket Duo Lite Plus: top 1080p gameplay with bottom live rotating compass map.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="showcase" class="section">
-      <div class="wrap">
-        <h2>Both Screens, Zero Compromise</h2>
-        <p class="section-intro">
-          Captured directly from a Retroid Pocket Duo Lite Plus on battery discharge.
-          Switch views below to inspect the top display, the lower compass panel, or the 255-enemy boss stress test.
-        </p>
-
-        <div class="tabs" role="tablist" aria-label="Screenshot views">
-          <button class="tab is-active" role="tab" aria-selected="true" data-img="shots/dual-forest.png" data-caption="Dual-screen clamshell layout: full 16:9 action on top, live rotating compass map and controls below.">Dual Layout</button>
-          <button class="tab" role="tab" aria-selected="false" data-img="shots/forest-top.png" data-caption="Top display (1920x1080): clean HUD with the redundant top-right minimap removed and hidden cameras suppressed.">Top Screen</button>
-          <button class="tab" role="tab" aria-selected="false" data-img="shots/forest-bottom.png" data-caption="Bottom display: frame-synchronized N/E/S/W compass bezel, fog of war, chests, landmarks, and touch zoom controls.">Bottom Map</button>
-          <button class="tab" role="tab" aria-selected="false" data-img="shots/boss-swarm-255.png" data-caption="255 active enemies + Boss stress test holding 59.87 FPS (p99 = 16.67 ms) at 4.06 W and 37.2 C skin temperature.">255-Enemy Swarm</button>
-          <button class="tab" role="tab" aria-selected="false" data-img="shots/launcher-setup.png" data-caption="On-device setup screen: import your Megabonk game files ZIP, prepared Android data, Steam sync, or save profile ZIP.">Setup &amp; Game Files</button>
-        </div>
-
-        <figure class="viewer">
-          <img id="viewer-img" src="shots/dual-forest.png" alt="OpenBonk OpenDS dual-screen capture">
-          <figcaption id="viewer-caption">Dual-screen clamshell layout: full 16:9 action on top, live rotating compass map and controls below.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="benchmarks" class="section section-alt">
-      <div class="wrap">
-        <h2>Measured Power &amp; Frame Pacing</h2>
-        <p class="section-intro">
-          All runs measured on battery discharge (27 °C battery, Thermal Status 0, 48 kHz AAudio with 0 underruns)
-          on a Retroid Pocket Duo Lite Plus (CQ7790S / Adreno 722).
-        </p>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Configuration</th>
-                <th class="num">FPS</th>
-                <th class="num">&gt;20 ms</th>
-                <th class="num">Power</th>
-                <th class="num">mJ / Frame</th>
-                <th class="num">Peak Skin</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Unmodified DS baseline (<code>v0.1.45-ds.5</code>)</td>
-                <td class="num">49.21</td>
-                <td class="num">21.79%</td>
-                <td class="num">4.464 W</td>
-                <td class="num">90.71</td>
-                <td class="num">—</td>
-              </tr>
-              <tr>
-                <td>Optimized — Retroid Standard</td>
-                <td class="num">59.97</td>
-                <td class="num">0.00%</td>
-                <td class="num">3.657 W</td>
-                <td class="num">60.98</td>
-                <td class="num">38.5 °C</td>
-              </tr>
-              <tr>
-                <td>Optimized — Retroid Performance</td>
-                <td class="num">59.90</td>
-                <td class="num">0.11%</td>
-                <td class="num">3.618 W</td>
-                <td class="num">60.40</td>
-                <td class="num">39.9 °C</td>
-              </tr>
-              <tr class="row-best">
-                <td><strong>Optimized — PULSE Custom (515–975 MHz GPU)</strong></td>
-                <td class="num"><strong>59.94</strong></td>
-                <td class="num"><strong>0.11%</strong></td>
-                <td class="num"><strong>3.256 W</strong></td>
-                <td class="num"><strong>54.32</strong></td>
-                <td class="num"><strong>35.9 °C</strong></td>
-              </tr>
-              <tr>
-                <td>255-Enemy + Boss Stress Swarm (PULSE Custom)</td>
-                <td class="num">59.87</td>
-                <td class="num">0.21%</td>
-                <td class="num">4.057 W</td>
-                <td class="num">67.76</td>
-                <td class="num">37.2 °C</td>
-              </tr>
-            </tbody>
-          </table>
+    <figure>
+      <div class="shell">
+        <a class="screen" href="shots/run-top.png"><img src="shots/run-top.png" width="1920" height="1080" alt="Enlarge the top screen showing the Forest run"></a>
+        <div class="base">
+          <i aria-hidden="true"></i>
+          <a class="screen" href="shots/run-bottom.png"><img src="shots/run-bottom.png" alt="Enlarge the same run’s lower map and compass"></a>
+          <i aria-hidden="true"></i>
         </div>
       </div>
-    </section>
-
-    <section id="comparison" class="section">
-      <div class="wrap">
-        <h2>Why OpenBonk OpenDS Is Superior</h2>
-        <div class="compare-grid">
-          <article class="compare-item">
-            <h3>Open-source GPLv3 dual-screen module</h3>
-            <p>
-              Instead of distributing an opaque closed-source binary, the entire dual-screen display finder,
-              Presentation host, ARM64 NEON blitter, and Unity readback controller live in plain source under
-              <code>opends/</code> under GNU GPL-3.0-or-later.
-            </p>
-          </article>
-          <article class="compare-item">
-            <h3>Multi-device display discovery</h3>
-            <p>
-              Supports Retroid Pocket Duo Lite Plus (<code>Built-in Screen#2</code>), AYN Thor
-              (<code>Screen-2</code>), and generic non-private Android presentation displays out of the box.
-            </p>
-          </article>
-          <article class="compare-item">
-            <h3>Zero GPU pipeline stalls</h3>
-            <p>
-              Kernel KGSL traces showed synchronous <code>Texture2D.ReadPixels</code> caused 100% of
-              <code>adreno_drawctxt_wait</code> stalls (183 ms/s GPU idle). Double-buffered
-              <code>AsyncGPUReadback</code> eliminates every stall and cuts map tick time from 7.51 ms to 0.85 ms.
-            </p>
-          </article>
-          <article class="compare-item">
-            <h3>No wasted off-screen camera passes</h3>
-            <p>
-              Disables the hidden 1024&times;1024 <code>MapCamera</code> while the full map is closed and mutes
-              the hidden 512&times;512 <code>MinimapCamera</code> without breaking the lower-screen map feed.
-            </p>
-          </article>
-          <article class="compare-item">
-            <h3>Frame-synchronized compass &amp; NEON copy</h3>
-            <p>
-              Player heading yaw is snapshotted per readback ring slot so <code>N / E / S / W</code> never drifts
-              out of phase with the map texture, while ARM64 NEON flips and fills alpha in ~0.13 ms.
-            </p>
-          </article>
-          <article class="compare-item">
-            <h3>Clean Vulkan &amp; audio defaults</h3>
-            <p>
-              Multithreaded Vulkan (without native graphics jobs, which regressed power by +0.52 W on Adreno)
-              paired with 48 kHz / 512-sample audio eliminates AAudio underruns.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="architecture" class="section section-alt">
-      <div class="wrap">
-        <h2>Module Layout</h2>
-        <ul class="file-list">
-          <li><code>opends/android/OpenDsDisplayFinder.java</code> — Priority-scored secondary display matcher for Retroid Duo, AYN Thor, and generic presentation panels.</li>
-          <li><code>opends/android/OpenDsPresentation.java</code> — Pre-allocated Canvas/SurfaceView host with rotating cardinal compass bezel and touch actions.</li>
-          <li><code>opends/native/opends_blit.c</code> — ARM64 NEON vertical-flip + opaque-alpha RGBA JNI blitter into <code>AndroidBitmap</code>.</li>
-          <li><code>opends/unity/OpenDsController.cs</code> — Double-buffered <code>AsyncGPUReadback.RequestIntoNativeArray</code> streamer and hidden camera manager.</li>
-          <li><code>opends/tests/OpenDsDisplayFinderTest.java</code> — Automated display-matching and compass-angle verification suite.</li>
-        </ul>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p>
-        <code>opends/</code> and this site are licensed under <strong>GNU GPL-3.0-or-later</strong>.
-        Upstream <a href="https://github.com/martin2844/OpenBonk">OpenBonk</a> files remain under their original copyright.
-        Requires your own copy of Megabonk; no game assets are distributed.
-      </p>
+      <figcaption>Bonk Duo test build on a Retroid Pocket Duo Lite Plus.<br>Select either screen for a closer look.</figcaption>
+    </figure>
+  </section>
+  <section id="play">
+    <h2>Play Megabonk on Android</h2>
+    <p>These two community projects are available today. Both need your own Steam copy of Megabonk.</p>
+    <div class="choice">
+      <div><h3>One screen</h3><p>Use OpenBonk on a compatible Android device, including a handheld while you wait for second-screen support.</p></div>
+      <div><a href="https://github.com/martin2844/OpenBonk/releases">Get OpenBonk ↗</a><a href="https://github.com/martin2844/OpenBonk/blob/main/docs/install/en.md">Installation guide</a></div>
     </div>
-  </footer>
-
-  <script>
-    const tabs = document.querySelectorAll('.tab');
-    const img = document.getElementById('viewer-img');
-    const cap = document.getElementById('viewer-caption');
-    tabs.forEach(btn => {
-      btn.addEventListener('click', () => {
-        tabs.forEach(b => {
-          b.classList.remove('is-active');
-          b.setAttribute('aria-selected', 'false');
-        });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-selected', 'true');
-        img.src = btn.dataset.img;
-        cap.textContent = btn.dataset.caption;
-      });
+    <div class="choice">
+      <div><h3>Two screens on AYN Thor</h3><p>OpenBonkDS is a separate release for this handheld. The Bonk Duo preview above is based on it.</p></div>
+      <div><a href="https://github.com/Maddex712/OpenBonkDS/releases">Get OpenBonkDS ↗</a><a href="https://github.com/Maddex712/OpenBonkDS/blob/main/GUIDE.md">Player guide</a></div>
+    </div>
+  </section>
+  <section id="setup">
+    <h2>From Steam to your first run</h2>
+    <p>Install the app you chose above, then bring your game files over from your computer.</p>
+    <p><b>Already used DroidDeck?</b> If you prepared Megabonk in Ports, check Downloads → DroidDeckPorts for Megabonk.zip and skip to step 3. This transfers game files only. Saves are separate.</p>
+    <div class="guide">
+      <ol>
+        <li><strong>Find the game folder.</strong> In Steam, open Megabonk’s <b>Manage → Browse local files</b>.</li>
+        <li><strong>Zip the whole <code>Megabonk_Data</code> folder.</strong> Open the ZIP and check that you see that folder first. Copy it to Downloads on your handheld.</li>
+        <li><strong>Choose Megabonk game files ZIP.</strong> In the Game tab, tap the gold button and select your ZIP. The option below it is for previously prepared Android data.</li>
+        <li><strong>Wait for Data ready.</strong> Preparing textures can take several minutes. Leave the app open. Pick your input in Controls, then return to Game and press Play.</li>
+      </ol>
+      <figure>
+        <a class="screen" href="shots/setup.png"><img src="shots/setup.png" width="1920" height="1080" alt="Enlarge the first launch screen with the gold game files button and Play disabled"></a>
+        <figcaption>First launch in Bonk Duo, based on OpenBonkDS v0.1.45-ds.5.</figcaption>
+      </figure>
+    </div>
+    <details><summary>My ZIP is larger than 1 GiB</summary><p>Follow OpenBonk’s <a href="https://github.com/martin2844/OpenBonk/blob/main/docs/install/en.md#create-the-game-data-zip">smaller ZIP instructions</a> to pack only the required files. Keep the archive private.</p></details>
+    <details><summary>How do I keep my saves?</summary><p>Before switching builds, open <b>Game → Save profile → Export profile</b>. Save the backup outside the app and keep a copy on your computer.</p></details>
+    <details><summary>Will OpenDS work on my handheld?</summary><p>We’re aiming for Android devices that let apps use the second screen independently. Our first targets are the Retroid Pocket Duo Lite Plus and AYN Thor. Follow <a href="https://github.com/DeathKhan/openbonk-opends/releases">OpenDS releases</a> for availability.</p></details>
+  </section>
+</main>
+<footer>OpenBonk OpenDS · Unofficial community project<a href="https://github.com/DeathKhan/openbonk-opends/tree/main/opends">Developer notes ↗</a></footer>
+<dialog aria-label="Screenshot"><button autofocus>Close ×</button><img alt=""></dialog>
+<script>
+  const viewer = document.querySelector('dialog');
+  const photo = viewer.querySelector('img');
+  for (const link of document.querySelectorAll('.screen')) {
+    link.addEventListener('click', event => {
+      if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      photo.src = link.href;
+      photo.alt = link.querySelector('img').alt.replace('Enlarge ', '');
+      viewer.showModal();
     });
-  </script>
+  }
+  viewer.addEventListener('click', event => {
+    if (event.target !== photo) viewer.close();
+  });
+</script>
 </body>
 </html>
