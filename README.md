@@ -48,6 +48,14 @@ Measured on a **Retroid Pocket Duo Lite Plus (CQ7790S / Adreno 722)** on battery
   <em>Stress test: 255 active enemies + Boss holding 59.87 FPS (p99 = 16.67 ms) at 4.06 W and 37.2 °C skin temperature.</em>
 </p>
 
+## Loading Game Files & Saves
+
+On first launch, import your legally owned Megabonk game files (`Megabonk game files ZIP`, `Import prepared Android data`, or optional `Sign in with Steam`) and manage save profiles directly on the handheld:
+
+<p align="center">
+  <img src="docs/shots/launcher-setup.png" width="760" alt="Launcher screen for importing Megabonk game files ZIP, prepared Android data, Steam sync, and save profiles">
+</p>
+
 ## Building & Testing `opends/`
 
 ```bash
