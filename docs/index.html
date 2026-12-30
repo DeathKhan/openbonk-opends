@@ -21,6 +21,10 @@
       <a class="action" href="#play">What can I play now? ↓</a>
     </div>
     <figure>
+      <div class="tour" role="group" aria-label="Preview a screen layout" hidden>
+        <button type="button" data-scene="stage" aria-pressed="false">Choose a stage</button>
+        <button type="button" data-scene="run" aria-pressed="true">Live map</button>
+      </div>
       <div class="shell">
         <a class="screen" href="shots/run-top.png"><img src="shots/run-top.png" width="1920" height="1080" alt="Enlarge the top screen showing the Forest run"></a>
         <div class="base">
@@ -29,24 +33,23 @@
           <i aria-hidden="true"></i>
         </div>
       </div>
-      <figcaption>Bonk Duo test build on a Retroid Pocket Duo Lite Plus.<br>Select either screen for a closer look.</figcaption>
+      <figcaption><span id="caption" aria-live="polite">Zoom the map or pause from the lower screen.</span><br>Bonk Duo test build on Retroid Pocket Duo Lite Plus.</figcaption>
     </figure>
   </section>
   <section id="play">
     <h2>Play Megabonk on Android</h2>
-    <p>These two community projects are available today. Both need your own Steam copy of Megabonk.</p>
     <div class="choice">
-      <div><h3>One screen</h3><p>Use OpenBonk on a compatible Android device, including a handheld while you wait for second-screen support.</p></div>
+      <div><h3>Play on one screen today</h3><p>OpenBonk runs on compatible Android devices. You’ll need your own Steam copy of Megabonk.</p></div>
       <div><a href="https://github.com/martin2844/OpenBonk/releases">Get OpenBonk ↗</a><a href="https://github.com/martin2844/OpenBonk/blob/main/docs/install/en.md">Installation guide</a></div>
     </div>
     <div class="choice">
-      <div><h3>Two screens on AYN Thor</h3><p>OpenBonkDS is a separate release for this handheld. The Bonk Duo preview above is based on it.</p></div>
-      <div><a href="https://github.com/Maddex712/OpenBonkDS/releases">Get OpenBonkDS ↗</a><a href="https://github.com/Maddex712/OpenBonkDS/blob/main/GUIDE.md">Player guide</a></div>
+      <div><h3>Waiting for two screens?</h3><p>The previews show a separate test build. We’ll list supported handhelds when the first OpenDS build is ready.</p></div>
+      <div><a href="https://github.com/DeathKhan/openbonk-opends/releases">OpenDS releases ↗</a></div>
     </div>
   </section>
   <section id="setup">
     <h2>From Steam to your first run</h2>
-    <p>Install the app you chose above, then bring your game files over from your computer.</p>
+    <p>Install OpenBonk, then bring your game files over from your computer.</p>
     <p><b>Already used DroidDeck?</b> If you prepared Megabonk in Ports, check Downloads → DroidDeckPorts for Megabonk.zip and skip to step 3. This transfers game files only. Saves are separate.</p>
     <div class="guide">
       <ol>
@@ -57,17 +60,35 @@
       </ol>
       <figure>
         <a class="screen" href="shots/setup.png"><img src="shots/setup.png" width="1920" height="1080" alt="Enlarge the first launch screen with the gold game files button and Play disabled"></a>
-        <figcaption>First launch in Bonk Duo, based on OpenBonkDS v0.1.45-ds.5.</figcaption>
+        <figcaption>First launch in the Bonk Duo test build. OpenBonk’s layout may differ.</figcaption>
       </figure>
     </div>
     <details><summary>My ZIP is larger than 1 GiB</summary><p>Follow OpenBonk’s <a href="https://github.com/martin2844/OpenBonk/blob/main/docs/install/en.md#create-the-game-data-zip">smaller ZIP instructions</a> to pack only the required files. Keep the archive private.</p></details>
     <details><summary>How do I keep my saves?</summary><p>Before switching builds, open <b>Game → Save profile → Export profile</b>. Save the backup outside the app and keep a copy on your computer.</p></details>
-    <details><summary>Will OpenDS work on my handheld?</summary><p>We’re aiming for Android devices that let apps use the second screen independently. Our first targets are the Retroid Pocket Duo Lite Plus and AYN Thor. Follow <a href="https://github.com/DeathKhan/openbonk-opends/releases">OpenDS releases</a> for availability.</p></details>
+    <details><summary>Will OpenDS work on my handheld?</summary><p>We’re aiming for Android devices that let apps use the second screen independently. Follow <a href="https://github.com/DeathKhan/openbonk-opends/releases">OpenDS releases</a> for availability.</p></details>
   </section>
 </main>
 <footer>OpenBonk OpenDS · Unofficial community project<a href="https://github.com/DeathKhan/openbonk-opends/tree/main/opends">Developer notes ↗</a></footer>
 <dialog aria-label="Screenshot"><button autofocus>Close ×</button><img alt=""></dialog>
 <script>
+  const tour = document.querySelector('.tour');
+  tour.hidden = false;
+  for (const button of tour.children) {
+    button.addEventListener('click', () => {
+      const scene = button.dataset.scene;
+      const stage = scene === 'stage';
+      for (const choice of tour.children) choice.setAttribute('aria-pressed', String(button === choice));
+      document.querySelectorAll('.shell .screen').forEach((link, index) => {
+        const image = link.querySelector('img');
+        link.href = 'shots/' + scene + (index ? '-bottom.png' : '-top.png');
+        image.src = link.href;
+        image.alt = 'Enlarge ' + (stage ? ['stage details', 'stage and tier controls'] : ['Forest gameplay', 'the map and compass'])[index];
+      });
+      document.getElementById('caption').textContent = stage
+        ? 'Choose a stage and tier below, then tap Start run.'
+        : 'Zoom the map or pause from the lower screen.';
+    });
+  }
   const viewer = document.querySelector('dialog');
   const photo = viewer.querySelector('img');
   for (const link of document.querySelectorAll('.screen')) {
