@@ -9,6 +9,11 @@ src=$(realpath -e "${1:?compiled ARM64 Gradle project required}")
 out=$(realpath -m "${2:?new output directory required}")
 code=${3:?version code required}
 version=${4:?version name required}
+render_profile=${5:-}
+if (( $# > 5 )) || [[ -n $render_profile && $render_profile != --duo-rendering ]]; then
+    echo 'Usage: prepared.sh COMPILED_GRADLE NEW_DIRECTORY VERSION_CODE VERSION_NAME [--duo-rendering]' >&2
+    exit 2
+fi
 [[ $code =~ ^[1-9][0-9]{0,9}$ && $code -le 2100000000 && $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]] || exit 2
 [[ "$out/" != "$src/"* && ! -e $out ]] || { echo 'Use a new directory outside the source project.' >&2; exit 2; }
 main=unityLibrary/src/main
@@ -33,7 +38,7 @@ for path in unity/OpenBonk/Assets/AndroidSplitLauncher/*.java; do
 done
 bash opends/stage.sh "$out/Assets"
 cp "$out/Assets/Plugins/Android/opends.aar" "$project/unityLibrary/libs/"
-python3 - "$project/launcher/build.gradle" "$code" "$version" "$project/$main/assets/bin/Data/boot.config" <<'PY'
+python3 - "$project/launcher/build.gradle" "$code" "$version" "$project/$main/assets/bin/Data/boot.config" "$render_profile" <<'PY'
 from pathlib import Path
 import re
 import sys
@@ -50,7 +55,7 @@ if "signingConfig " in s:
 path.write_text(s)
 
 boot = Path(sys.argv[4])
-if boot.is_file():
+if sys.argv[5] == '--duo-rendering':
     cfg = boot.read_text()
     cfg = re.sub(r"(?m)^gfx-disable-mt-rendering=1$", "gfx-disable-mt-rendering=0", cfg)
     for k, v in (("job-worker-count", "3"), ("background-job-worker-count", "2")):

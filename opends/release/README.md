@@ -37,7 +37,7 @@ opends/local/source-converter.sh --game "$linux_game" --windows-game "$windows_g
     --application-id dev.opends.conversionresearch --output "$converter"
 
 player="$converter/dual-launcher/gradle"
-bash opends/release/prepared.sh "$player" "$prepared" 13 0.1.0-alpha.13.droiddeck
+bash opends/release/prepared.sh "$player" "$prepared" 13 0.1.0-alpha.13.droiddeck --duo-rendering
 
 postprocessing_package="$converter/steam/build/workspace/Library/PackageCache/com.unity.postprocessing@3.4.0"
 "$OPENDS_PYTHON" tools/build-independent-postprocess-study.py --unity "$unity" \
@@ -47,6 +47,8 @@ converted_data="$converter/research/canonical/final.obb"
 opends/local/droiddeck.sh "$prepared/gradle" "$player" "$personal" \
     --unity-programs "$engine/bundles" "$converted_data"
 ```
+
+`--duo-rendering` selects threaded rendering and supplies worker counts of three foreground and two background workers when the export has no counts configured. This matches the Pocket Duo Lite Plus build. Omit the flag to keep another handheld's Unity render settings.
 
 The Unity step builds the post-processing programs from package 3.4.0 in an empty project. The packager checks the resulting binaries against the Android player's shader objects and stores each match once.
 
