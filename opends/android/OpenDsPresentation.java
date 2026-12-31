@@ -54,6 +54,18 @@ public final class OpenDsPresentation extends Presentation {
         view.dial.setBorder(image);
         view.invalidate();
     }
+    void setSkinArt(String name, Bitmap image) {
+        if (skin != null && skin.art.accept(name, image)) {
+            if (view != null) invalidateTree(view.getRootView());
+        }
+    }
+    private static void invalidateTree(View v) {
+        v.invalidate();
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) invalidateTree(g.getChildAt(i));
+        }
+    }
     void resetMapFrame() {
         bitmap=null;
         displayed=null;

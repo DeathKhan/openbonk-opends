@@ -21,7 +21,7 @@ final class LivePanel implements AutoCloseable {
     volatile LocalServerSocket listener;
     volatile LocalSocket client;
     String scene="";
-    int tap,area,previousAck;
+    int tap,area,previousAck,commandsSent;
     int firstOffer, cardsAtPublish, iconsAtPublish;
     boolean wideAvailable;
     final OpenDsHistory history;
@@ -30,7 +30,7 @@ final class LivePanel implements AutoCloseable {
         new Thread(this::serve,"OpenDS live").start();
     }
     void send(int token) {
-        if(tap==0){tap=token;Log.i("OpenDsLive","Command "+tap);}
+        if(tap==0){tap=token;commandsSent++;Log.i("OpenDsLive","Command "+tap);}
     }
     public void close(){
         closed=true;
@@ -118,7 +118,8 @@ final class LivePanel implements AutoCloseable {
                         firstOffer=revision;
                         cardsAtPublish=iconsAtPublish=0;
                         for(int i=0;i<Math.min(kinds.length,ids.length);i++){
-                            if(!OpenDsOffers.card(kinds[i]) && kinds[i]!=OpenDsOffers.CHEST_TAKE)continue;
+                            if(!OpenDsOffers.card(kinds[i]) && kinds[i]!=OpenDsOffers.CHEST_TAKE &&
+                                kinds[i]!=OpenDsOffers.SETUP_DETAILS_WITH_ART)continue;
                             cardsAtPublish++;
                             if(display.icons.live("choice/"+ids[i])!=null)iconsAtPublish++;
                         }

@@ -245,6 +245,27 @@ public class MapSelectionUi : Window
 	{
 	}
 
+	private new void Update()
+	{
+		base.Update();
+		if (WindowManager.activeWindow != this || !ButtonManager.enabled || mapSelectionGroup == null ||
+			(KeyListener.Instance != null && KeyListener.Instance.IsListening())) return;
+
+		int direction;
+		if (MyInputManager.GetButtonDown(MyInputManager.UIShoulderLeft)) direction = -1;
+		else if (MyInputManager.GetButtonDown(MyInputManager.UIShoulderRight)) direction = 1;
+		else return;
+		for (int index = mapSelectionGroup.GetSelectedIndex() + direction; index >= 0; index += direction)
+		{
+			var tile = mapSelectionGroup.GetButton(index);
+			if (tile == null) break;
+			if (!tile.isActiveAndEnabled || !tile.canSelect) continue;
+			mapSelectionGroup.ForceSelect(index);
+			ButtonManager.ForceHoverButton(tile);
+			break;
+		}
+	}
+
 	private new void OnDisable()
 	{
 		base.OnDisable();
@@ -252,6 +273,7 @@ public class MapSelectionUi : Window
 
 	private new void OnEnable()
 	{
+		if (mapBtn != null) savedBtn = mapBtn;
 		base.OnEnable();
 	}
 }

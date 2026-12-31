@@ -272,7 +272,8 @@ public final class PanelPreview extends Activity implements OpenDsPresentation.A
         paused=true;
         if(reference!=null) reference.menu(3);
         pages.update("Paused","",RUN,GEAR,new String[]{"RESUME","MAP","SETTINGS","RESTART","EXIT"},
-            new int[]{1,2,3,4,5},new int[5]);
+            new int[]{1,2,3,4,5},new int[]{OpenDsOffers.PAUSE_RESUME,OpenDsOffers.PAUSE_MAP,
+                OpenDsOffers.PAUSE_SETTINGS,OpenDsOffers.PAUSE_RESTART,OpenDsOffers.PAUSE_EXIT});
     }
 
     private void upgrades() {
@@ -486,10 +487,9 @@ public final class PanelPreview extends Activity implements OpenDsPresentation.A
         int arrows=(stageIndex==0?2:1)|(tierIndex==0?8:4);
         if(reference!=null) reference.menu(9,"world",STAGES[stageIndex],bonus,""+tier,"","1",
                 "directions","","","","",""+arrows);
-        pages.update("Stage and tier","",bonus,"",
-            new String[]{STAGES[0],STAGES[1],"Tier 1","Tier 2","Start run"},
-            new int[]{20,21,22,23,24},
-            new int[]{stageIndex==0?8:3,stageIndex==1?8:3,tierIndex==0?9:4,tierIndex==1?9:4,10});
+        pages.update("Stage and tier", "", "", "",
+            new String[]{String.join("\t", STAGES[stageIndex], "Tier " + tier, "", bonus, "—", "—", "")},
+            new int[]{20 + stageIndex}, new int[]{OpenDsOffers.SETUP_DETAILS});
     }
 
     private int submissions,lastToken,lastKind;
@@ -528,7 +528,7 @@ public final class PanelPreview extends Activity implements OpenDsPresentation.A
                 .put("cardsAtPublish",live==null?0:live.cardsAtPublish)
                 .put("iconsAtPublish",live==null?0:live.iconsAtPublish)
                 .put("drawnOffer",pages.drawnOffer).put("drawnSetup",pages.drawnSetup)
-                .put("count",submissions).put("token",lastToken).put("kind",lastKind)
+                .put("panelInput",pages.acceptsPanelInput()).put("count",live==null?submissions:live.commandsSent).put("token",lastToken).put("kind",lastKind)
                 .put("buttons",buttons).put("text",text).put("lines",lines);
             out.println("OPENDS_STATE "+result);
         } catch(JSONException | ReflectiveOperationException error) {

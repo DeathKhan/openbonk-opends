@@ -41,7 +41,7 @@ fi
 mkdir -p "$assets/OpenDS/Readback"
 echo '{"name":"OpenDS.Readback","allowUnsafeCode":true}' > "$assets/OpenDS/Readback/OpenDS.Readback.asmdef"
 cp "$here/StudioBuild.cs" "$assets/Editor/"
-cp unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,MapGenerationController}.cs "$assets/Scripts/Assembly-CSharp/"
+cp unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,CharacterMenu,MapSelectionUi,MapGenerationController}.cs "$assets/Scripts/Assembly-CSharp/"
 rewards=Assets/Scripts/UI/InGame/Rewards
 cp "unity/OpenBonk/Assets/Scripts/Assembly-CSharp/$rewards/"{EncounterData,EffectStat}.cs "$assets/Scripts/Assembly-CSharp/$rewards/"
 for file in opends/unity/*.cs opends/studio/bridge/*.cs "$here/StudioInput.cs"; do

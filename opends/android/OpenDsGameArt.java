@@ -8,7 +8,7 @@ import java.io.InputStream;
 
 /** Textures from the player's own game export. A standalone panel can run without any of them. */
 final class OpenDsGameArt {
-    final Bitmap ring, button, action, border, frame, offer, shine, vignette;
+    Bitmap ring, button, action, border, frame, offer, shine, vignette;
     private final Paint bitmapPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect(), target=new Rect();
 
@@ -21,6 +21,20 @@ final class OpenDsGameArt {
         offer=load(context,"MyButtonOverlay");
         shine=load(context,"ShinePixel");
         vignette=load(context,"Vignette2",8);
+    }
+    boolean accept(String name, Bitmap image) {
+        if (name == null || image == null) return false;
+        switch (name) {
+            case "MinimapBorder": ring = image; return true;
+            case "MyButtonNew": button = image; return true;
+            case "MyButton": action = image; return true;
+            case "BorderOnly": border = image; return true;
+            case "BorderWindow": frame = image; return true;
+            case "MyButtonOverlay": offer = image; return true;
+            case "ShinePixel": shine = image; return true;
+            case "Vignette2": vignette = image; return true;
+            default: return false;
+        }
     }
     private static Bitmap load(Context context,String name) {
         return load(context,name,1);

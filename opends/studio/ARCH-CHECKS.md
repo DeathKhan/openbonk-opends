@@ -10,6 +10,16 @@ The runtime defaults to Quality, follows the player and uses heading up. Choose 
 - The paired replay passed 144 steps including Inspect → Stats → Banished → Back, comparison layouts, controller focus and chest transitions. All 19 presets opened. Studio passed 11 unit tests. The C# suite checked 512 display states, live tool rules, report transitions and pacing. The Android suite compiled the ARM64 library, checked native linkage and checked release isolation.
 - The x86-64 IL2CPP APK passed title, secondary-display removal, restoration, character selection and return. In the same APK, changing Input Delay from 2 to 5 and resetting it to 2 worked. The controller picker opened, and swapping X and Y in Panel changed both labels. The panel mapping was reset afterward.
 
+## Character and stage selection
+
+The live Linux player and Android panel passed the run-setup check on a disposable profile. The left panel and the camera shared a boundary at pixel 845 on a 1920-pixel-wide display. Continue, Start run and Done occupied the same rectangle within two pixels. Closing Hats and Challenges restored focus to their respective opening controls. Selecting Fox and previewing locked Calcium updated the lower character sheet. Browsing locked Desert or Tier 2 showed the requirement below and preserved the selected Forest run. The terrain icon was present on the first published stage frame. The lower sheets exposed no action buttons and sent zero commands after a tap and gamepad input.
+
+With the lower screen on Home, the full-width camera and the original upper controls returned. Back and Confirm still worked. Restoring the lower screen returned its details. The Studio unlock fixture exercised Desert and Tier 2, switching back to Forest and Tier 1, and choosing and clearing Fragile. Right on the upper picker focused a tier. Start run entered Forest and restored the lower map. The challenge check uses the disposable profile and synthetic input.
+
+## Pause
+
+In a live Forest run, the lower screen drew one set of pause actions. The upper action column was invisible and rejected pointer input while the inventory stayed visible. Map opened below and moved to the full-size upper map on request. The upper map’s Back button returned to pause. Restart and Exit each opened one lower confirmation. Cancel preserved the run. Sending the Android panel to Home restored the upper controls and their pointer targets. Reconnecting the panel moved them below again, and Resume returned to the run.
+
 ## Frame measurements
 
 These are single six-second samples of Unity updates on the Arch GPU with a second Android display. Each uses one second of warm-up. CPU is Linux player process time divided by wall time in equivalent cores. Map cadence uses a separate five-second window and includes setup when it falls inside that window. The Mono allocation counter returned zero even during collections, so no bytes-per-frame estimate is reported.

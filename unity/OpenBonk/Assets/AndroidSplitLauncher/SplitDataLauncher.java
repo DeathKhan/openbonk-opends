@@ -62,6 +62,7 @@ public final class SplitDataLauncher extends Activity {
     private Typeface heading = Typeface.DEFAULT_BOLD;
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private static final int PICK_FOLDER = 467;
+    private static final int PICK_DROIDDECK_SAVES = 468;
     private static final int PICK = 461;
     private Button changeGameFolder;
     private android.net.Uri readableFolder;
@@ -98,6 +99,7 @@ public final class SplitDataLauncher extends Activity {
     private LauncherSteamUi steamUi;
     private Button chooseProfile;
     private Button exportCurrentProfile;
+    private Button syncDroidDeckSaves;
     private Button mods;
     private Button importModButton;
     private Button onlineMods, updateButton;
@@ -339,6 +341,10 @@ public final class SplitDataLauncher extends Activity {
         exportCurrentProfile = new Button(this); exportCurrentProfile.setText(es ? "Exportar perfil" : "Export profile");
         exportCurrentProfile.setEnabled(false); exportCurrentProfile.setOnClickListener(v -> chooseCurrentProfile());
         styleButton(exportCurrentProfile, false); account.addView(exportCurrentProfile, buttonParams());
+        syncDroidDeckSaves = new Button(this); syncDroidDeckSaves.setText(es ? "Sincronizar con DroidDeck" : "Sync DroidDeck saves");
+        syncDroidDeckSaves.setEnabled(false); syncDroidDeckSaves.setOnClickListener(v -> openDroidDeckSaveSync());
+        syncDroidDeckSaves.setVisibility(LauncherDroidDeck.provider(this) != null ? View.VISIBLE : View.GONE);
+        styleButton(syncDroidDeckSaves, false); account.addView(syncDroidDeckSaves, buttonParams());
         Button freeSpace = new Button(this);
         styleButton(freeSpace, false); freeSpace.setOnClickListener(v -> showOldDataCleanup());
         if (wide) pushToBottom(dataCard);
@@ -1382,7 +1388,9 @@ public final class SplitDataLauncher extends Activity {
         showFolderSource();
         useDroidDeck.setEnabled(true);
         changeGameFolder.setEnabled(true);
-        choose.setEnabled(true); chooseSteam.setEnabled(true); chooseProfile.setEnabled(true); exportCurrentProfile.setEnabled(true); play.setEnabled(ready);
+        choose.setEnabled(true); chooseSteam.setEnabled(true); chooseProfile.setEnabled(true); exportCurrentProfile.setEnabled(true);
+        if (syncDroidDeckSaves != null) syncDroidDeckSaves.setEnabled(true);
+        play.setEnabled(ready);
         if (steamUi != null) { steamUi.setDataReady(ready); steamUi.setEnabled(true); }
         mods.setEnabled(true); importModButton.setEnabled(true); onlineMods.setEnabled(true); updateButton.setEnabled(!LauncherOnlineUi.UPDATE.snapshot().busy);
         (ready ? play : !convertsGameFiles() ? choose
@@ -1396,6 +1404,7 @@ public final class SplitDataLauncher extends Activity {
         useDroidDeck.setEnabled(false);
         changeGameFolder.setEnabled(false);
         choose.setEnabled(false); chooseSteam.setEnabled(false); chooseProfile.setEnabled(false); exportCurrentProfile.setEnabled(false);
+        if (syncDroidDeckSaves != null) syncDroidDeckSaves.setEnabled(false);
         play.setEnabled(false); mods.setEnabled(false); importModButton.setEnabled(false); onlineMods.setEnabled(false); updateButton.setEnabled(false);
         if (steamUi != null) steamUi.setEnabled(false);
     }
@@ -2491,6 +2500,14 @@ public final class SplitDataLauncher extends Activity {
             }
             return;
         }
+        if (request == PICK_DROIDDECK_SAVES) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                android.net.Uri tree = data.getData();
+                if (LauncherDroidDeckSaves.rememberTree(this, tree)) inspectDroidDeckSaves(tree);
+                else message.setText(es ? "No se pudo guardar el permiso de carpeta de DroidDeck." : "Could not save DroidDeck folder permission.");
+            }
+            return;
+        }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         if (request == PICK_FOLDER && !convertsGameFiles()) return;
         if (request != PICK_FOLDER && request != PICK && request != PICK_STEAM && request != PICK_PROFILE && request != PICK_MOD) return;
@@ -2997,5 +3014,139 @@ public final class SplitDataLauncher extends Activity {
             prefs.edit().remove(LAUNCH_ATTEMPT).remove(LAUNCH_PID).putString(LAUNCH_REPORT, report).apply();
             showStartupReport(report);
         }
+    }
+
+    private void openDroidDeckSaveSync() {
+        android.net.Uri saved = LauncherDroidDeckSaves.savedTree(this);
+        if (saved == null) {
+            try { startActivityForResult(LauncherDroidDeckSaves.picker(this), PICK_DROIDDECK_SAVES); }
+            catch (android.content.ActivityNotFoundException e) {
+                message.setText(es ? "No hay selector de carpetas disponible." : "No folder picker available.");
+            }
+            return;
+        }
+        inspectDroidDeckSaves(saved);
+    }
+
+    private void inspectDroidDeckSaves(final android.net.Uri tree) {
+        if (!IMPORT_GATE.begin()) {
+            message.setText(es ? "Ya hay una operación en curso." : "Another operation is already in progress.");
+            return;
+        }
+        setImportBusy();
+        message.setText(es ? "Comprobando partidas de DroidDeck…" : "Checking DroidDeck saves…");
+        runImport(() -> {
+            LauncherDroidDeckSaves.Status status = null;
+            String error = null;
+            try {
+                LauncherDroidDeckSaves.SafStore remote = new LauncherDroidDeckSaves.SafStore(this, tree);
+                status = LauncherDroidDeckSaves.inspect(
+                    getExternalFilesDir(null), remote,
+                    LauncherDroidDeckSaves.lastLocalDigest(this),
+                    LauncherDroidDeckSaves.lastRemoteDigest(this));
+            } catch (Exception e) {
+                error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            }
+            final LauncherDroidDeckSaves.Status finalStatus = status;
+            final String finalError = error;
+            runOnUiThread(() -> {
+                IMPORT_GATE.finish();
+                checkData();
+                if (finalError != null || finalStatus == null) {
+                    message.setText((es ? "Error de DroidDeck: " : "DroidDeck saves error: ") + finalError);
+                    new AlertDialog.Builder(this)
+                        .setTitle(es ? "Partidas de DroidDeck" : "DroidDeck saves")
+                        .setMessage(finalError)
+                        .setPositiveButton(es ? "Elegir carpeta" : "Choose folder", (d, w) -> {
+                            try { startActivityForResult(LauncherDroidDeckSaves.picker(this), PICK_DROIDDECK_SAVES); }
+                            catch (android.content.ActivityNotFoundException ignored) {}
+                        })
+                        .setNegativeButton(es ? "Cerrar" : "Close", null)
+                        .show();
+                    return;
+                }
+                showDroidDeckSaveDialog(tree, finalStatus);
+            });
+        }, "opends-droiddeck-inspect");
+    }
+
+    private void showDroidDeckSaveDialog(final android.net.Uri tree, LauncherDroidDeckSaves.Status status) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+            .setTitle(es ? "Sincronizar partidas de DroidDeck" : "Sync DroidDeck saves");
+        if (status.state == LauncherDroidDeckSaves.State.IN_SYNC) {
+            b.setMessage(es
+                ? "Las partidas de OpenDS y DroidDeck ya son idénticas."
+                : "OpenDS and DroidDeck saves are already identical.")
+             .setPositiveButton(es ? "Aceptar" : "OK", null)
+             .setNeutralButton(es ? "Cambiar carpeta" : "Change folder", (d, w) -> {
+                 try { startActivityForResult(LauncherDroidDeckSaves.picker(this), PICK_DROIDDECK_SAVES); }
+                 catch (android.content.ActivityNotFoundException ignored) {}
+             });
+        } else if (status.state == LauncherDroidDeckSaves.State.MISSING_BOTH) {
+            b.setMessage(es
+                ? "No se encontró ninguna partida válida de Megabonk en la carpeta seleccionada."
+                : "No valid Megabonk save was found in the selected folder.")
+             .setPositiveButton(es ? "Elegir carpeta" : "Choose folder", (d, w) -> {
+                 try { startActivityForResult(LauncherDroidDeckSaves.picker(this), PICK_DROIDDECK_SAVES); }
+                 catch (android.content.ActivityNotFoundException ignored) {}
+             })
+             .setNegativeButton(es ? "Cancelar" : "Cancel", null);
+        } else if (status.state == LauncherDroidDeckSaves.State.IMPORT_SAFE) {
+            b.setMessage(es
+                ? "DroidDeck tiene una partida más reciente. ¿Importar a OpenDS? Se creará una copia de seguridad antes."
+                : "DroidDeck has a newer save. Import into OpenDS? Your current OpenDS save will be backed up first.")
+             .setPositiveButton(es ? "Importar desde DroidDeck" : "Import from DroidDeck", (d, w) -> applyDroidDeckSaveSync(tree, true))
+             .setNegativeButton(es ? "Cancelar" : "Cancel", null);
+        } else if (status.state == LauncherDroidDeckSaves.State.EXPORT_SAFE) {
+            b.setMessage(es
+                ? "OpenDS tiene una partida más reciente. ¿Exportar a DroidDeck? (Solo partidas sin mods; se guarda copia antes.)"
+                : "OpenDS has a newer save. Export to DroidDeck? (Vanilla-checked; DroidDeck's current save will be backed up first.)")
+             .setPositiveButton(es ? "Exportar a DroidDeck" : "Export to DroidDeck", (d, w) -> applyDroidDeckSaveSync(tree, false))
+             .setNegativeButton(es ? "Cancelar" : "Cancel", null);
+        } else {
+            b.setMessage(es
+                ? "Las partidas de OpenDS y DroidDeck son distintas. Elige qué dirección copiar (siempre se crea copia de seguridad antes):"
+                : "OpenDS and DroidDeck saves differ. Choose which direction to copy (a timestamped backup is always created first):")
+             .setPositiveButton(es ? "Importar desde DroidDeck" : "Import from DroidDeck", (d, w) -> applyDroidDeckSaveSync(tree, true))
+             .setNeutralButton(es ? "Exportar a DroidDeck" : "Export to DroidDeck", (d, w) -> applyDroidDeckSaveSync(tree, false))
+             .setNegativeButton(es ? "Cancelar" : "Cancel", null);
+        }
+        b.show();
+    }
+
+    private void applyDroidDeckSaveSync(final android.net.Uri tree, final boolean importFromRemote) {
+        if (!IMPORT_GATE.begin()) {
+            message.setText(es ? "Ya hay una operación en curso." : "Another operation is already in progress.");
+            return;
+        }
+        setImportBusy();
+        message.setText(importFromRemote
+            ? (es ? "Importando partida desde DroidDeck…" : "Importing save from DroidDeck…")
+            : (es ? "Exportando partida a DroidDeck…" : "Exporting save to DroidDeck…"));
+        runImport(() -> {
+            String error = null;
+            try {
+                LauncherDroidDeckSaves.SafStore remote = new LauncherDroidDeckSaves.SafStore(this, tree);
+                File ext = getExternalFilesDir(null);
+                String digest = importFromRemote
+                    ? LauncherDroidDeckSaves.importFromDroidDeck(ext, remote)
+                    : LauncherDroidDeckSaves.exportToDroidDeck(ext, remote);
+                LauncherDroidDeckSaves.recordSync(this, digest, digest);
+            } catch (Exception e) {
+                error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            }
+            final String finalError = error;
+            runOnUiThread(() -> {
+                IMPORT_GATE.finish();
+                checkData();
+                if (finalError != null) {
+                    message.setText((es ? "Error al sincronizar: " : "Save sync failed: ") + finalError);
+                } else {
+                    message.setText(importFromRemote
+                        ? (es ? "Partida importada desde DroidDeck (copia guardada)." : "Save imported from DroidDeck (backup retained).")
+                        : (es ? "Partida exportada a DroidDeck (copia guardada)." : "Save exported to DroidDeck (backup retained)."));
+                }
+            });
+        }, "opends-droiddeck-sync");
     }
 }

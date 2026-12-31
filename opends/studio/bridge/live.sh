@@ -9,7 +9,7 @@ root=${OPENDS_STUDIO_ROOT:-$base/studio-linux}
 mkdir -p "$cache"
 exec 8>"$cache/live.lock"
 flock -w 5 8 || { echo "A live session is already running." >&2; exit 1; }
-if [[ ! -x "$root/player/OpenDS.x86_64" || ! -f "$root/player/OpenDS_Data/Managed/Assembly-CSharp.dll" ]] || [[ -n $(find opends/unity opends/studio/bridge opends/studio/linux unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,MapGenerationController,Assets/Scripts/UI/InGame/Rewards/{EncounterData,EffectStat}}.cs -name '*.cs' -newer "$root/player/OpenDS_Data/Managed/Assembly-CSharp.dll" -print -quit) ]];then
+if [[ ! -x "$root/player/OpenDS.x86_64" || ! -f "$root/player/OpenDS_Data/Managed/Assembly-CSharp.dll" ]] || [[ -n $(find opends/unity opends/studio/bridge opends/studio/linux unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,CharacterMenu,MapSelectionUi,MapGenerationController,Assets/Scripts/UI/InGame/Rewards/{EncounterData,EffectStat}}.cs -name '*.cs' -newer "$root/player/OpenDS_Data/Managed/Assembly-CSharp.dll" -print -quit) ]];then
     bash opends/studio/linux/build.sh --quick || bash opends/studio/linux/build.sh
 fi
 adb=("${ANDROID_HOME:-$HOME/Android/sdk}/platform-tools/adb" -s emulator-5584)

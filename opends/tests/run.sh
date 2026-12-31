@@ -29,10 +29,17 @@ java -cp "$TMP" dev.opends.HistoryTest
 # The Android SDK ships throw-only JSON stubs. Reuse the local Gradle cache when available.
 json_jar="${OPENDS_JSON_JAR:-$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json" -name 'json-[0-9]*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -print -quit 2>/dev/null || true)}"
 if [[ -f "$json_jar" ]]; then
-    javac --release 11 -cp "$TMP:$json_jar:$ANDROID_JAR" -d "$TMP" "$ROOT/tests/JournalTest.java"
+    javac --release 11 -cp "$TMP:$json_jar:$ANDROID_JAR" -d "$TMP" \
+        "$ROOT/tests/JournalTest.java" \
+        "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherProfileZipValidator.java" \
+        "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherProfileExport.java" \
+        "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherSaveCheck.java" \
+        "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherDroidDeckSaves.java" \
+        "$ROOT/tests/DroidDeckSavesTest.java"
     java -cp "$TMP:$json_jar:$ANDROID_JAR" dev.opends.JournalTest
+    java -cp "$TMP:$json_jar:$ANDROID_JAR" com.megabonk.launcher.DroidDeckSavesTest
 else
-    echo "SKIP: set OPENDS_JSON_JAR to run the journal persistence test"
+    echo "SKIP: set OPENDS_JSON_JAR to run the journal and DroidDeck save tests"
 fi
 echo "12f1e58f79d18d2ef49d923d801baade892769289bfcb9444769b6a4f7847007  $ROOT/../docs/fonts/alagard.ttf" | sha256sum -c -
 

@@ -56,7 +56,7 @@ const docs = path.resolve(__dirname, '../../docs');
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('dialog').isVisible(),false);
             const previews=page.locator('.guide .screen, .panel-shots a');
-            assert.equal(await previews.count(),9);
+            assert.equal(await previews.count(),15);
             for(const link of await previews.all()) {
                 await link.click();
                 const shot=page.locator('dialog img');

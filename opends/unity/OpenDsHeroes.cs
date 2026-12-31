@@ -15,6 +15,7 @@ namespace OpenDS
         internal static MyButtonCharacter Focused(CharacterMenu menu)
         {
             if (!menu || !menu.b_confirm) return null;
+            if (menu.FocusedCharacter && menu.FocusedCharacter.isActiveAndEnabled) return menu.FocusedCharacter;
             var confirm = menu.b_confirm.GetButton();
             var left = confirm ? confirm.navigation.selectOnLeft : null;
             if (!left || !left.isActiveAndEnabled || left.GetComponentInParent<CharacterMenu>() != menu) return null;

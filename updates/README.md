@@ -1,6 +1,6 @@
 # Android update metadata
 
-`android.json` points to the current public APK on GitHub Releases. OpenBonk checks it at launcher startup at most once per day and offers an explicit check in the launcher. The current public beta predates this feature and will not update itself; users must install the first release containing the updater manually.
+`android.json` points to the current public APK on GitHub Releases. OpenDS checks it at launcher startup at most once per day and offers an explicit check under Updates. Older builds without the updater need a manual APK installation.
 
 For each **validated, distributable** APK release:
 

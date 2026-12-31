@@ -67,12 +67,14 @@ namespace OpenDS
         }
 
         private readonly OpenDsSettings options = new OpenDsSettings();
+        private readonly OpenDsPauseMenu pauseMenu = new OpenDsPauseMenu();
         private readonly OpenDsOfferMask offers = new OpenDsOfferMask();
         private readonly OpenDsTitleScene titleScene = new OpenDsTitleScene();
         private readonly OpenDsSetupMask setup = new OpenDsSetupMask();
         private bool suspended;
         private void OnApplicationPause(bool paused) {
             suspended = paused;
+            if (paused) pauseMenu.Restore();
             if (paused) { titleStartup=default;titleScene.Restore();options.Release();options.Clear(); choices.Clear(); offers.Restore(); setup.Restore(); ShowUpper(true); }
             nextCheck = nextPage = 0;
         }
@@ -91,6 +93,7 @@ namespace OpenDS
         private void LateUpdate()
         {
             PresentWindows();
+            pauseMenu.Present(!suspended && running ? host : null, choices);
             if (suspended || !running || host==null) options.Release();
             else options.Present(host,choices);
             titleScene.Present(OpenDsChoices.TitleMenu,!suspended && running && MapController.IsMainMenu() &&
@@ -166,19 +169,23 @@ namespace OpenDS
                     setupDeadline=Time.unscaledTime+.35f;
                     return;
                 }
+                if (Time.unscaledTime < setupDeadline && choices.KeepingDetails(setup)) {
+                    setup.Details.Present(setup.Details.Owner);
+                    return;
+                }
             }
             if (opening && OpenDsChoices.Language && choices.Title=="Language" && choices.Tokens.Length>0 &&
                 host.Call<int>("drawnSetup")==choices.Tokens[0])
                 setupDeadline=Time.unscaledTime+1.25f;
             bool presenting=opening && host.Call<bool>("isPresenting");
             bool starting=titleStartup.Reserve(presenting,opening,Time.unscaledTime);
-            if (opening && Time.unscaledTime<setupDeadline && (presenting || starting)) {
+            if (opening && Time.unscaledTime<setupDeadline && (presenting || (starting && !OpenDsChoices.UpperOwnsSetup(opening)))) {
                 offers.Restore();
                 if (choices.ReserveSetup(opening,setup)) return;
             }
             offers.Restore(); setup.Restore();
         }
-        private void OnDisable() { titleScene.Restore();options.Release();options.Clear(); if (frames) performance.Configure(0,false,frames); offers.Restore(); setup.Restore(); ShowUpper(true); }
+        private void OnDisable() { titleScene.Restore();options.Release();options.Clear(); if (frames) performance.Configure(0,false,frames); pauseMenu.Restore(); offers.Restore(); setup.Restore(); ShowUpper(true); }
         private float nextCheck, nextPage, nextProfile;
         private readonly OpenDsPerformance performance = new OpenDsPerformance();
         private int profile;
@@ -321,6 +328,7 @@ namespace OpenDS
                 frames.enabled=false;nextPage=0;previousDetail=0;return;
             }
 #if UNITY_ANDROID && !UNITY_EDITOR
+            previews.PanelSkin(host);
             var controls=SaveManager.Instance?SaveManager.Instance.config?.cfControlSettings:null;
             if(controls!=null && controls.swap_menu_ab!=lastMenuSwap) {
                 host.Call("menuSwap",controls.swap_menu_ab!=0);
@@ -363,19 +371,19 @@ namespace OpenDS
             }
             else if (command > 3 && hasChoices)
             {
-                offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true);
+                offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true); pauseMenu.Inspect(true);
                 try { choices.Invoke(command); }
-                finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); }
+                finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); pauseMenu.Inspect(false); }
                 nextPage = 0;
             }
             if (Time.unscaledTime >= nextPage || hasChoices != previousChoices)
             {
                 previousChoices = hasChoices;
-                nextPage = Time.unscaledTime + (choices.CharacterSummary ? .05f : hasChoices ? .25f : .75f);
+                nextPage = Time.unscaledTime + (choices.HasSetupDetails ? .05f : hasChoices ? .25f : .75f);
                 if (hasChoices) {
-                    offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true);
+                    offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true); pauseMenu.Inspect(true);
                     try { choices.Refresh(); }
-                    finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); }
+                    finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); pauseMenu.Inspect(false); }
                 }
                 else choices.Clear();
                 // Utilities become interactive before the cards. Do not publish a

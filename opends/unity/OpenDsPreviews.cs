@@ -152,6 +152,39 @@ namespace OpenDS
 #if UNITY_ANDROID
         private bool ringPending, ringSent;
         private float retryRing;
+        private static readonly (string name, int size)[] SkinTextures = {
+            ("MyButton", 64), ("MyButtonNew", 32), ("BorderOnly", 64),
+            ("BorderWindow", 64), ("MyButtonOverlay", 64), ("ShinePixel", 32)
+        };
+        private readonly HashSet<string> skinSent = new HashSet<string>();
+        private readonly HashSet<string> skinPending = new HashSet<string>();
+        private float retrySkin;
+
+        internal void PanelSkin(PanelHost host)
+        {
+            if (closed || host == null || skinSent.Count >= SkinTextures.Length || Time.unscaledTime < retrySkin) return;
+            retrySkin = Time.unscaledTime + 1.5f;
+            Texture2D[] all = null;
+            foreach (var entry in SkinTextures) {
+                if (skinSent.Contains(entry.name) || skinPending.Contains(entry.name)) continue;
+                if (all == null) all = Resources.FindObjectsOfTypeAll<Texture2D>();
+                Texture2D match = null;
+                foreach (var t in all) {
+                    if (t && t.name == entry.name) { match = t; break; }
+                }
+                if (!match) continue;
+                string key = entry.name;
+                int sz = entry.size;
+                skinPending.Add(key);
+                Read(match, pixels => {
+                    skinPending.Remove(key);
+                    if (pixels == null || closed) return;
+                    host.Call("publishSkinArt", key, sz, pixels);
+                    skinSent.Add(key);
+                }, sz);
+            }
+        }
+
         internal void MapBorder(PanelHost host, MinimapUi ui)
         {
             if (closed || ringSent || ringPending || !ui || !ui.border || Time.unscaledTime < retryRing) return;

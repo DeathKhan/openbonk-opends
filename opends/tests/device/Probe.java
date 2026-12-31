@@ -70,10 +70,10 @@ public class Probe extends Activity {
      if (offers) host.publishChoices("Choose an upgrade","","","Sword   Lv 1",
          new String[]{"Sword   Lv 2\nMore damage","Armor   Lv 1\nReduced damage","Firestaff   Lv 1\nFire damage","Reroll   0"},
          new int[]{47,48,49,50},new int[]{1,1,1,7});
-     else if (paused) host.publish("Paused","",(stageNumber==0?"Forest":"Desert")+"    Tier "+(tier+1)+"\n3:21    Level 3    Gold 10","Sword    Lv 2",new String[]{"Resume"},new int[]{46});
-     else if (menu) host.publishChoices("Stage and tier","",(tier+1)+"x Silver gain","",
-         new String[]{"Forest","Desert","Tier 1","Tier 2","Start run"},new int[]{40,41,42,43,45},
-         new int[]{stageNumber==0?8:3,stageNumber==1?8:3,tier==0?9:4,tier==1?9:4,10});
+     else if (paused) host.publishChoices("Paused","",(stageNumber==0?"Forest":"Desert")+"    Tier "+(tier+1)+"\n3:21    Level 3    Gold 10","Sword    Lv 2",new String[]{"Resume"},new int[]{46},new int[]{81},new int[]{0},new String[]{""});
+     else if (menu) host.publishChoices("Stage and tier","","","",
+         new String[]{String.join("\t",stageNumber==0?"Forest":"Desert","Tier "+(tier+1),"","","—","—","")},
+         new int[]{40},new int[]{79});
      else host.publish("","Chest    14 m",(stageNumber==0?"Forest":"Desert")+"    Tier "+(tier+1)+"\n3:21    Level 3    Gold 10\nHealth 84 / 100","Sword    Lv 2\nFirestaff    Lv 1\nHaste    Lv 2\nAegis    ×3",new String[0],new int[0]);
      if (!menu) {
       int mode=host.mapMode(stage);

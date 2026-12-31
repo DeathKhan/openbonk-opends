@@ -137,6 +137,11 @@ namespace OpenDS
     internal sealed class OpenDsSetupMask
     {
         internal bool HasTitle {get;private set;}
+        internal readonly OpenDsSetupDetailsLayout Details = new OpenDsSetupDetailsLayout();
+        internal bool ShowDetails(Component window) {
+            RestoreTitle();
+            return Details.Present(window);
+        }
         private readonly OpenDsPanelLayer description = new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer requirements = new OpenDsPanelLayer();
         private readonly List<OpenDsPanelLayer> menu = new List<OpenDsPanelLayer>();
@@ -157,6 +162,7 @@ namespace OpenDS
         }
         private readonly OpenDsPanelLayer standings = new OpenDsPanelLayer();
         internal void TitleReady(int count, Transform board) {
+            Details.Restore();
             HasTitle=count>0;
             standings.Hide(board);
             for(int i=count;i<menu.Count;i++)menu[i].Restore();
@@ -177,6 +183,7 @@ namespace OpenDS
 
         internal bool Unlock(UnlocksFooter footer)
         {
+            Details.Restore();
             RestoreTitle();
             description.Hide(footer.t_unlockDescription ? footer.t_unlockDescription.transform : null);
             requirements.Hide(footer.requirementsContainer ? footer.requirementsContainer.transform : null);
@@ -185,6 +192,7 @@ namespace OpenDS
 
         internal void Restore()
         {
+            Details.Restore();
             description.Restore();
             requirements.Restore();
             RestoreTitle();

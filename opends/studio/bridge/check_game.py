@@ -30,25 +30,67 @@ def wait(prefix, timeout=20):
     raise RuntimeError(f'Expected {prefix} in {state["scene"]}: {[x["label"] for x in state["buttons"]]}')
 
 
+def support(scene, contains=(), timeout=10):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        state = flow.state()
+        if state.get("live") and state["scene"] == scene and state["drawnSetup"]:
+            if state["buttons"] or state["panelInput"]:
+                raise RuntimeError(f"{scene} has interactive lower controls: {state['buttons']}")
+            if all(word in "\n".join(state["text"]) for word in contains):
+                return state
+        time.sleep(.08)
+    raise RuntimeError(f"Expected {scene} details {contains}; saw {state['scene']} {state['text']}")
+
+
+def setup_controls():
+    output = subprocess.check_output([HERE / "scenario.sh", "setup-controls"], text=True)
+    controls = {}
+    selection = ()
+    for line in output.splitlines():
+        fields = line.split("\t")
+        if fields[0] == "control":
+            name = fields[1]
+            x, y, hit, enabled, focused = map(int, fields[2:])
+            controls[name] = (x, y, bool(hit), bool(enabled), bool(focused))
+        elif fields[0] == "state":
+            selection = tuple(fields[1:])
+    return controls, selection
+
+
+def upper(*args):
+    window = json.loads((panel.CACHE.parent / "opends-studio/linux-window.json").read_text())
+    env = dict(os.environ, DISPLAY=window["display"], XAUTHORITY=window["xauthority"])
+    name = subprocess.check_output(["xdotool", "getwindowfocus", "getwindowname"], env=env, text=True).strip()
+    if name != "OpenDS Studio Player":
+        raise RuntimeError("The isolated Studio player is not focused")
+    subprocess.run(["xdotool", *map(str, args)], env=env, check=True)
+
+
+def upper_control(name, *, hover=False, timeout=5):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        controls, _ = setup_controls()
+        item = controls.get(name)
+        if item and item[2] and (hover or item[3]):
+            x, y = item[:2]
+            upper("mousemove", x, y, *([] if hover else ["click", "1"]))
+            return
+        time.sleep(.1)
+    raise RuntimeError(f"Could not reach upper control {name}: {controls}")
+
+
 def tap(prefix):
-    if prefix=="Choose Fox":
-        # Character selection belongs to the native upper window. Never
-        # redirect input to the user's desktop if the isolated rig is absent.
-        env=dict(os.environ,DISPLAY=os.getenv("OPENDS_DISPLAY",":95"),
-                 XAUTHORITY=str(Path.home()/".cache/opends-studio/linux.Xauthority"))
-        def upper(*args):
-            return subprocess.check_output(["xdotool",*args],env=env,text=True).strip()
-        end=time.monotonic()+15
-        while time.monotonic()<end:
-            state=flow.state()
-            if state["scene"]=="Character" and not state["buttons"]: break
-            time.sleep(.1)
-        else: raise RuntimeError("Expected passive character summary")
-        if upper("getwindowfocus","getwindowname")!="OpenDS Studio Player":
-            raise RuntimeError("Studio player is not focused")
-        upper("mousemove","1550","850","click","1")
-        wait("Start run")
-        events.append(dict(scene="Character",button="Confirm on upper display"))
+    if prefix == "Choose Fox":
+        support("Character", ("Fox",))
+        upper_control("confirm")
+        support("Stage and tier")
+        events.append(dict(scene="Character", button="Confirm on upper display"))
+        return prefix
+    if prefix == "Start run":
+        support("Stage and tier")
+        upper_control("start")
+        events.append(dict(scene="Stage and tier", button="Start on upper display"))
         return prefix
     state,label = wait(prefix)
     panel.check_avd()

@@ -6,6 +6,9 @@ final class OpenDsOffers {
     static final int TAKE=1, LOCKED=7, BANISH=19, CANCEL=20, TARGET=21, OWNED=22,
         DISABLED_TOOL=23, BUY=24, UNAFFORDABLE=25, CHEST=26, SHOP_BUY=28, SHOP_REFUND=29, UNLOCK_BUY=38, CHEST_OPEN=40, CHEST_TAKE=41, CHEST_LEAVE=42,
         ENCOUNTER=6, MICROWAVE=44, MICROWAVE_LOCKED=45, LEAVE=46, DECLINE=47, ENCOUNTER_LOCKED=48;
+    static final int SETUP_DETAILS=79, SETUP_DETAILS_WITH_ART=80;
+    static final int PAUSE_RESUME=81, PAUSE_MAP=82, PAUSE_SETTINGS=83, PAUSE_RESTART=84,
+        PAUSE_EXIT=85, PAUSE_MAP_BACK=86, PAUSE_ACCEPT=87, PAUSE_CANCEL=88;
     static int exit(int[] kinds) {
         int leave=index(kinds,LEAVE);
         return leave>=0 ? leave : index(kinds,DECLINE);
@@ -25,7 +28,7 @@ final class OpenDsOffers {
         return kind==TAKE || kind==TARGET || kind==OWNED || kind==BUY || kind==UNAFFORDABLE;
     }
     static boolean enabled(int kind) {
-        return kind!=MICROWAVE_LOCKED && kind!=ENCOUNTER_LOCKED && kind!=LOCKED && kind!=30 && kind!=31 && kind!=OWNED && kind!=DISABLED_TOOL && kind!=UNAFFORDABLE;
+        return kind!=SETUP_DETAILS && kind!=SETUP_DETAILS_WITH_ART && kind!=77 && kind!=71 && kind!=MICROWAVE_LOCKED && kind!=ENCOUNTER_LOCKED && kind!=LOCKED && kind!=30 && kind!=31 && kind!=OWNED && kind!=DISABLED_TOOL && kind!=UNAFFORDABLE;
     }
     static String action(int kind) {
         if(!enabled(kind))return "Unavailable";

@@ -50,6 +50,9 @@ public final class OffersTest {
         check(!decision(new int[]{LEAVE}) && !decision(new int[]{MICROWAVE,DECLINE}));
         check(!decision(new int[]{ENCOUNTER,DECLINE,DECLINE}));
         check(!enabled(MICROWAVE_LOCKED) && !enabled(ENCOUNTER_LOCKED));
+        // Locked maps, tiers and challenges must not submit their native action.
+        for(int k:new int[]{30,31,71,77,SETUP_DETAILS,SETUP_DETAILS_WITH_ART})check(!enabled(k));
+        for(int k:new int[]{70,74,75,76,78})check(enabled(k));
         Confirmation pending=new Confirmation();
         check(!pending.submit(MICROWAVE,1) && !pending.submit(MICROWAVE,2) && pending.submit(MICROWAVE,2));
         check(pending.submit(CHEST,9) && pending.submit(BANISH,10) && pending.submit(CANCEL,11));

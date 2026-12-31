@@ -1,6 +1,15 @@
 # Pocket Duo Lite Plus checks
 
-30 December 2026 · ARM64 Alpha 10
+30 December 2026 · Pocket Duo Lite Plus
+
+## Alpha 12
+
+The signed ARM64 APK (`12h`) installed over the existing OpenDS app and reused its prepared Android data. The installed package reported version code 12, uses the release certificate ending in `91:B6`, and matched SHA-256 `ad2d8193d7008de708bc309bd87b54e385ce34dab36d934924ff5196e0cdc6b3`. Both Arch and handheld testing were muted.
+
+- **Arch Studio rig**: Fresh muted Forest run passed both `check_stage.py` and `check_pause.py` (including the Map button before/after focus pixel check confirming only the four bright focus corners changed, and `DPAD_DOWN → Map`, `DPAD_RIGHT → Settings`, `DPAD_DOWN → Exit`).
+- **Native Megabonk borders (top & bottom)**: Upper Character and Stage controls (`Hat`, `Tier 1–3`, `Challenge`, `Back`, `Continue`, `Start run`) render Megabonk’s `MyButton`/`MyButtonNew` + `BorderOnly` 9-slice sprites instead of procedural flat lines. On the lower display, `OpenDsPreviews.PanelSkin` streams `MyButton`, `MyButtonNew`, `BorderOnly`, `BorderWindow`, `MyButtonOverlay`, and `ShinePixel` from the player’s own loaded game assets at runtime so even the public prepared-data APK renders genuine Megabonk pixel-art borders on `Resume`, `Map`, `Settings`, `Restart`, `Exit`, and the footer tabs with zero game textures bundled in the APK.
+- **Physical Duo D-pad & ownership**: Fox and Forest opened with upper-left controls, live character on the right, and passive details below. Pausing left stage, inventory, and stats above with one action list below (`Resume` had no blue fill; `Exit` kept its destructive red tint with matching pixel border). Gamepad `Down` from `Resume` focused `Map`, `Right` reached `Settings`, `Down` reached `Exit`, and `Exit` opened a single confirmation below with `NO` selected.
+- **DroidDeck & saves**: All 39 expected Windows game files in DroidDeck matched pinned sizes and digests via `com.droiddeck.launcher.documents`. Implemented `LauncherDroidDeckSaves` (`Sync DroidDeck saves` under Save profile, preserving manual ZIP import/export) using Android SAF hinted at `compatdata/3405340/pfx/drive_c/users/steamuser/AppData/LocalLow/Ved/Megabonk/Saves`, with 3-way SHA-256 conflict detection, `LauncherSaveCheck.requireVanilla` guard on export, and 5-backup retention — verified in `DroidDeckSavesTest` on a disposable profile and confirmed live in the `12h` launcher UI. Direct public Windows→Android game-data conversion remains gated on private templates.
 
 ## Alpha 10
 
@@ -69,3 +78,9 @@ The earlier Alpha 9 flashed the native title at frame 180 after closing Language
 ### Centered title candidate
 
 The installed signed build matched SHA-256 `66f81ef34621c5769072b0b556869b94df488026189c348556d75a5bee6a2338`. The upper display kept the enlarged logo and animated line on the title, Settings and Quests. All three Language round trips were verified by lower captures. The 716 upper frames passed both checks. A further 538 frames passed while paging Quests with LB and RB. The upper buttons were visible in a separate cold-start capture during the initial dark fade, before the panel took over. These checks do not cover a cold start without any native buttons.
+
+## Earlier Alpha 11 candidate
+
+The Duo showed three aligned map cards, tiers, music and the Back, Challenges and Start row below. The upper display kept Fox in the scene with the selected map's description and records. Desert's locked preview showed the game's actual requirement and replaced Start with Back to Forest. Back returned to the native character screen. Starting Forest removed both preview panels and restored gameplay and the lower map. The lower screen did not offer Challenges on this save because the game had not unlocked them. Challenge selection and removal were tested separately on the disposable Arch profile.
+
+The final signed Alpha 11 APK has SHA-256 `80df2da57ea5719f62f253e525dce34989006f1b58bc7bc1314c344378926871`. It uses the same Bonk Duo certificate and reuses the existing prepared data. These checks cover this menu flow. They do not establish full-run performance or flash-free transitions throughout the game.

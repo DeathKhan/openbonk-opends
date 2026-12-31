@@ -41,6 +41,7 @@ final class OpenDsSkin {
     Face surface(int role,int color) {return new Face(role,Math.max(1,dp(1)),color);}
     void style(Button b, int role) {
         b.setBackground(surface(role));
+        b.setDefaultFocusHighlightEnabled(false);
         b.setElevation(0);b.setStateListAnimator(null);
         b.setMinWidth(0);b.setMinimumWidth(0);
         b.setMinimumHeight(0);b.setMinHeight(dp(48));
@@ -112,16 +113,18 @@ final class OpenDsSkin {
             rect(c,4,4,7,7,INK);rect(c,4,4,6,6,GOLD);
             c.restore();
         }
-        // Use the same outline on textured and fallback buttons. Do not tint
-        // rarity-coded cards or draw a selection sprite over the content.
-        private void focusOutline(Canvas c,int w,int h) {
+        private void focusCorners(Canvas c,int w,int h) {
             if(!focused || disabled)return;
-            float inset=2*pixel, radius=4*pixel;
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2*pixel);
-            paint.setColor(PAPER);
-            c.drawRoundRect(inset,inset,w-inset,h-inset,radius,radius,paint);
-            paint.setStyle(Paint.Style.FILL);
+            float inset=pixel, arm=Math.min(12*pixel, Math.min(w,h)*.25f), stroke=2*pixel;
+            for (int i=0; i<4; i++) {
+                boolean left=(i&1)==0, top=(i&2)==0;
+                c.save();
+                c.translate(left?0:w,top?0:h);
+                c.scale(left?1:-1,top?1:-1);
+                rect(c,inset,inset,inset+arm,inset+stroke,0xfffff4c9);
+                rect(c,inset,inset+stroke,inset+stroke,inset+arm,0xfffff4c9);
+                c.restore();
+            }
         }
         private PorterDuffColorFilter tint;
         private int previous;
@@ -148,7 +151,6 @@ final class OpenDsSkin {
             if (selected) tint=0xff236772;
             if (role==OFFER) tint=0xff302e2e;
             if (faceColor!=0) tint=faceColor;
-            else if (focused) tint=0xff4271b0;
             if (disabled) tint=faceColor==0?0xff363634:(0xff000000|((faceColor & 0x00fefefe) >> 1));
             if (pressed) tint=0xff23565d;
             if (role==OFFER && art.offer!=null) {
@@ -158,7 +160,7 @@ final class OpenDsSkin {
                 art.nine(c,face,w,h,20,dp(18),filter(tint));
                 art.nine(c,art.border,w,h,20,dp(18),null);
             } else art.nine(c,face,w,h,7,dp(9),filter(tint));
-            focusOutline(c,w,h);
+            focusCorners(c,w,h);
             return true;
         }
         @Override public void draw(Canvas c) {
@@ -187,11 +189,11 @@ final class OpenDsSkin {
                 slab(c,w,h,2*a,y+2*a,shadow+a,3*a,color);
                 if (!disabled&&!pressed)rect(c,5*a,2*a,w-5*a,3*a,0x24f7ffff);
             }
-            if(role==EDGE || role==LARGE || role==PLAY || role==PRIMARY || selected) {
+            if(role==EDGE || role==LARGE || role==LEAVE || role==PLAY || role==PRIMARY || selected) {
                 corner(c,0,0,1,1);corner(c,w,0,-1,1);
                 corner(c,w,h,-1,-1);corner(c,0,h,1,-1);
             }
-            focusOutline(c,w,h);
+            focusCorners(c,w,h);
             c.restore();
         }
         @Override public void setAlpha(int a) {}

@@ -2,9 +2,9 @@
 
 Play Megabonk on the upper screen and use the lower touchscreen for your map, route and equipment. OpenDS is a dual-screen Android edition of [OpenBonk](https://github.com/martin2844/OpenBonk).
 
-[**Download Alpha 10 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.10/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.10) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
+[**Download Alpha 12 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.12) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
 
-**Before you download** — Alpha 10 runs on ARM64 Android and needs a compatible Android OBB or `OpenBonk-data.zip` prepared from your own copy of Megabonk. A Steam or DroidDeck installation alone won’t work. DualKit is optional.
+**Before you download** — Alpha 12 runs on ARM64 Android and needs a compatible Android OBB or `OpenBonk-data.zip` prepared from your own copy of Megabonk. A Steam or DroidDeck installation alone won’t work. DualKit is optional.
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>
@@ -19,7 +19,7 @@ Play Megabonk on the upper screen and use the lower touchscreen for your map, ro
 2. Pick your OBB or `OpenBonk-data.zip` in Android’s file picker. Leave the ZIP compressed.
 3. Wait for **Game files: ready** and press **Play**. You can play offline without signing in.
 
-<img src="docs/shots/alpha10-game.png" width="720" alt="Alpha 10 Game tab after importing a compatible OBB">
+<img src="docs/shots/alpha12-game.png" width="720" alt="Alpha 12 showing existing Android data ready and Play enabled">
 
 **Queue Megabonk ZIP** supplies text and textures. It cannot prepare a playable installation by itself. Direct DroidDeck import is available only in builds with a converter. [Check file requirements and setup options](https://deathkhan.github.io/openbonk-opends/install/opends.html).
 
@@ -52,23 +52,25 @@ Open **Builds** on the title or pause screen. Pick one of ten presets and select
 
 ## Use the lower screen
 
-**Alpha 10, tested on the Pocket Duo Lite Plus.** The logo and its animated line stay above while the title menu, Settings, Language and Quests open below.
+**Tested on the Pocket Duo Lite Plus.** The logo and its animated line stay above while the title menu, Settings, Language and Quests open below.
 
 <a href="docs/shots/locked-character.png"><img src="docs/shots/locked-character.png" width="48%" alt="Calcium silhouette with progress toward defeating 1,000 skeletons"></a>
 <a href="docs/shots/quest-focus.png"><img src="docs/shots/quest-focus.png" width="48%" alt="Quest categories and objective progress on the lower screen"></a>
 
 | To do this | Use these controls |
 | --- | --- |
+| Choose a character | Pick a portrait, skin and hat on the upper left. Your character stays in view on the right. The lower screen shows abilities, records or an unlock requirement as you browse. Choose **Continue** when ready. [Upper controls](docs/shots/character-top.png) · [Lower character sheet](docs/shots/character-bottom.png) |
+| Choose a stage | Choose the map, tier, challenge and music on the upper left. **Start run** occupies the same spot as **Continue**. Highlight a locked stage or tier to read its requirement below. Use **L1/R1** to move between unlocked maps and **B** to go back. [Upper controls](docs/shots/stage-top.png) · [Lower stage details](docs/shots/stage-bottom.png) |
 | Check standings | After two runs, choose **Leaderboard** in the bottom row. Use the arrows to page through scores and **B** to return. Standings are read-only. OpenDS does not submit scores or queued replays. The game’s hide-leaderboards setting still applies. |
 | Check unlock requirements | Open **Unlocks**, choose a category and tap a silhouette to see what the game reveals. If a purchase is available, check the price and confirm it separately. **Back** returns to the title. |
-| Choose a character in Alpha 10 | Browse the roster, pick cosmetics and confirm on the upper screen. The lower screen shows abilities and records. Locked characters show a silhouette and any known requirements. |
-| Check a quest in Alpha 10 | Open **Quests** below, choose a category and select an objective to see its progress and reward. Choose **Claim** when ready. **Back** returns to the list. |
-| Change language in Alpha 10 | Choose **Language** on the lower screen. Use **L1/R1** or the arrows to turn pages. Choose a language and press **Back**. |
+| Check a quest | Open **Quests** below, choose a category and select an objective to see its progress and reward. Choose **Claim** when ready. **Back** returns to the list. |
+| Change language | Choose **Language** on the lower screen. Use **L1/R1** or the arrows to turn pages. Choose a language and press **Back**. |
 | Explore | Drag to pan, pinch to zoom and double-tap to recenter. Choose **Route → Stage map** for a wider view when available. |
 | Adjust the map | In **Route → Markers**, tap **Tools** to move the controls left or right. Tap **Pins** to cycle through small, normal and large. Both choices are saved. |
 | Find enemies | Under **Route → Markers**, choose dots, a heat map, directions or off. Boss health has its own switch. |
-| Keep north at the top | Choose **Settings → Panel → Map orientation → North up**, or **Pause → Panel → Map orientation** during a run. In Alpha 10, **Heading up** rotates the map with your character. Moving only the camera keeps the map steady. |
-| Check the map while paused | **Map on top** opens the game’s map. **Map below** keeps the upper pause menu visible. |
+| Keep north at the top | Choose **Settings → Panel → Map orientation → North up**, or **Pause → Panel → Map orientation** during a run. **Heading up** rotates the map with your character. Moving only the camera keeps the map steady. |
+| Pause a run | Use the lower screen to resume, open Settings, restart or exit. The stage, inventory and stats stay above. If another app opens below, the game’s pause buttons return above. [Upper screen](docs/shots/alpha12-pause-top.png) · [Lower controls](docs/shots/alpha12-pause-bottom.png) |
+| Check the map while paused | Choose **Map** to open it below. **Map on top** opens the full-size game map. **Back** returns to pause. |
 | Plan a route | Tap a discovered landmark or hold a spot on the map for a waypoint. Open **Route** to manage them. Choose up to six stops and select **Shortest route**, or tap a stop to put it first. |
 | Check a run | Choose **Run** for your health and level, **Gear** for equipment or **History** for earlier runs. |
 | Pick an upgrade | The choices move below while inventory and stats stay above. Use the D-pad and **A**, or tap a card. **Game UI** puts the picker back on top. |
@@ -90,14 +92,14 @@ Open **Builds** on the title or pause screen. Pick one of ten presets and select
 
 Close the game and choose **Game → Save profile → Export profile** in the launcher. Keep the ZIP outside the app.
 
-- **Updating the same installation?** Choose **Check for updates** in the launcher, or install the [Alpha 10 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.10/OpenBonk-OpenDS.apk) manually. If Android refuses the update, keep the current app installed and check that the new APK belongs to the same build channel.
+- **Updating the same installation?** Choose **Check for updates** in the launcher, or install the [Alpha 12 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk) manually. If Android refuses the update, keep the current app installed and check that the new APK belongs to the same build channel.
 - **Switching installations?** Export any existing destination profile first. Choose **Import profile ZIP** in the new launcher. Import replaces that account’s progress on the next launch. Check your unlocks before removing the earlier installation.
 
-Steam Cloud is optional and starts off for new profiles. Granting access to a game folder does not connect a Steam account. Automatic save sharing through DroidDeck is unverified. Keep a separate backup when switching devices.
+The DroidDeck folder connection reads game files. Automatic save sharing through DroidDeck is unavailable in Alpha 12. OpenDS offers its own optional Steam Cloud sign-in, with sync off for new profiles. Profile ZIPs are the tested way to move progress between OpenDS installations.
 
 ## Compatibility and support
 
-We tested Alpha 10 on a Retroid Pocket Duo Lite Plus. The [Duo test record](opends/release/DUO-CHECKS.md) covers installation, gameplay, performance and restoring the panel. See the [Arch checks](opends/studio/ARCH-CHECKS.md) for the latest settings, encounters and screen handoff tests. A complete handheld playthrough and other dual-screen models still need verification. If something fails, send the app version, handheld model, install method and error message. Keep your saves, game files and account details private.
+The [Retroid Pocket Duo Lite Plus test record](opends/release/DUO-CHECKS.md) covers installation, gameplay, performance and restoring the lower panel. See the [Arch checks](opends/studio/ARCH-CHECKS.md) for the latest settings, encounters and screen handoff tests. A complete handheld playthrough and other dual-screen models still need verification. If something fails, send the app version, handheld model, install method and error message. Keep your saves, game files and account details private.
 
 [OpenDS Studio on Arch](opends/studio/README.md) · [Developer guide](opends/README.md) · [Feature comparison](opends/PARITY.md) · [Test results and release checklist](opends/VERIFICATION.md) · [OpenDS license](opends/LICENSE)
 

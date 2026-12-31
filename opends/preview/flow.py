@@ -250,7 +250,7 @@ def check(after, before, step):
         mode == 10 and after['scene'] in ('CLOSED', 'CHEST'))
     if bool(after['drawnOffer']) != owns_controls:
         return 'upper picker handoff mismatch'
-    if bool(after['drawnSetup']) != ((mode == 9 and action != 'Roster') or (mode == 1 and 'PLAY' in labels) or after.get('detail') == 10):
+    if bool(after['drawnSetup']) != ((mode == 9 and action != 'Roster') or (mode == 1 and 'PLAY' in labels) or after.get('detail') == 10 or after['scene']=='Paused'):
         return 'upper detail handoff mismatch'
     if mode == 6 and after['scene'] == 'OFFERS' and 'Hide game UI' not in labels and not after.get('detail'):
         lines = {row[0]: row[1:] for row in after['lines']}

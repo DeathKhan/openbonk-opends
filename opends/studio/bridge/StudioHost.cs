@@ -16,6 +16,9 @@ using System.Text;
 using System.Threading;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace OpenDS {
     // Only the worker owns the socket. Never wait for Android on Unity's render thread.
@@ -76,6 +79,110 @@ namespace OpenDS {
             InteractableShadyGuy.currentlyInteracting=standIn;
             UiManager.Instance.encounterWindows.AddEncounter(EEncounter.ShadyGuy);
         }
+        private static string PauseControls() {
+            var p = UiManager.Instance ? UiManager.Instance.pause : null;
+            var output = new StringBuilder("Pause controls\n");
+            if (!p || !p.isActiveAndEnabled) return output.ToString();
+            var column = p.main.transform.Find("Pause and Buttons/Buttons");
+            var dialog = OpenDsChoices.PauseWindow(p) as Assets.Scripts.UI.DynamicWindows.DWindowPrompt;
+            void Inspect(string name, Component target) {
+                if (!target || !target.gameObject.activeInHierarchy) return;
+                bool visible = true, raycasts = true;
+                foreach (var group in target.GetComponentsInParent<CanvasGroup>()) {
+                    visible &= group.alpha > 0;
+                    raycasts &= group.blocksRaycasts;
+                    if (group.ignoreParentGroups) break;
+                }
+                output.AppendLine(string.Join("\t", name, visible ? 1 : 0, raycasts ? 1 : 0));
+            }
+            Inspect("actions", column);
+            Inspect("inventory", p.inventory);
+            Inspect("prompt", dialog);
+            Inspect("map", p.map.transform);
+            Inspect("options", p.options.transform);
+            if (p.map.activeInHierarchy) {
+                var button = p.map.GetComponentInChildren<Button>();
+                if (button) {
+                    var canvas = button.GetComponentInParent<Canvas>();
+                    var rect = (RectTransform)button.transform;
+                    var point = RectTransformUtility.WorldToScreenPoint(canvas.renderMode == RenderMode.ScreenSpaceOverlay ?
+                        null : canvas.worldCamera,rect.TransformPoint(rect.rect.center));
+                    output.AppendLine(string.Join("\t", "back", Mathf.RoundToInt(point.x), Screen.height-Mathf.RoundToInt(point.y)));
+                }
+            }
+            return output.ToString();
+        }
+        // Geometry only. Tests click the live upper window using its normal
+        // input path; this observation cannot select a tile or start a run.
+        private static string SetupControls() {
+            var stage = UnityEngine.Object.FindFirstObjectByType<MapSelectionUi>();
+            var character = UnityEngine.Object.FindFirstObjectByType<CharacterMenu>();
+            var challenges = UnityEngine.Object.FindFirstObjectByType<ChallengesUi>();
+            UnityEngine.Component root = challenges ? (UnityEngine.Component)challenges : stage ? (UnityEngine.Component)stage : character;
+            var output = new StringBuilder("Setup controls\n");
+            var warning = UnityEngine.Object.FindFirstObjectByType<PhotosensWarning>();
+            if (warning && warning.window && warning.window.activeInHierarchy && warning.btn) root = warning.window.transform;
+            if (!root) return output.ToString();
+            var config = stage ? stage.runConfig : challenges && challenges.mapSelectionUi ? challenges.mapSelectionUi.runConfig : null;
+            if (config != null && config.mapData) output.AppendLine("state\t" + config.mapData.GetName() + "\t" +
+                (config.mapTierIndex + 1) + "\t" + (config.challenge ? config.challenge.GetDisplayName() : ""));
+            var menu = root.GetComponentInParent<MainMenu>();
+            var viewport = menu && menu.menuCamera && menu.menuCamera.camera ? menu.menuCamera.camera.rect : new Rect(0,0,1,1);
+            bool split = false;
+            foreach (Transform child in root.transform)
+                if (child.name == "OpenDS run setup" && child.gameObject.activeInHierarchy) split = true;
+            output.AppendLine(string.Join("\t","layout",Screen.width,Screen.height,split?1:0,Mathf.RoundToInt(viewport.xMin*Screen.width)));
+            foreach (var button in root.GetComponentsInChildren<Button>(false)) {
+                string key = null;
+                var map = button.GetComponent<MapEntry>();
+                var tier = button.GetComponent<SelectionGroupToggleSingleButtonTier>();
+                var hero = button.GetComponent<MyButtonCharacter>();
+                var challenge = button.GetComponent<SelectionGroupToggleSingleButtonChallenge>();
+                if (warning && warning.btn && warning.btn.GetButton()==button) key="warning";
+                else if (challenges) {
+                    if (challenge && challenge.challengeData) key = "challenge/" + challenge.challengeData.GetDisplayName();
+                    else if (challenges.btn_confirm && challenges.btn_confirm.GetButton() == button) key = "done";
+                } else if (stage) {
+                    if (map && map.mapData) key = "map/" + map.mapData.GetName();
+                    else if (tier && stage.mapStatsWindow) key = "tier/" + (Array.IndexOf(stage.mapStatsWindow.tierButtons, tier) + 1);
+                    else if (stage.btnConfirm && stage.btnConfirm.GetButton() == button) key = "start";
+                    else if (stage.mapStatsWindow && stage.mapStatsWindow.btnChallenges && stage.mapStatsWindow.btnChallenges.GetButton() == button) key = "challenges";
+                } else if (character) {
+                    if (hero && hero.characterData) key = "hero/" + hero.characterData.GetName();
+                    else if (character.b_confirm && character.b_confirm.GetButton() == button) key = "confirm";
+                    else if (character.b_back && character.b_back.GetButton() == button) key = "back";
+                    else if (character.b_hats && character.b_hats.GetButton() == button) key = "hat";
+                    else if (button.GetComponent<SkinContainer>()) key = "skin/" + button.transform.GetSiblingIndex();
+                    else if (button.GetComponentInParent<HatSelectionPopupWindow>() && button.GetComponent<BackEscape>()) key = "hat-back";
+                }
+                for (int i=0; key==null && i<button.onClick.GetPersistentEventCount(); i++) {
+                    var method=button.onClick.GetPersistentMethodName(i);
+                    if (method==nameof(MainMenu.GoToCharacterSelection)) key="back";
+                    if (method==nameof(ChallengesUi.SetNone)) key="none";
+                    if (method==nameof(MusicSelectionUi.Flip)) key=button.name=="B_Prev" ? "music-prev" : "music-next";
+                }
+                if (key==null) continue;
+                var canvas=button.GetComponentInParent<UnityEngine.Canvas>();
+                var rect=(UnityEngine.RectTransform)button.transform;
+                var camera=canvas.renderMode==UnityEngine.RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                var corners = new Vector3[4]; rect.GetWorldCorners(corners);
+                var lo = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+                var hi = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+                output.AppendLine(string.Join("\t","bounds",key,Mathf.RoundToInt(lo.x),Screen.height-Mathf.RoundToInt(hi.y),
+                    Mathf.RoundToInt(hi.x),Screen.height-Mathf.RoundToInt(lo.y)));
+                var point=UnityEngine.RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
+                var pointer=new PointerEventData(EventSystem.current){position=point};
+                var results=new List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer,results);
+                bool hit=results.Count>0 && results[0].gameObject.GetComponentInParent<Button>()==button;
+                output.AppendLine(string.Join("\t", "control", key.Replace("\t"," ").Replace("\n"," "),
+                    UnityEngine.Mathf.RoundToInt(point.x),UnityEngine.Screen.height-UnityEngine.Mathf.RoundToInt(point.y),
+                    hit ? 1 : 0, button.IsInteractable() ? 1 : 0,
+                    EventSystem.current.currentSelectedGameObject==button.gameObject ? 1 : 0));
+            }
+            return output.ToString();
+        }
+
         internal void Poll() {
             if(string.IsNullOrEmpty(control) || Now < nextPoll)return;
             nextPoll=Now+150;
@@ -105,6 +212,30 @@ namespace OpenDS {
             try {
                 string key=File.ReadAllText(file).Trim();
                 File.Delete(file);
+                if(key=="pause-controls") {
+                    File.WriteAllText(Path.Combine(control,"result"),PauseControls());return;
+                }
+                if(key=="setup-controls") {
+                    File.WriteAllText(Path.Combine(control,"result"),SetupControls());return;
+                }
+                if(key=="stages-unlocked") {
+                    var stage=UnityEngine.Object.FindFirstObjectByType<MapSelectionUi>();
+                    if(!stage || !stage.isActiveAndEnabled || !SaveManager.Instance) {
+                        File.WriteAllText(Path.Combine(control,"result"),"Open stage selection first.");return;
+                    }
+                    var progression=SaveManager.Instance.progression;
+                    foreach(var entry in stage.GetComponentsInChildren<MapEntry>(true)) {
+                        if(!entry || !entry.mapData)continue;
+                        var requirement=entry.mapData.achievementRequirement;
+                        if(requirement && !progression.achievements.Contains(requirement.internalName))
+                            progression.achievements.Add(requirement.internalName);
+                        progression.menuMeta.SetTierCompletion(entry.mapData.eMap,0);
+                        entry.Set(entry.mapData);
+                    }
+                    stage.mapStatsWindow.RefreshTiers();
+                    MapSelectionUi.A_RunConfigChanged?.Invoke(stage.runConfig);
+                    File.WriteAllText(Path.Combine(control,"result"),"Stage fixture: unlocked");return;
+                }
                 if(key=="fresh" || key=="saved" || key=="leaderboard" || key=="progressed"){
                     var menu=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
                     if(!menu || !menu.tabMenu || !menu.tabMenu.activeInHierarchy)

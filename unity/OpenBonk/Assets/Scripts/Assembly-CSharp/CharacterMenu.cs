@@ -30,6 +30,8 @@ public class CharacterMenu : Window
 
 	private MyButtonCharacter selectedButton;
 
+	public MyButtonCharacter FocusedCharacter => selectedButton;
+
 	public MainMenu mainMenu;
 
 	public UnlocksUi shopUi;
@@ -47,6 +49,8 @@ public class CharacterMenu : Window
 
 	private new void OnEnable()
 	{
+		// A new visit to the roster starts on the character being configured.
+		if (selectedButton != null) savedBtn = selectedButton;
 		base.OnEnable();
 		TryInit();
 	}

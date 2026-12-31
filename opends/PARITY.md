@@ -1,6 +1,6 @@
 # What OpenDS puts on each screen
 
-OpenDS keeps the action on the upper screen. The lower screen handles the map, decisions and menus. Character selection is the main exception. Pick your character, cosmetics and confirmation on top, with a read-only summary below.
+OpenDS keeps the action on the upper screen. The lower screen handles the map, decisions and menus. During run setup, pick your character, cosmetics, terrain, tier, music and challenge on the upper display. The lower display follows the highlighted entry with its details.
 
 This page describes the Alpha 10 source. The [Duo record](release/DUO-CHECKS.md) and [Arch record](studio/ARCH-CHECKS.md) identify the builds and scenarios actually tested. A result from an earlier build is evidence for that build only.
 

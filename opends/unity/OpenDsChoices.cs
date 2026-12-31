@@ -26,7 +26,8 @@ namespace OpenDS
             CurrentPurchasableCharacter = 15, CharacterShop = 16, Hats = 17, ChooseCharacter = 18,
             Banish = 19, CancelBanish, BanishTarget, CannotBanish, DisabledTool, Buy, CannotBuy,
             ChestBanish, CharacterBack, ShopBuy, ShopRefund, LockedStage, LockedTier,
-            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests }
+            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, SetupDetails=79, SetupDetailsWithArt=80,
+            PauseResume, PauseMap, PauseSettings, PauseRestart, PauseExit, PauseMapBack, PauseAccept, PauseCancel }
         private struct Choice
         {
             internal Button button;
@@ -209,7 +210,7 @@ namespace OpenDS
         {
             switch (shown[index].kind) {
                 case Kind.CurrentLockedCharacter: case Kind.CurrentCharacter:
-                case Kind.CurrentPurchasableCharacter: case Kind.Stage: case Kind.CurrentStage:
+                case Kind.CurrentPurchasableCharacter: case Kind.SetupDetailsWithArt:
                 case Kind.UnlockEntry: case Kind.FocusedUnlock: case Kind.Encounter:
                 case Kind.ChestTake: case Kind.Microwave: case Kind.Buy: case Kind.ShopBuy:
                 case Kind.CannotBuy: case Kind.Upgrade: case Kind.BanishTarget: case Kind.CannotBanish: return true;
@@ -247,9 +248,7 @@ namespace OpenDS
                 if (Title=="Quests" && quests) return TextOf(quests.t_totalProgress);
                 if (panel is DWindowPrompt prompt) return TextOf(prompt.t_content);
                 if (panel is DWindow notice) return TextOf(notice.t_content);
-                var map=panel as MapSelectionUi;
-                if(!map || map.runConfig==null || !map.runConfig.mapData)return "";
-                return "Stages   "+(map.runConfig.mapTierIndex+1)+"      "+map.runConfig.GetFormattedSilverMultiplier()+"x Silver gain";
+                return "";
             }
         }
         private bool Accessible(Button b)
@@ -321,6 +320,32 @@ namespace OpenDS
         private static string Describe(Button b, out Kind kind)
         {
             kind = Kind.Action;
+            var pause = UiManager.Instance ? UiManager.Instance.pause : null;
+            if (pause && pause.isActiveAndEnabled) {
+                for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++) {
+                    var target = b.onClick.GetPersistentTarget(i);
+                    if (target != pause && !(target is DWindowPrompt)) continue;
+                    if (b.onClick.GetPersistentListenerState(i) == UnityEngine.Events.UnityEventCallState.Off) continue;
+                    switch (b.onClick.GetPersistentMethodName(i)) {
+                        case nameof(PauseUi.Resume): kind = Kind.PauseResume; break;
+                        case nameof(PauseUi.GoToMap): kind = Kind.PauseMap; break;
+                        case nameof(PauseUi.GoToOptions): kind = Kind.PauseSettings; break;
+                        case nameof(PauseUi.Restart): kind = Kind.PauseRestart; break;
+                        case nameof(PauseUi.Exit): kind = Kind.PauseExit; break;
+                        case nameof(PauseUi.GoToMain):
+                            if (pause.map && pause.map.activeInHierarchy) kind = Kind.PauseMapBack;
+                            break;
+                        case nameof(DWindowPrompt.Accept): kind = Kind.PauseAccept; break;
+                        case nameof(DWindowPrompt.Close):
+                            if (b.name != "B_No") return "";
+                            kind = Kind.PauseCancel; break;
+                    }
+                    if (kind != Kind.Action) {
+                        string label = Fallback(b);
+                        return label.Length == 0 && kind == Kind.PauseMapBack ? "Back" : label;
+                    }
+                }
+            }
             // Ranking entries and the friends/global switch belong to the
             // leaderboard on the upper display, even when it loads after Play.
             if (b.GetComponentInParent<LeaderboardUiNew>() || b.GetComponentInParent<LeaderboardEntryUi>()) return "";
@@ -390,24 +415,6 @@ namespace OpenDS
                 kind = Kind.Hats;
                 return OpenDsHeroes.HatLabel(select);
             }
-            var stage = b.GetComponentInParent<MapSelectionUi>();
-            var entry = b.GetComponent<MapEntry>();
-            if (entry && entry.mapData) {
-                bool active = stage && stage.runConfig != null ? stage.runConfig.mapData == entry.mapData :
-                    entry.buttonScript && entry.buttonScript.isSelected;
-                bool locked = (entry.locked && entry.locked.activeInHierarchy) || (entry.buttonScript && !entry.buttonScript.canSelect);
-                kind = active ? Kind.CurrentStage : locked ? Kind.LockedStage : Kind.Stage;
-                string name = entry.mapData.eMap.ToString();
-                return kind == Kind.LockedStage ? name + "\n" + TextOf(entry.t_description) : name;
-            }
-            var tier = b.GetComponent<SelectionGroupToggleSingleButtonTier>();
-            if (tier) {
-                bool active = stage && stage.runConfig != null && stage.tierSelectionGroup ?
-                    stage.tierSelectionGroup.GetButton(stage.runConfig.mapTierIndex) == tier : tier.isSelected;
-                kind = active ? Kind.CurrentTier : tier.canSelect ? Kind.Tier : Kind.LockedTier;
-                return "Tier " + ((active && stage && stage.runConfig != null ?
-                    stage.runConfig.mapTierIndex : tier.transform.GetSiblingIndex())+1);
-            }
             var offer = b.GetComponent<UpgradeButton>();
             if (offer) {
                 bool armed = offer.upgradePicker && offer.upgradePicker.banishMode;
@@ -459,7 +466,6 @@ namespace OpenDS
                     return "Refund " + selected.GetName() + "    " + selected.GetRefundPrice();
                 }
             }
-            if (stage && stage.btnConfirm && stage.btnConfirm.gameObject==b.gameObject) { kind=Kind.Start; return "Start run"; }
             var chest = b.GetComponentInParent<ChestWindowUi>();
             if (chest) {
                 if (chest.b_open && chest.b_open.gameObject==b.gameObject) { kind=Kind.ChestOpen; return "Open chest"; }
@@ -524,6 +530,25 @@ namespace OpenDS
                 next.Add(new Choice {button=quests.toggleHideCompleted.GetButton(),label=quests.toggleHideCompleted.IsOn()?"Sort completed last":"Sort by quest",kind=Kind.SortQuests});
             next.Add(new Choice {button=quests.backBtn,label="Back",kind=Kind.CloseQuests});
         }
+        internal static Transform PauseActions(PauseUi pause) =>
+            pause.main ? pause.main.transform.Find("Pause and Buttons/Buttons") : null;
+
+        internal static Component PauseWindow(PauseUi pause)
+        {
+            var dialogs = AlwaysUi.Instance ? AlwaysUi.Instance.dynamicWindows : null;
+            if (!dialogs || !dialogs.HasWindows()) return pause;
+            var parent = dialogs.contentParent;
+            return parent && parent.childCount > 0 ? parent.GetChild(parent.childCount - 1).GetComponent<DWindowPrompt>() : null;
+        }
+
+        internal int PauseRevision(Component window)
+        {
+            if (panel != window) return 0;
+            if (window is DWindowPrompt && Array.IndexOf(Kinds, (int)Kind.PauseAccept) < 0) return 0;
+            int index = Array.IndexOf(Kinds, (int)(window is DWindowPrompt ? Kind.PauseCancel : Kind.PauseResume));
+            return index >= 0 ? Tokens[index] : 0;
+        }
+
         private static Component ActivePanel()
         {
             if (AlwaysUi.Instance && AlwaysUi.Instance.dynamicWindows && AlwaysUi.Instance.dynamicWindows.HasWindows())
@@ -551,8 +576,13 @@ namespace OpenDS
                     return main.tabUnlocks.transform;
                 }
             }
+            // Focus can still point at the stage while its challenge window opens.
+            if (WindowManager.activeWindow is ChallengesUi openChallenges && openChallenges.isActiveAndEnabled)
+                return openChallenges;
             var chosen = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
             if (chosen && chosen.activeInHierarchy) {
+                var challenge = chosen.GetComponentInParent<ChallengesUi>();
+                if (challenge && challenge.isActiveAndEnabled) return challenge;
                 var stage=chosen.GetComponentInParent<MapSelectionUi>();
                 if(stage)return stage;
                 var character=chosen.GetComponentInParent<CharacterMenu>();
@@ -578,6 +608,7 @@ namespace OpenDS
         private static string Heading(Component root)
         {
             if (root is LanguageWindow) return "Language";
+            if (root is ChallengesUi) return "Stage challenges";
             if (root is DWindowBase) return "Confirm";
             if (root is MicrowaveUi) return "Microwave";
             if (root is DeathScreen) return "Run ended";
@@ -587,7 +618,7 @@ namespace OpenDS
             if (root is ChestWindowUi chest) return chest.itemData && chest.b_take && chest.b_take.isActiveAndEnabled
                 ? ("Chest  " + TextOf(chest.t_itemName)).Trim() : "Chest";
             if (root is EncounterUi encounter) return TextOf(encounter.t_name) == "" ? "Choose" : TextOf(encounter.t_name);
-            if (root is PauseUi) return "Paused";
+            if (root is PauseUi pause) return pause.map && pause.map.activeInHierarchy ? "Stage map" : "Paused";
             if (root is ShopWindow) return "Shop";
             if (InUnlocks && root==main.tabUnlocks.transform) return "Unlocks";
             if (main) {
@@ -612,7 +643,17 @@ namespace OpenDS
             bool browsingQuests=main && main.quests && root==main.quests.transform;
             children.Clear();
             next.Clear();
-            if (browsingQuests) QuestRows(main.quests);
+            if (root is MapSelectionUi map) {
+                string sheet = OpenDsStageScene.Map(map, out Button art);
+                next.Add(new Choice {button=art, label=sheet, kind=art ? Kind.SetupDetailsWithArt : Kind.SetupDetails});
+            } else if (root is ChallengesUi challenges) {
+                next.Add(new Choice {label=OpenDsStageScene.Challenge(challenges), kind=Kind.SetupDetails});
+            } else if (root is PauseUi pauseMenu && pauseMenu.main && pauseMenu.main.activeInHierarchy) {
+                // Inventory and shrine-log slots remain interactive on the upper screen.
+                // Only the game's pause actions belong in the lower menu.
+                var actions = PauseActions(pauseMenu);
+                if (actions) actions.GetComponentsInChildren(false, children);
+            } else if (browsingQuests) QuestRows(main.quests);
             else root.GetComponentsInChildren(false, children);
             foreach(Button b in children) {
                 if (root is LanguageWindow) {
@@ -629,20 +670,19 @@ namespace OpenDS
                 bool reachable = browse ? b.isActiveAndEnabled :
                     (root is MicrowaveUi && b.GetComponentInParent<MicrowaveItemButton>()) ?
                     b.isActiveAndEnabled && b.IsInteractable() : Accessible(b);
-                if (!reachable && !(root is MapSelectionUi)) continue;
+                if (!reachable) continue;
                 string text = Describe(b,out Kind kind);
-                if (!reachable && kind != Kind.CurrentStage && kind != Kind.CurrentTier &&
-                    kind != Kind.LockedStage && kind != Kind.LockedTier) continue;
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 next.Add(new Choice { button=b, label=text, kind=kind });
             }
             if (root is LanguageWindow) {
                 if (next.Count!=0) next.Add(new Choice {label="Back",kind=Kind.CloseLanguage});
-            } else if(!browsingQuests) next.Sort((a,b) => {
+            } else if(!browsingQuests && !(root is MapSelectionUi) && !(root is ChallengesUi)) next.Sort((a,b) => {
                 int y = b.button.transform.position.y.CompareTo(a.button.transform.position.y);
                 return y!=0 ? y : a.button.transform.position.x.CompareTo(b.button.transform.position.x);
             });
-            string title=next.Count==0 && !(root is ChestWindowUi) ? "" : Heading(root);
+            bool viewingMap = root is PauseUi pause && pause.map && pause.map.activeInHierarchy;
+            string title=next.Count==0 && !viewingMap && !(root is ChestWindowUi) && !UpperOwnsSetup(root) ? "" : Heading(root);
             // A local detail action shares the current title revision. It is never a Unity submit target.
             if(title=="Megabonk" && Board && next.Exists(c=>c.kind==Kind.Play))
                 next.Add(new Choice { label="Leaderboard",kind=Kind.Leaderboard });
@@ -767,7 +807,8 @@ namespace OpenDS
             // until the lower screen acknowledges the returning title.
             if (root is LanguageWindow && main && main.tabMenu && main.tabMenu.activeInHierarchy)
                 return main.tabMenu.transform;
-            if (root is CharacterMenu || root is MapSelectionUi || root is LanguageWindow) return null;
+            if (UpperOwnsSetup(root)) return root;
+            if (root is LanguageWindow) return null;
             if (root && main && main.tabMenu && main.tabMenu.activeInHierarchy &&
                 main.btnPlay && main.btnPlay.isActiveAndEnabled && Heading(root)=="Megabonk")
                 return main.tabMenu.transform;
@@ -776,6 +817,7 @@ namespace OpenDS
         private readonly List<Button> openingButtons = new List<Button>();
         internal bool ReserveSetup(Component owner, OpenDsSetupMask mask)
         {
+            if (UpperOwnsSetup(owner)) return mask.ShowDetails(owner);
             owner.GetComponentsInChildren(false, openingButtons);
             int count=0;
             foreach (var button in openingButtons)
@@ -784,14 +826,25 @@ namespace OpenDS
             return count>0;
         }
         private bool IsTitle => main && Title=="Megabonk" && main.tabMenu && main.tabMenu.activeInHierarchy;
-        internal bool CharacterSummary => panel is CharacterMenu;
-        internal bool HasSetup => panel && (IsTitle || (InUnlocks && panel == main.tabUnlocks.transform));
+        internal static bool UpperOwnsSetup(Component window) =>
+            window is CharacterMenu || window is MapSelectionUi || window is ChallengesUi;
+        internal bool HasSetupDetails => UpperOwnsSetup(panel);
+        internal bool KeepingDetails(OpenDsSetupMask mask) =>
+            HasSetupDetails && mask.Details.Owner == panel && ActivePanel() == panel;
+        internal bool HasSetup => panel && (HasSetupDetails || IsTitle || (InUnlocks && panel == main.tabUnlocks.transform));
         internal bool PresentSetup(int token, OpenDsSetupMask mask)
         {
             if (token == 0 || !ButtonManager.enabled || !panel || ActivePanel() != panel) return false;
             int index = Array.IndexOf(Tokens, token);
             if (index < 0) return false;
             Choice selected = shown[index];
+            if (HasSetupDetails) {
+                var kind = selected.kind;
+                bool complete = kind == Kind.SetupDetails || kind == Kind.SetupDetailsWithArt ||
+                    kind == Kind.CurrentCharacter || kind == Kind.CurrentLockedCharacter ||
+                    kind == Kind.CurrentPurchasableCharacter;
+                return complete && mask.ShowDetails(panel);
+            }
             Button button = selected.button;
             if (!button || !button.isActiveAndEnabled) return false;
             if (IsTitle && selected.kind==Kind.Play) {
@@ -813,7 +866,7 @@ namespace OpenDS
 
         internal void Invoke(int token)
         {
-            if (!ButtonManager.enabled || !panel || ActivePanel()!=panel) return;
+            if (!ButtonManager.enabled || !panel || UpperOwnsSetup(panel) || ActivePanel()!=panel) return;
             // An unchanged button can point at a different reward after a
             // reroll. Revalidate the complete published snapshot before use.
             Refresh();

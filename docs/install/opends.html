@@ -5,17 +5,17 @@
 <style>.wrap{max-width:760px}h2{margin-bottom:18px}h3{font-size:1.25rem;margin:2rem 0 .6em}p{margin-bottom:1rem}strong{color:var(--white)}article{color:var(--soft)}h2,h3{color:var(--white)}code{overflow-wrap:anywhere}details{padding-block:1rem}details p{margin-block:1rem}details code{display:block;color:var(--white);font-size:.93em}</style>
 </head><body>
 <header class="wrap"><a class="brand" href="../"><img src="../opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a><a href="../#setup">Back to setup</a></header>
-<main class="wrap"><article class="chapter"><h2>Install OpenDS Alpha 10</h2>
+<main class="wrap"><article class="chapter"><h2>Install OpenDS Alpha 12</h2>
 <p>Start with a compatible Android OBB or <strong>OpenBonk-data.zip</strong> prepared from your copy of Megabonk. A Steam installation alone isn’t enough. Renaming a Steam ZIP won’t convert it.</p>
 <h3 id="prepared">Import your Android files</h3>
 <ol><li>Copy the OBB or ZIP to a folder you can open in Android’s file picker, such as Downloads.</li>
-<li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.10/OpenBonk-OpenDS.apk">ARM64 APK</a>. Open <strong>Game → Import prepared Android data</strong> and choose the file.</li>
+<li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk">ARM64 APK</a>. Open <strong>Game → Import prepared Android data</strong> and choose the file.</li>
 <li>Keep OpenDS open while it checks the files. When you see <strong>Game files: ready</strong>, press <strong>Play</strong>.</li></ol>
-<figure><a class="screen" href="../shots/alpha10-game.png"><img width="1920" height="1080" src="../shots/alpha10-game.png" alt="Alpha 10 with Android game data ready"></a></figure>
+<figure><a class="screen" href="../shots/alpha12-game.png"><img width="1920" height="1080" src="../shots/alpha12-game.png" alt="Alpha 12 with Android game data ready"></a></figure>
 <h3>What does Queue Megabonk ZIP do?</h3>
-<p>It supplies text and textures from your Steam files. You still need prepared Android data. If you only have the Steam folder, Alpha 10 cannot complete setup on its own.</p>
+<p>It supplies text and textures from your Steam files. You still need prepared Android data. A fresh installation needs a compatible OBB or a prepared Android ZIP.</p>
 <details id="converter"><summary>Other builds with a game converter</summary>
-<p>The following steps only apply if you see <strong>Find in DroidDeck</strong> or <strong>Megabonk game files ZIP</strong>. These options are absent from the public Alpha 10 APK.</p>
+<p>The following steps only apply if you see <strong>Find in DroidDeck</strong> or <strong>Megabonk game files ZIP</strong>. These options are absent from the public prepared-data APK.</p>
 <h3 id="folder">Use the installed game</h3>
 <p>Finish downloading Megabonk in DroidDeck. In OpenDS, select <strong>Find in DroidDeck</strong>. Confirm that Android is showing <strong>Megabonk_Data</strong> before choosing <strong>Use this folder</strong>, then <strong>Allow</strong>. No ZIP export is necessary.</p>
 <figure><a class="screen" href="../shots/droiddeck-folder.png"><img width="1920" height="1080" src="../shots/droiddeck-folder.png" alt="Android asks to allow OpenBonk OpenDS to read Megabonk_Data in DroidDeck."></a>
@@ -36,8 +36,9 @@
 </details>
 </details>
 <h3>Update without losing progress</h3>
-<p>Close the game and use <strong>Game → Save profile → Export profile</strong>. Keep the ZIP outside the app. Alpha 10 is a manual update. Install the APK over the matching signed edition. If Android refuses, keep the existing app and its saves.</p>
+<p>Close the game and use <strong>Game → Save profile → Export profile</strong>. Keep the ZIP outside the app. Open <strong>Updates → Check for updates</strong> in the launcher, or install the APK over the matching signed edition. If Android refuses, keep the existing app and its saves.</p>
 <p>If you are switching to a separate installation, choose <strong>Import profile ZIP</strong> there. This replaces that account’s progress at the next launch. Back up both profiles first and check your unlocks before removing the old installation.</p>
+<p>The DroidDeck connection reads game data. Automatic save sharing with DroidDeck is unavailable in Alpha 12. OpenDS has its own Steam Cloud login. Sync starts off for a new profile.</p>
 <h3>If setup stops</h3>
 <p>Check that the download has finished, that the storage card is available and that you have space for temporary files. If a complete copy fails validation, keep your current install. A newly released Steam build may need support in OpenDS.</p>
 <p><a href="https://github.com/DeathKhan/openbonk-opends/issues/new">Report a setup issue</a> with your device, game version and the displayed message. Keep game files, login details and saves private.</p>

@@ -180,6 +180,8 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
             next.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             next.show();
             if (border!=null) next.setBorder(border);
+            for (java.util.Map.Entry<String, android.graphics.Bitmap> e : skinArt.entrySet())
+                next.setSkinArt(e.getKey(), e.getValue());
             if (fog!=null && area==fogArea) next.exploration(worldSize,fog);
             map = next;
         } catch (WindowManager.InvalidDisplayException | WindowManager.BadTokenException | SecurityException unavailable) {
@@ -358,10 +360,19 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
     }
 
     private android.graphics.Bitmap border;
+    private final java.util.Map<String, android.graphics.Bitmap> skinArt = new java.util.LinkedHashMap<>();
     public void publishBorder(int[] pixels) {
         if(pixels==null || pixels.length!=256*256)return;
         android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(pixels,256,256,android.graphics.Bitmap.Config.ARGB_8888);
         ui.post(()->{border=image;if(map!=null)map.setBorder(image);});
+    }
+    public void publishSkinArt(String name, int size, int[] pixels) {
+        if (name == null || size < 8 || size > 1024 || pixels == null || pixels.length != size * size) return;
+        android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        ui.post(() -> {
+            skinArt.put(name, image);
+            if (map != null) map.setSkinArt(name, image);
+        });
     }
     public String nextIcon() {
         OpenDsPresentation current=map;
