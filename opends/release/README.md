@@ -48,7 +48,7 @@ Sign `$personal/OpenDS-DroidDeck-personal-unsigned.apk` with your existing key. 
 
 On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
 
-The converter reads translated values by table and entry ID from the selected Steam installation, including tables that Unity renamed between exports. It keeps Android edits when a source value differs. The personal APK still includes partially filled Unity data for other resources. Keep this build in your own library.
+The converter reads translated values by table and entry ID from the selected Steam installation, including tables that Unity renamed between exports. It keeps Android edits when a source value differs. The personal APK still includes partially filled Unity data for other resources. Keep this build in your own library. The [Pocket Duo install test](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026) records the tested Steam inputs and Android output.
 
 ## Scope of the December 30 audit
 

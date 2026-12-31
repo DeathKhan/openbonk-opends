@@ -1,8 +1,16 @@
 # Pocket Duo Lite Plus checks
 
-30 December 2026 · Pocket Duo Lite Plus
+## Personal installer from DroidDeck, 31 December 2026
+
+A clean installation of the personal ARM64 build `0.1.0-alpha.13.droiddeck` started with Play disabled. **Install from DroidDeck** opened the installed Megabonk folder in Android's picker. After folder approval, the Duo prepared the data and enabled Play. With a fresh profile, Fox entered Green Forest with gameplay on the upper display and the live map below. The device was muted.
+
+The 373,763,465-byte Android data file had SHA-256 `3cbee7fdd4c73dcaf088bad26d513dffecce0ae1fe29576a50928dd7bcf7723b`. Separate conversions of the Windows and Linux Steam copies on Arch produced that same file. All 19,156 nonempty translations and 1,127 shared localization keys came from the selected game files. A separate build of Unity's post-processing package supplied 24 shaders and 12 compute shaders that matched the Android player byte for byte.
+
+Installing the new APK over an existing personal install also enabled Play with the previous Android data. The compiled game code and its metadata matched the previous personal build. Manual prepared-data and ZIP imports remain available. The public Alpha 12 download still uses the prepared-data setup described below.
 
 ## Alpha 12
+
+30 December 2026 · Pocket Duo Lite Plus
 
 The signed ARM64 APK (`12h`) installed over the existing OpenDS app and reused its prepared Android data. The installed package reported version code 12, uses the release certificate ending in `91:B6`, and matched SHA-256 `ad2d8193d7008de708bc309bd87b54e385ce34dab36d934924ff5196e0cdc6b3`. Both Arch and handheld testing were muted.
 
