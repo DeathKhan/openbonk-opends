@@ -6,7 +6,7 @@ game_scripts=(
     "$studio_game_root"/{AndroidControllerBindings,AndroidPerformanceSettings,BetterSetting}.cs
     "$studio_game_root"/{CharacterInfoUI,CharacterMenu,MapSelectionUi,MyButtonCharacter,SelectionArrow}.cs
     "$studio_game_root"/{QuestsFooter,QuestsWindowNew,QuickQuestContainer,QuickQuestsWindow,UnlockContainer,UnlocksFooter}.cs
-    "$studio_game_root"/{EncounterUi,LeaderboardUiNew,MapGenerationController,MicrowaveItemButton,OpenBonkLeaderboard,UpgradeButton}.cs
+    "$studio_game_root"/{EncounterUi,LeaderboardUiNew,LevelupScreen,MapGenerationController,MicrowaveItemButton,OpenBonkLeaderboard,UpgradeButton}.cs
     "$studio_game_root"/Assets/Scripts/Saves___Serialization/Progression/Achievements/{MyAchievement,UnlockableBase}.cs
     "$studio_game_root"/Assets/Scripts/UI/InGame/Rewards/{EncounterData,EffectStat}.cs
 )

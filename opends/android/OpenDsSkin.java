@@ -123,9 +123,8 @@ final class OpenDsSkin {
         // Called by the panel after it has drawn all siblings. A button's own
         // display list clips at its border, which would cut off these brackets.
         void drawFocusOutside(Canvas c,Rect bounds,float travel) {
-            boolean framed=art.border!=null && (role==LARGE || role==PRIMARY || role==LEAVE || role==OFFER);
-            int gap=dp(framed?3:1.5f), stroke=Math.max(2,dp(2));
-            float outside=gap+stroke+dp(3)*travel;
+            int gap=Math.max(1,dp(.5f)), stroke=Math.max(2,dp(2));
+            float outside=gap+stroke+dp(1.5f)*travel;
             float arm=Math.min(dp(menuFocus?14:12),Math.min(bounds.width(),bounds.height())*.28f);
             for (int i=0; i<4; i++) {
                 boolean left=(i&1)==0, top=(i&2)==0;

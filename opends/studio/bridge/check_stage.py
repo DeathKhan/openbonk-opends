@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise both run-setup selectors in a disposable, initially locked Studio profile."""
+import io
+import json
+import os
 import subprocess
 import time
+import numpy as np
+from PIL import Image
 from check_game import flow, panel, tap, wait, support, upper, upper_control, setup_controls, HERE
 
 
@@ -75,6 +80,21 @@ def focus_is(name):
     raise RuntimeError("Expected restored upper focus on " + name)
 
 
+def check_focus_fill(selected, previous):
+    focus_is(selected)
+    bounds = layout()
+    window = json.loads((panel.CACHE.parent / "opends-studio/linux-window.json").read_text())
+    env = dict(os.environ, DISPLAY=window["display"], XAUTHORITY=window["xauthority"])
+    raw = subprocess.check_output(["magick", "import", "-window", "root", "png:-"], env=env, timeout=5)
+    pixels = np.asarray(Image.open(io.BytesIO(raw)).convert("RGB"), dtype=int)
+    for name in (selected, previous):
+        left, top, right, bottom = bounds[name]
+        inside = pixels[top+3:bottom-3, left+3:right-3]
+        coverage = (np.abs(inside - [54,134,121]).max(axis=2) <= 3).mean()
+        if (coverage > .08) != (name == selected):
+            raise RuntimeError(f"{name} focus background covered {coverage:.1%} with {selected} focused")
+
+
 def main():
     panel.check_avd()
     panel.adb("shell", "settings", "put", "system", "sound_effects_enabled", "0")
@@ -89,6 +109,7 @@ def main():
     support("Character", ("Locked",))
     layout()
     upper_control("hero/Fox")
+    check_focus_fill("hero/Fox", "confirm")
     tap("Choose Fox")
     state = support("Stage and tier", ("Forest", "Tier 1", "No records"))
     if (state["cardsAtPublish"], state["iconsAtPublish"]) != (1, 1):
@@ -98,6 +119,7 @@ def main():
     no_lower_choice("Stage and tier")
     upper_control("map/Desert")
     support("Stage and tier", ("Desert", "Locked", "Forest"))
+    check_focus_fill("map/Desert", "map/Forest")
     if setup_controls()[0]["start"][3]:
         raise RuntimeError("Start is enabled while inspecting a locked stage")
     if setup_controls()[1][:2] != ("Forest", "1"):

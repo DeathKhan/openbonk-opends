@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Assets.Scripts.Managers;
 using Assets.Scripts.UI.DynamicWindows;
 using Assets.Scripts.UI.Localization;
+using Assets.Scripts.UI.InGame.Rewards.Effects;
 using UnityEngine;
 using Assets.Scripts.Actors.Player;
 using UnityEngine.UI;
@@ -193,6 +194,35 @@ namespace OpenDS
             tome.eTome!=ETome.Chaos && tome.eTome!=ETome.Balance && tome.eTome!=ETome.Gambler && tome.eTome!=ETome.Hoarder;
 
         internal int[] Colors { get; private set; } = Array.Empty<int>();
+        private static int OpaqueColor(Color32 color) =>
+            unchecked((int)0xff000000) | color.r << 16 | color.g << 8 | color.b;
+
+        private static string ShrineInfo(Choice choice, out int color)
+        {
+            color=0;
+            var button=choice.button.GetComponentInParent<EncounterButton>();
+            var owner=button ? button.GetComponentInParent<EncounterUi>() : null;
+            var offer=owner ? owner.PanelOffer(button.index) : null;
+            if (offer?.effects==null || offer.effects.Length==0) return "";
+            bool ranked=button.rarityContainer && button.rarityContainer.activeInHierarchy;
+            if (ranked && button.iconBorder) color=OpaqueColor(button.iconBorder.color);
+            var lines=new List<string> { "shrine\t"+(ranked ? OpenDsHeroes.Plain(TextOf(button.t_rarity)) : "") };
+            var costs=new List<string>();
+            foreach(var effect in offer.effects) {
+                if (effect==null) return "";
+                string text=OpenDsHeroes.Plain(effect.GetDescription());
+                if (text.Length==0) return "";
+                bool cost=!effect.isPositiveEffect;
+                if (effect.effectType==EEncounterEffect.StatChangeBalanceShrine) cost=effect.statModifier.modification<1f;
+                if (effect.effectType==EEncounterEffect.EGold || effect.effectType==EEncounterEffect.EHealth) cost=effect.value<0f;
+                if (cost) costs.Add("-\t"+text);
+                else lines.Add("+\t"+text);
+            }
+            lines.AddRange(costs);
+            if (!owner.PanelCanAccept(button.index,out string reason,out _)) lines.Add("!\t"+OpenDsHeroes.Plain(reason));
+            return string.Join("\n",lines);
+        }
+
         private static int RarityColor(Button button)
         {
             if (!button) return 0;
@@ -200,8 +230,7 @@ namespace OpenDS
             var chest = button.GetComponentInParent<ChestWindowUi>();
             var text = upgrade ? upgrade.t_rarity : chest && chest.b_take && chest.b_take.gameObject == button.gameObject ? chest.t_itemRarity : null;
             if (!text) return 0;
-            Color32 color = text.color;
-            return unchecked((int)0xff000000) | color.r << 16 | color.g << 8 | color.b;
+            return OpaqueColor(text.color);
         }
         internal int[] Kinds { get; private set; } = Array.Empty<int>();
         internal string[] Labels { get; private set; } = Array.Empty<string>();
@@ -660,7 +689,10 @@ namespace OpenDS
             if (root is DeathScreen) return "Run ended";
             if (root is CharacterMenu) return "Character";
             if (root is MapSelectionUi) return "Stage and tier";
-            if (root is LevelupScreen level) return TextOf(level.t_title) == "" ? "Level up" : TextOf(level.t_title);
+            if (root is LevelupScreen level) {
+                if (level.PanelIsMoai) return OpenDsHeroes.Plain(LocalizationUtility.GetLocalizedString("Game_Interactables","SHRINE_MOAI","Moai",false));
+                return TextOf(level.t_title) == "" ? "Level up" : TextOf(level.t_title);
+            }
             if (root is ChestWindowUi chest) return chest.itemData && chest.b_take && chest.b_take.isActiveAndEnabled
                 ? ("Chest  " + TextOf(chest.t_itemName)).Trim() : "Chest";
             if (root is EncounterUi encounter) return TextOf(encounter.t_name) == "" ? "Choose" : TextOf(encounter.t_name);
@@ -753,7 +785,10 @@ namespace OpenDS
                 Choice c=next[i];
                 if (serial==int.MaxValue) serial=4;
                 c.id=++serial; shown.Add(c); Tokens[i]=c.id; Labels[i]=c.label; Kinds[i]=(int)c.kind; Colors[i]=RarityColor(c.button);
-                try { OfferInfo[i]=ContextFor(c.button,ref runContext); }
+                try {
+                    OfferInfo[i]=c.kind==Kind.Encounter || c.kind==Kind.EncounterLocked
+                        ? ShrineInfo(c,out Colors[i]) : ContextFor(c.button,ref runContext);
+                }
                 catch(Exception err) {
                     // Optional context must never prevent a playable choice from reaching the panel.
                     OfferInfo[i]="";

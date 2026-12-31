@@ -5,6 +5,7 @@ import re
 import time
 
 from check_game import LOG, encounter, panel, tap, wait
+from check_stage import open_character
 
 
 def inventory(name, start=0):
@@ -24,21 +25,46 @@ def check_art(name, prefix):
     ready = state["iconsAtPublish"]
     if not total or ready != total:
         raise RuntimeError(f"Missing first-frame art in {name}: {ready}/{total}")
+    if name == "shrine" and "Moai" not in state["scene"]:
+        raise RuntimeError(f"Moai presented as {state['scene']}")
     print(f"{name} first-frame artwork: {ready}/{total}", flush=True)
+
+
+def check_shrine(name):
+    start = len(LOG.read_text())
+    encounter(name)
+    state, _ = wait("Ignore Offers")
+    cards = [b for b in state["buttons"] if b["label"] not in ("Ignore Offers", "Game UI")]
+    assert cards and any(b["enabled"] and b["cursor"] for b in cards), (name, cards)
+    lines = [b["label"].splitlines() for b in cards]
+    assert all(row and all(text in state["text"] for text in row) for row in lines), (name, lines)
+
+    if name == "balance":
+        assert len(cards) == 2 and all(len(row) == 2 and row[0].startswith("Double ") and
+                                       row[1].startswith("Halve ") for row in lines), lines
+        panel.adb("shell", "input", "gamepad", "keyevent", "97")
+    elif name == "random":
+        ranks = {"Common", "Uncommon", "Rare", "Epic", "Legendary"}
+        assert len(cards) == 3 and all(len(row) == 2 and row[1] in ranks for row in lines), lines
+        tap("Ignore Offers")
+    else:
+        trade = next(b for b in cards if "Difficulty" in b["label"])
+        reward, cost = trade["label"].splitlines()
+        gold_reward = int(re.fullmatch(r"Gain (\d+) Gold", reward)[1])
+        assert "Difficulty" in cost
+        tap(trade["label"])
+        gold, items = inventory("greed-before", start)
+        assert inventory("greed-after", start) == (gold + gold_reward, items)
+    wait("Zoom in")
 
 
 def main():
     panel.check_avd()
-    tap("PLAY")
+    open_character()
     tap("Choose Fox")
     tap("Start run")
     for name in ("random", "balance", "greed"):
-        encounter(name)
-        state, _ = wait("Ignore Offers")
-        if not any(b["enabled"] and b["label"] not in ("Ignore Offers", "Game UI")
-                   for b in state["buttons"]):
-            raise RuntimeError(f"No selectable reward in {name}")
-        tap("Ignore Offers")
+        check_shrine(name)
     encounter("microwave")
     state, _ = wait("LEAVE")
     targets = [b for b in state["buttons"] if b["enabled"] and "gold" in b["label"]]

@@ -56,6 +56,7 @@ public class LevelupScreen : BaseEncounterWindow
 	private bool hasInitedThisStage;
 
 	private EEncounter encounterType;
+	internal bool PanelIsMoai => encounterType == EEncounter.Moai;
 
 	public float refreshTime;
 

@@ -31,20 +31,32 @@ def fixture(action):
     return subprocess.check_output([HERE / 'scenario.sh', action], text=True).strip().split('\t')
 
 
-def claim(from_detail):
+def claim(use_gamepad):
     _, silver, count, reward, name = fixture('quest-ready')
-    button = 'Claim ' + name
-    wait(button)
-    if from_detail:
-        tap(name + '.')
+    dashboard = until(lambda state: 'Quest progress' in state['text'] and
+                      any(b['label'].startswith(name + '.') and b['label'].endswith('Ready to claim')
+                          for b in state['buttons']))
+    labels = [b['label'] for b in dashboard['buttons']]
+    assert 'Claim' not in labels and 'Claim ' + name not in labels
+    card = next(label for label in labels if label.startswith(name + '.') and label.endswith('Ready to claim'))
+    tap(card)
+    focused('Claim')
+    key(97)
+    focused(card)
+    assert fixture('quest-state')[1:] == [silver, count], 'Opening a quest spent its reward'
+    if use_gamepad:
+        key(96)
         focused('Claim')
         key(96)
-        until(lambda state: 'Claimed' in state['text'])
-        key(97)
     else:
-        tap(button)
+        tap(card)
+        focused('Claim')
+        tap('Claim')
+    detail = until(lambda state: 'Claimed' in state['text'])
+    assert all(b['label'] != 'Claim' for b in detail['buttons'])
+    key(97)
     until(lambda state: state['scene'] == 'Megabonk' and state['drawnSetup']
-          and 'Quest progress' in state['text'] and all(b['label'] != button for b in state['buttons']))
+          and 'Quest progress' in state['text'] and all(b['label'] != card for b in state['buttons']))
     _, after_silver, after_count = fixture('quest-state')
     assert int(after_silver) == int(silver) + int(reward) and int(after_count) == int(count) + 1
     print(f"Claimed {name} once for {reward} silver", flush=True)

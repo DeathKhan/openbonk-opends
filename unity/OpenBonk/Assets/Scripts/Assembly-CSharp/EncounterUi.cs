@@ -107,6 +107,9 @@ public class EncounterUi : BaseEncounterWindow
 		return decline || (offers != null && index >= 0 && index < offers.Length && offers[index].CanAccept(out reason));
 	}
 
+	internal EncounterOffer PanelOffer(int index) =>
+		offers != null && index >= 0 && index < offers.Length ? offers[index] : null;
+
 	public override void ChooseOffer(int index)
 	{
 		if (index < offers.Length) offers[index].ApplyEffects();
