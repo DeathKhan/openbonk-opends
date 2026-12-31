@@ -634,6 +634,14 @@ def main():
     assets = library / 'src/main/assets/openbonk-diagnostic'
     assets.mkdir()
     (assets / 'marker').write_bytes(b'OPENBONK_PRIVATE_DIAGNOSTIC_V1')
+    # Only the private player may package artwork from the user's own Unity export.
+    import sys
+    sys.path.insert(0, str(ROOT / 'opends'))
+    try:
+        from panel_art import stage as stage_panel_art
+        stage_panel_art(project / 'Assets/Texture2D', assets.parent / 'opends/game')
+    finally:
+        sys.path.pop(0)
     mode = b'OPENBONK_GENERATED_AUDIO_RESEARCH_V9' if localization_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V8' if partial_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V7' if object_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V6' if animation_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V5' if cubemap_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V4' if mesh_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V3' if texture_plan else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V2' if packed else b'OPENBONK_GENERATED_AUDIO_RESEARCH_V1'
     (assets / 'generated-audio-mode').write_bytes(mode)
     # Gradle leaves .obb files uncompressed; this launcher reads the template

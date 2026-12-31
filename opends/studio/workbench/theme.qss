@@ -1,0 +1,33 @@
+* {font-family: "Inter", "Noto Sans", sans-serif; font-size: 14px; color: #e7eeee;}
+QMainWindow, QDialog, QWidget#content {background: #121517;}
+QFrame#rail, QWidget#head, QWidget#foot {background:#1b1f22;}
+QFrame#rail {border-right:1px solid #30373a;}
+QWidget#head {border-bottom:1px solid #30373a;}
+QWidget#foot {border-top:1px solid #30373a;}
+QLabel#brand {font-size:19px;font-weight:700;}
+QLabel#name {font-size:18px;font-weight:600;}
+QLabel#muted {font-size:13px; color:#a6b2b7;}
+QLabel#strip {background: #191d20; color:#b5c1c5;padding:7px;}
+QPushButton, QComboBox {background:#292f33; border:1px solid #394246; border-radius:6px; padding:7px 12px;font-weight:500;}
+QPushButton:hover, QComboBox:hover {background:#343d41;}
+QPushButton:pressed {background:#1a2225;}
+QPushButton:checked {background:#243e39; border-color:#3c7567; color:#78e5c5;}
+QPushButton#primary {background:#65d7b5; color:#0a2921; border:1px solid #65d7b5;font-weight:600;}
+QPushButton#primary:hover {background:#85e4c9;}
+QPushButton:disabled {color:#839196; background:#202528; border-color:#2d3335;}
+QPushButton#quiet {background:transparent; color:#c0cacc; border:none; text-align:left; padding:7px 10px;}
+QPushButton#quiet:hover {background:#30373a;}
+QPushButton#quiet:checked {background:#25463e;color:#83ebcc;}
+QListWidget {background:transparent; border:none;outline:none;}
+QListWidget::item {padding:6px 12px;border-radius:5px;border:none;}
+QListWidget::item:selected {background:#25463e;color:#83ebcc;}
+QListWidget::item:hover:!selected {background:#292f33;}
+QComboBox QAbstractItemView {background:#1b1f22; selection-background-color:#25463e;}
+QPlainTextEdit {background:#15191b; border:none; padding:8px; font-family:"DejaVu Sans Mono"; font-size:12px;}
+QScrollBar:vertical {width:7px; background:transparent;}
+QScrollBar::handle:vertical {background:#414c51; border-radius:3px; min-height:24px;}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {height:0;}
+QSlider::groove:horizontal {height:5px; background:#394246; border-radius:2px;}
+QSlider::sub-page:horizontal {background:#65d7b5;}
+QSlider::handle:horizontal {background:#f6faf9; width:12px; margin:-4px 0; border-radius:6px;}
+QToolTip {background:#30373a;color:#e7eeee;border:none;padding:4px;}

@@ -19,6 +19,21 @@ final class LauncherImportError {
             }
         }
         String message = error.getMessage();
+        if (error instanceof SecurityException || error instanceof java.io.FileNotFoundException ||
+                "folder unavailable".equals(message)) return spanish
+                ? "No se puede abrir la carpeta. Volvé a conectar el almacenamiento y elegí la carpeta de nuevo."
+                : "Folder unavailable. Check the storage device and choose the folder again.";
+        if ("missing game folder".equals(message) || "multiple games".equals(message)
+                || "choose a smaller folder".equals(message) || "ambiguous folder contents".equals(message)) return spanish
+                ? "Elegí directamente la carpeta Megabonk_Data del juego que querés usar."
+                : "Choose the Megabonk_Data folder of the copy you want to use.";
+        if ("incomplete game files".equals(message) || "missing game file".equals(message)) return spanish
+                ? "Esperá a que termine la descarga de Megabonk y volvé a intentarlo."
+                : "Game files are incomplete. Finish downloading Megabonk, then try again.";
+        if ("incompatible game files".equals(message) || "mixed platforms".equals(message)
+                || "invalid game manifest".equals(message)) return spanish
+                ? "Esta copia no es compatible. Verificá la versión del juego o elegí un ZIP compatible."
+                : "This copy is incompatible. Check the game version or choose a supported game ZIP.";
         if ("ZIP too large".equals(message)) return spanish
                 ? "El ZIP supera el tamaño permitido."
                 : "The ZIP exceeds the allowed size.";

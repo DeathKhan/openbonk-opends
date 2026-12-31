@@ -46,12 +46,14 @@ final class LauncherOnlineUi {
     static void checkUpdate(SplitDataLauncher a, boolean es, boolean automatic) {
         new Thread(() -> {
             try {
-                JSONObject info = LauncherOnline.metadata(LauncherOnline.UPDATES);
-                long version = info.getLong("version_code");
-                long installed = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode;
+                JSONObject info = LauncherUpdatePolicy.APP.equals(a.getPackageName())
+                        ? LauncherOnline.metadata(LauncherOnline.UPDATES) : new JSONObject();
+                LauncherUpdatePolicy.Status status = LauncherOnline.updateStatus(a, info);
                 a.runOnUiThread(() -> { if (!alive(a)) return;
-                    if (version <= installed && !automatic) a.showDialog(new AlertDialog.Builder(a).setMessage(es ? "Ya tenés la última versión publicada." : "You have the latest published version.").setPositiveButton("OK", null).create());
-                    else if (version > installed) {
+                    if (status != LauncherUpdatePolicy.Status.AVAILABLE) {
+                        if (!automatic) a.showDialog(new AlertDialog.Builder(a)
+                                .setMessage(LauncherUpdatePolicy.message(status,es)).setPositiveButton("OK",null).create());
+                    } else {
                         AlertDialog dialog = new AlertDialog.Builder(a).setTitle(es ? "Actualización disponible" : "Update available")
                         .setMessage(info.optString("tag") + "\n\n" + (es ? "Android te pedirá confirmar la instalación." : "Android will ask you to confirm installation."))
                         .setNegativeButton(es ? "Cancelar" : "Cancel", null).setPositiveButton(es ? "Actualizar" : "Update", (d, w) -> downloadUpdate(a, es, info)).create();
@@ -62,8 +64,16 @@ final class LauncherOnlineUi {
         }, "openbonk-update-check").start();
     }
     static void downloadUpdate(SplitDataLauncher a, boolean es, JSONObject info) {
+        try {
+            LauncherUpdatePolicy.Status status = LauncherOnline.updateStatus(a,info);
+            if (status != LauncherUpdatePolicy.Status.AVAILABLE) {
+                a.showDialog(new AlertDialog.Builder(a).setMessage(LauncherUpdatePolicy.message(status,es))
+                        .setPositiveButton("OK",null).create());
+                return;
+            }
+        } catch (Exception e) { error(a,es,e); return; }
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            a.showDialog(new AlertDialog.Builder(a).setMessage(es ? "Permití que OpenBonk instale actualizaciones y volvé a buscar la actualización." : "Allow OpenBonk to install updates, then check again.")
+            a.showDialog(new AlertDialog.Builder(a).setMessage(es ? "Permití que OpenDS instale actualizaciones y volvé a buscar la actualización." : "Allow OpenDS to install updates, then check again.")
                 .setNegativeButton(es ? "Cancelar" : "Cancel", null).setPositiveButton(es ? "Abrir ajustes" : "Open settings", (d, w) -> {
                     try { a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))); } catch (Exception e) { error(a, es, e); }
                 }).create()); return;
@@ -76,7 +86,7 @@ final class LauncherOnlineUi {
             File temp = null;
             try {
                 temp = File.createTempFile("openbonk-update-", ".apk", a.getCacheDir());
-                LauncherOnline.download(info, temp, 512L * 1024 * 1024);
+                LauncherOnline.download(info, temp, LauncherUpdatePolicy.MAX_SIZE);
                 UPDATE.phase(generation, LauncherTransferState.Phase.VERIFY);
                 LauncherOnline.checkApk(a, temp, info.getLong("version_code"));
                 File dest = new File(a.getCacheDir(), "openbonk-update.apk");

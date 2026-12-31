@@ -22,6 +22,10 @@ namespace Assets.Scripts.UI.InGame.Levelup
 
 		private BaseEncounterWindow activeEncounterWindow;
 
+        // Only the encounter owner knows which of several overlapping windows accepts input.
+        internal BaseEncounterWindow ActiveForPanel => activeEncounterWindow != null &&
+            activeEncounterWindow.isActiveAndEnabled ? activeEncounterWindow : null;
+
 		private Queue<EEncounter> rewardQueue = new Queue<EEncounter>();
 
 		private bool closedEncounterThisFrame;

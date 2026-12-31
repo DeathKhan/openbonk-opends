@@ -34,6 +34,10 @@ public class UnlocksFooter : MonoBehaviour
 
 	private UnlockContainer lastSelected;
 
+#if UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)
+    internal UnlockContainer PanelSelection => lastSelected;
+#endif
+
 	private Vector2 reqContainerPosDefault = new Vector2(662f, -100f);
 
 	private Vector2 reqContainerPosSmall = new Vector2(563f, -100f);

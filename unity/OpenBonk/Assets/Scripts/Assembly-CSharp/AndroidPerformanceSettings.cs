@@ -64,6 +64,19 @@ internal static class AndroidPerformanceSettings
     private static Vector2Int defaultSize;
     private static bool appliedPerformanceResolution;
     internal static Vector2Int DefaultSize => defaultSize;
+    internal static bool LauncherOverride => launcherSize != Vector2Int.zero;
+    internal static void UseGameResolution()
+    {
+        // A specific game mode was explicitly chosen. Do not reapply the
+        // previous launcher scale on next start or after a performance change.
+        using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+        using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+        using var prefs = activity.Call<AndroidJavaObject>("getSharedPreferences", "openbonk_launcher", 0);
+        using var editor = prefs.Call<AndroidJavaObject>("edit");
+        using var change = editor.Call<AndroidJavaObject>("putInt","render_resolution_percent",0);
+        change.Call("apply");
+        launcherSize=Vector2Int.zero;
+    }
     internal static Vector2Int RequestedSize { get; private set; }
 
     internal static bool ApplyResolution(Vector2Int gameSize, bool lowPerformance)

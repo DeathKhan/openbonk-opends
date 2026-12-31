@@ -16,12 +16,13 @@ final class LauncherControllerPanel {
     private final SplitDataLauncher a;
     private final boolean es;
     private JSONObject settings;
-    private final LinearLayout panel;
+    private final LinearLayout panel, sticks;
     private TextView status;
     private final int ink = Color.rgb(238,231,244);
     private final String[] actions;
-    static View create(SplitDataLauncher a, boolean es) { return new LauncherControllerPanel(a, es).panel; }
-    private LauncherControllerPanel(SplitDataLauncher activity, boolean spanish) {
+    static View create(SplitDataLauncher a, boolean es, LinearLayout sticks) { return new LauncherControllerPanel(a, es, sticks).panel; }
+    private LauncherControllerPanel(SplitDataLauncher activity, boolean spanish, LinearLayout stickPanel) {
+        sticks=stickPanel;
         a=activity; es=spanish; panel=column();
         actions=es ? new String[]{"Ninguna","Saltar","Saltar (ignorar saltos extra)","Usar","Deslizar","Apuntar","Mapa","Correr por paredes","Reinicio rápido"}
             : new String[]{"None","Jump","Jump (Ignore Extra Jumps)","Interact","Slide","Aim","Map overlay","Wallrun","Quick reset"};
@@ -29,42 +30,57 @@ final class LauncherControllerPanel {
         catch(Exception e) { panel.addView(text(es ? "No se pudo leer la configuración del mando. No se modificó el archivo." : "Could not read controller settings. The file was left unchanged.")); }
     }
     private LinearLayout column() { LinearLayout l=new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    private TextView text(String s) { TextView t=new TextView(a);t.setText(s);t.setTextColor(ink);t.setTextSize(13);t.setPadding(0,a.dp(5),0,a.dp(5));return t; }
+    private TextView text(String s) { TextView t=new TextView(a);t.setText(s);t.setTextColor(ink);a.bodyType(t);t.setPadding(0,a.dp(5),0,a.dp(5));return t; }
     private Button button(String s,Runnable run) { Button b=new Button(a);b.setText(s);a.styleButton(b,false);b.setOnClickListener(v->run.run());return b; }
-    private CheckBox check(String s,boolean value) { CheckBox c=new CheckBox(a);c.setText(s);c.setTextSize(13);c.setTextColor(ink);c.setButtonTintList(ColorStateList.valueOf(ink));c.setChecked(value);return c; }
+    private CheckBox check(String s,boolean value) { CheckBox c=new CheckBox(a);c.setText(s);a.bodyType(c);c.setTextColor(ink);c.setButtonTintList(ColorStateList.valueOf(ink));c.setChecked(value);return c; }
     private String tr(String en,String spanish) { return es ? spanish : en; }
     private void render() {
-        panel.removeAllViews();renderSticks();
-        a.divider(panel,10);panel.addView(a.cardTitle(tr("Controller tap / hold","Pulsar / mantener en el mando")));
-        panel.addView(text(tr("Give a button separate normal and hold actions. Rules apply during gameplay only; other buttons keep their in-game bindings.","Asigná acciones distintas al pulsar y mantener. Solo se aplican durante la partida; los demás botones conservan sus asignaciones.")));
-        CheckBox master=check(tr("Enable custom button rules","Activar reglas de botones"),settings.optBoolean("enabled"));panel.addView(master);
+        panel.removeAllViews();
+        sticks.removeAllViews();
+        renderSticks();
+        panel.addView(a.cardTitle(tr("Tap and hold", "Pulsar y mantener")));
+        CheckBox master=check(tr("Use custom in-game actions","Usar acciones personalizadas"),settings.optBoolean("enabled"));panel.addView(master);
         master.setOnCheckedChangeListener((v,on)->{
             try { JSONObject draft=new JSONObject(settings.toString());draft.put("enabled",on);LauncherControllerRules.save(a,draft);settings=draft;saved(); }
             catch(Exception e) { master.setOnCheckedChangeListener(null);master.setChecked(settings.optBoolean("enabled"));render();notSaved(); }
         });
-        for(int i=0;i<LauncherControllerRules.BUTTONS.length;i++) {
-            final int index=i;
-            JSONObject r=find(i);String summary=r==null||!r.optBoolean("enabled")?tr("In-game binding","Asignación del juego"):
-                actions[r.optInt("tapAction")]+" / "+actions[r.optInt("holdAction")];
-            panel.addView(button(name(i)+" — "+summary,()->edit(index)),a.buttonParams());
+        for (int start=0; start<LauncherControllerRules.BUTTONS.length; start+=2) {
+            LinearLayout row = new LinearLayout(a);
+            panel.addView(row, a.buttonParams());
+            for (int i=start; i<Math.min(start+2, LauncherControllerRules.BUTTONS.length); i++) {
+                final int index=i;
+                JSONObject rule=find(i);
+                String summary=rule==null || !rule.optBoolean("enabled") ? tr("Default", "Del juego")
+                    : actions[rule.optInt("tapAction")]+" / "+actions[rule.optInt("holdAction")];
+                Button binding=button(LauncherControllerRules.BUTTONS[i]+"  ·  "+summary, () -> edit(index));
+                binding.setContentDescription(name(i)+", "+summary);
+                binding.setMaxLines(2);
+                if(rule!=null && rule.optBoolean("enabled"))
+                    binding.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0,-1,1);
+                if (i!=start) cell.setMarginStart(a.dp(6));
+                row.addView(binding, cell);
+            }
         }
-        status=text(tr("Saved rules apply on the next launch or return to the game. Button labels use Xbox names; Android mappings may vary by controller.","Las reglas se aplican al iniciar o volver al juego. Las etiquetas usan nombres Xbox; Android puede variar según el mando."));panel.addView(status);
+        status=text("");
+        status.setVisibility(View.GONE);
+        sticks.addView(status);
     }
     private String name(int button) {
         String name=LauncherControllerRules.BUTTONS[button];
         return button==8?name+tr(" (left stick click)"," (clic del stick izquierdo)"):button==9?name+tr(" (right stick click)"," (clic del stick derecho)"):name;
     }
     private void renderSticks() {
-        a.divider(panel,10);panel.addView(a.cardTitle(tr("Controller sticks","Sticks del mando")));
+        a.divider(sticks,10);sticks.addView(a.cardTitle(tr("Controller sticks","Sticks del mando")));
         int x=settings.optInt("lookAxisX",-1),y=settings.optInt("lookAxisY",-1);
-        panel.addView(button(tr("Right stick (camera)","Stick derecho (cámara)")+" — "+(x<0?tr("Automatic","Automático"):axis(x)+" / "+axis(y)),this::detectRightStick),a.buttonParams());
-        panel.addView(text(tr("If the right stick does not move the camera, or a trigger does, set it up here.","Si el stick derecho no mueve la cámara, o la mueve un gatillo, configuralo acá.")));
-        CheckBox digital=check(tr("Left stick moves like WASD","Mover el stick izquierdo como WASD"),settings.optBoolean("digitalMove"));panel.addView(digital);
+        sticks.addView(button(tr("Right stick (camera)","Stick derecho (cámara)")+" — "+(x<0?tr("Automatic","Automático"):axis(x)+" / "+axis(y)),this::detectRightStick),a.buttonParams());
+        sticks.addView(text(tr("Select to set the camera axes.", "Elegí los ejes de la cámara.")));
+        CheckBox digital=check(tr("Left stick moves like WASD","Mover el stick izquierdo como WASD"),settings.optBoolean("digitalMove"));sticks.addView(digital);
         digital.setOnCheckedChangeListener((v,on)->{
             try { JSONObject draft=new JSONObject(settings.toString());draft.put("digitalMove",on);LauncherControllerRules.save(a,draft);settings=draft;saved(); }
             catch(Exception e) { render();notSaved(); }
         });
-        panel.addView(text(tr("Eight directions at full strength, like WASD on a keyboard. A straight push stays straight and diagonals speed up faster, which helps with bunny hops.","Ocho direcciones a plena potencia, como WASD en un teclado. Al empujar derecho vas derecho y en diagonal acelerás más, lo que ayuda con los saltos encadenados.")));
+        sticks.addView(text(tr("WASD uses eight directions at full speed.", "WASD usa ocho direcciones a máxima velocidad.")));
     }
     private static String axis(int axis) { return MotionEvent.axisToString(axis).replace("AXIS_",""); }
     private void detectRightStick() {
@@ -102,13 +118,13 @@ final class LauncherControllerPanel {
             LauncherControllerRules.save(a,draft);settings=draft;render();saved();
         } catch(Exception e) { notSaved(); }
     }
-    private void notSaved() { status.setText(tr("Could not save changes.","No se pudieron guardar los cambios.")); }
+    private void notSaved() { status.setVisibility(View.VISIBLE); status.setText(tr("Could not save changes.","No se pudieron guardar los cambios.")); }
     private JSONObject find(int button) {
         JSONArray rules=settings.optJSONArray("rules");
         for(int i=0;i<rules.length();i++)if(rules.optJSONObject(i).optInt("button")==button)return rules.optJSONObject(i);
         return null;
     }
-    private void saved() { status.setText(tr("Saved. Applies when you return to the game.","Guardado. Se aplicará al volver al juego.")); }
+    private void saved() { status.setVisibility(View.VISIBLE); status.setText(tr("Saved. Applies when you return to the game.","Guardado. Se aplicará al volver al juego.")); }
     private Button actionPicker(LinearLayout form,String label,int[] value) {
         final Button[] b=new Button[1];b[0]=button(label+": "+actions[value[0]],()->{
             AlertDialog dialog=new AlertDialog.Builder(a).setTitle(label).setSingleChoiceItems(actions,value[0],(d,which)->{
@@ -151,7 +167,7 @@ final class LauncherControllerPanel {
                     JSONObject draft=new JSONObject(settings.toString());JSONArray rules=new JSONArray();
                     for(int i=0;i<draft.getJSONArray("rules").length();i++){JSONObject item=draft.getJSONArray("rules").getJSONObject(i);if(item.getInt("button")!=button)rules.put(item);}
                     rules.put(r);draft.put("rules",rules);LauncherControllerRules.validate(draft);LauncherControllerRules.save(a,draft);settings=draft;dialog.dismiss();render();saved();
-                    if(!settings.optBoolean("enabled")&&enabled.isChecked())status.setText(tr("Rule saved. Turn on Enable custom button rules to use it.","Regla guardada. Activá las reglas de botones para usarla."));
+                    if(!settings.optBoolean("enabled")&&enabled.isChecked())status.setText(tr("Rule saved. Turn on Use custom in-game actions to use it.","Regla guardada. Activá las reglas de botones para usarla."));
                 }catch(NumberFormatException|JSONException e){error.setText(tr("Enter whole numbers within the ranges shown. Nothing was saved.","Ingresá números enteros dentro de los límites indicados. No se guardó nada."));scroll.smoothScrollTo(0,form.getHeight());}
                 catch(Exception e){error.setText(tr("Could not save changes. Try again.","No se pudieron guardar los cambios. Intentá de nuevo."));}
             });

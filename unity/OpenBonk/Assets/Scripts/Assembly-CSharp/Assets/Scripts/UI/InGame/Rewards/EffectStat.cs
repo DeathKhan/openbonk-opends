@@ -34,7 +34,14 @@ namespace Assets.Scripts.UI.InGame.Rewards
 				case EEncounterEffect.StatChange: return GetStatDescription(color);
 				case EEncounterEffect.EGold:
 					if (value < 0f) return "Lose " + StatUtility.EncapsulateNumber(value, color) + " gold";
-					return LocalizationUtility.GetLocalizedString("Game_Ui", "SHRINE_GREEDY_GOLD", new Dictionary<string, string> { { "gold_icon", "<size=110%><sprite name=gold></size>" }, { "gold_amount", GetValue().ToString() } });
+					// Match the integer paid by ApplyEffect, including odd chest prices.
+					int amount = (int)GetValue();
+					if (LocalizationUtility.HasLocalizedString("Game_Ui", "SHRINE_GREEDY_GOLD"))
+						return LocalizationUtility.GetLocalizedString("Game_Ui", "SHRINE_GREEDY_GOLD", new Dictionary<string, string> { { "gold_icon", "<size=110%><sprite name=gold></size>" }, { "gold_amount", amount.ToString() } });
+					string gold = LocalizationUtility.GetLocalizedString("Other", "GOLD", "Gold", false);
+					string reward = StatUtility.EncapsulateNumber(amount, color) + " " + gold;
+					return LocalizationUtility.GetLocalizedString("Game_Ui", "SHRINE_CHARGE_UPGRADE",
+						new Dictionary<string, string> { { "upgrade", reward } });
 				case EEncounterEffect.EHealth:
 					return (value < 0f ? "Lose " : "Heal ") + StatUtility.EncapsulateNumber((value * 100f).ToString() + "%", color) + " HP of max HP";
 				case EEncounterEffect.StatChangeBalanceShrine:

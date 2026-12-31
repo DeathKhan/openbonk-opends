@@ -17,11 +17,14 @@ final class LauncherSteamSync {
         final LauncherSteamCloudPlan.Action action;
         final LauncherSteamCloud.Remote remote;
         final Date localTime;
+        final String[] local;
+        final long accountId;
         /** Enabled mods that change normal progress: uploads wait while any is on. */
         final List<String> progressMods;
         /** A run was played with such mods since the last sync: the player decides before it is uploaded. */
         final boolean modded;
-        Plan(LauncherSteamCloudPlan.Action action, LauncherSteamCloud.Remote remote, Date localTime, List<String> progressMods, boolean modded) {
+        Plan(LauncherSteamCloudPlan.Action action, LauncherSteamCloud.Remote remote, Date localTime, List<String> progressMods, boolean modded, long accountId, String[] local) {
+            this.accountId = accountId; this.local = local.clone();
             this.action = action; this.remote = remote; this.localTime = localTime; this.progressMods = progressMods; this.modded = modded;
         }
         boolean uploadPaused() { return !progressMods.isEmpty(); }
@@ -44,12 +47,20 @@ final class LauncherSteamSync {
         if (action == LauncherSteamCloudPlan.Action.NONE && java.util.Arrays.equals(local, remote.sha) && complete(local))
             LauncherSteamAccount.setSyncedHashes(context, LauncherSteamCloud.FILES, local);
         return new Plan(action, remote, LauncherSteamCloud.localNewest(context),
-            LauncherModState.enabledProgressMods(context), LauncherSteamAccount.moddedSinceSync(context));
+            LauncherModState.enabledProgressMods(context), LauncherSteamAccount.moddedSinceSync(context), account.steamId, local);
     }
 
     /** Applies DOWNLOAD or UPLOAD (also as the player's choice after a conflict). */
     static void apply(Context context, LauncherSteamClient steam, LauncherSteamAccount account, Plan plan,
                       LauncherSteamCloudPlan.Action action) throws IOException {
+        if (action != LauncherSteamCloudPlan.Action.DOWNLOAD && action != LauncherSteamCloudPlan.Action.UPLOAD) return;
+        // A conflict prompt can sit open while either side changes. Refuse a stale decision.
+        LauncherSteamAccount active = LauncherSteamAccount.load(context);
+        if (active == null || account.steamId != active.steamId || !enabled(context) ||
+                !LauncherSteamCloudPlan.stillCurrent(plan.accountId, active.steamId, plan.local,
+                    LauncherSteamCloud.localHashes(context), plan.remote.sha,
+                    LauncherSteamCloud.remote(steam, active.steamId).sha))
+            throw new IOException("The save or Steam account changed. Check saves again.");
         if (action == LauncherSteamCloudPlan.Action.DOWNLOAD) {
             // Never replace save files under a running game, even one in the background.
             if (LauncherSteamCloud.gameRunning(context)) throw new IOException("close the game before syncing");
@@ -57,6 +68,9 @@ final class LauncherSteamSync {
             LauncherSteamAccount.setSyncedHashes(context, LauncherSteamCloud.FILES, plan.remote.sha);
             LauncherSteamAccount.setModdedSinceSync(context, false); // the modded progress was replaced (and backed up)
         } else if (action == LauncherSteamCloudPlan.Action.UPLOAD) {
+            if (!complete(plan.local)) throw new IOException("Both save files are required.");
+            if (plan.remote.sha[0] != null || plan.remote.sha[1] != null)
+                LauncherSteamCloud.backupRemote(context, steam, plan.remote);
             String[] uploaded = LauncherSteamCloud.upload(context, steam, account, plan.remote);
             if (!java.util.Arrays.equals(uploaded, LauncherSteamCloud.localHashes(context))) throw new IOException("save files changed during the upload");
             LauncherSteamAccount.setSyncedHashes(context, LauncherSteamCloud.FILES, uploaded);

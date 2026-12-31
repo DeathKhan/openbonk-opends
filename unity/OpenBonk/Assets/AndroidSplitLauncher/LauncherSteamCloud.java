@@ -151,7 +151,14 @@ final class LauncherSteamCloud {
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
         File backup = new File(root, ".profile-backup-" + LOCAL_ACCOUNT + "-steam-cloud-" + stamp);
         if (!backup.mkdirs()) throw new IOException("cannot back up the Steam Cloud save");
-        for (int i = 0; i < FILES.length; i++) if (remote.names[i] != null) write(new File(backup, FILES[i]), fetch(steam, remote.names[i]));
+        try {
+            for (int i = 0; i < FILES.length; i++) if (remote.names[i] != null) {
+                byte[] data = fetch(steam, remote.names[i]);
+                if (!LauncherSteamDepot.hex(sha1(data)).equals(remote.sha[i]))
+                    throw new IOException("The Steam save changed. Check saves again.");
+                write(new File(backup, FILES[i]), data);
+            }
+        } catch (IOException e) { deleteTree(backup); throw e; }
         pruneBackups(root);
     }
 

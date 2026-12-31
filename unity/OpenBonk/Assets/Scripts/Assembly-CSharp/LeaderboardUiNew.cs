@@ -32,9 +32,22 @@ public class LeaderboardUiNew : MonoBehaviour
 
 	private bool isGlobal;
 
+    // Share the already fetched board. No account, save or network operation on panel taps.
+    private string panelStatus;
+    internal void ReadStandings(Action<string,string> add)
+    {
+        if (shownEntries == null) { add("status",panelStatus ?? "Loading scores…"); return; }
+        foreach (var row in shownEntries)
+        {
+            if (row == null) continue;
+            var name = string.IsNullOrWhiteSpace(row.name) ? "Player" : row.name.Replace('\n',' ').Replace('\r',' ');
+            add(row.rank.ToString(), name + "\n" + row.score.ToString("N0"));
+        }
+    }
+
 	private void OnEnable()
 	{
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)) && !UNITY_EDITOR
 		UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
 		RefreshFromServer();
 #endif
@@ -42,7 +55,7 @@ public class LeaderboardUiNew : MonoBehaviour
 
 	private void OnDisable()
 	{
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)) && !UNITY_EDITOR
 		UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
 		StopAllCoroutines();
 #endif
@@ -56,6 +69,7 @@ public class LeaderboardUiNew : MonoBehaviour
 	private void RefreshFromServer()
 	{
 		StopAllCoroutines();
+		panelStatus=null;shownEntries=null;
 		StartCoroutine(Fetch());
 	}
 
@@ -229,6 +243,7 @@ public class LeaderboardUiNew : MonoBehaviour
 
 	private void ShowMessage(string text)
 	{
+		panelStatus=text;
 		shownEntries = null;
 		var rows = GetComponentsInChildren<LeaderboardEntryUi>(true);
 		LeaderboardEntryUi message = rows.Length > 0 ? rows[0] : null;

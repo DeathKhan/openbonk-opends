@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Localization;
+using Assets.Scripts.UI.Localization;
 using Assets.Scripts.Inventory__Items__Pickups.Upgrades;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Items.ItemImplementations;
@@ -20,6 +21,10 @@ namespace Assets.Scripts.UI.InGame.Rewards
 
 		public string GetName()
 		{
+			// The Greed asset still points at a retired Game_Ui entry. Its translated
+			// name now lives with other shrines in Game_Interactables.
+			if (encounterType == EEncounter.GreedAltar)
+				return LocalizationUtility.GetLocalizedString("Game_Interactables", "SHRINE_GREED_NAME", "Greed Shrine", false);
 			return localizedName.GetLocalizedString();
 		}
 

@@ -17,9 +17,9 @@ import org.json.JSONArray;
 
 /** Public metadata and downloads only; game data and profiles are never uploaded. */
 final class LauncherOnline {
-    static final String ROOT = "https://raw.githubusercontent.com/martin2844/OpenBonk/main/";
+    static final String ROOT = "https://raw.githubusercontent.com/" + LauncherUpdatePolicy.REPO + "/main/";
     static final String CATALOG = ROOT + "mods/catalog/index.json", UPDATES = ROOT + "updates/android.json";
-    static final String RELEASES = "https://api.github.com/repos/martin2844/OpenBonk/releases?per_page=10";
+    static final String RELEASES = "https://api.github.com/repos/" + LauncherUpdatePolicy.REPO + "/releases?per_page=10";
     private static HttpsURLConnection connect(String address) throws Exception {
         for (int redirect = 0; redirect < 6; redirect++) {
             URL url = new URL(address);
@@ -30,7 +30,7 @@ final class LauncherOnline {
             HttpsURLConnection c = (HttpsURLConnection) url.openConnection();
             c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(30000);
             c.setRequestProperty("Accept", host.equals("api.github.com") ? "application/vnd.github+json" : "application/octet-stream");
-            c.setRequestProperty("User-Agent", "OpenBonk-Android");
+            c.setRequestProperty("User-Agent", "OpenBonk-OpenDS");
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {
                 String location = c.getHeaderField("Location"); c.disconnect();
@@ -51,6 +51,13 @@ final class LauncherOnline {
             if (result.optInt("schema") != 1) throw new IOException("unsupported metadata version");
             return result;
         } finally { c.disconnect(); }
+    }
+    static LauncherUpdatePolicy.Status updateStatus(Context ctx, JSONObject info) throws Exception {
+        String id = ctx.getPackageName();
+        long installed = ctx.getPackageManager().getPackageInfo(id, 0).versionCode;
+        return LauncherUpdatePolicy.check(id, installed, info.optInt("schema", -1), info.optString("package"),
+                info.optLong("version_code", -1), info.optString("tag"), info.optString("url"),
+                info.optLong("size", -1), info.optString("sha256"));
     }
     static JSONArray releases() throws Exception {
         HttpsURLConnection c = connect(RELEASES);
@@ -90,6 +97,6 @@ final class LauncherOnline {
         if (next == null || !ctx.getPackageName().equals(next.packageName) || next.versionCode != version || next.versionCode <= old.versionCode || old.signatures == null || next.signatures == null)
             throw new IOException("update package or version does not match");
         HashSet<Signature> a = new HashSet<>(Arrays.asList(old.signatures)), b = new HashSet<>(Arrays.asList(next.signatures));
-        if (!a.equals(b)) throw new IOException("update signing certificate differs");
+        if (a.isEmpty() || a.contains(null) || !a.equals(b)) throw new IOException("update signing certificate differs");
     }
 }

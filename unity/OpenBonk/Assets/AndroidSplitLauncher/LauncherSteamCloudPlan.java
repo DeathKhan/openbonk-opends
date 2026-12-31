@@ -29,6 +29,12 @@ final class LauncherSteamCloudPlan {
         return upload ? Action.UPLOAD : Action.NONE;
     }
 
+    static boolean stillCurrent(long expectedAccount, long activeAccount, String[] expectedLocal, String[] actualLocal,
+                                String[] expectedRemote, String[] actualRemote) {
+        return activeAccount != 0 && expectedAccount == activeAccount &&
+                java.util.Arrays.equals(expectedLocal, actualLocal) && java.util.Arrays.equals(expectedRemote, actualRemote);
+    }
+
     private static boolean same(String a, String b) { return a == null ? b == null : a.equals(b); }
 
     private LauncherSteamCloudPlan() {}

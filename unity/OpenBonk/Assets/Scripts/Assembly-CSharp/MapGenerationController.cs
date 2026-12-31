@@ -300,7 +300,13 @@ public class MapGenerationController : MonoBehaviour
 
 	private void Awake()
 	{
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if OPENDS_STUDIO && UNITY_STANDALONE_LINUX && !UNITY_EDITOR
+		if (!CanUseRecoveredMap(MapController.currentMap) || MapController.currentStage == null)
+			throw new InvalidOperationException("Select a supported map and stage before starting a Studio run.");
+		if (int.TryParse(System.Environment.GetEnvironmentVariable("OPENDS_SEED"), out int seed))
+			UnityEngine.Random.InitState(seed);
+		StartCoroutine(GenerateMap());
+#elif UNITY_ANDROID && !UNITY_EDITOR
 		using (var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
 		using (var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
 		using (var intent = activity.Call<AndroidJavaObject>("getIntent"))

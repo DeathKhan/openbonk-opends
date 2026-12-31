@@ -12,6 +12,8 @@ import android.graphics.drawable.StateListDrawable;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -48,18 +50,23 @@ import java.util.HashSet;
 
 /** Prototype launcher for the Android build's generated OBB, not PC data. */
 public final class SplitDataLauncher extends Activity {
-    private static final int CANVAS = 0xff190f24;
-    private static final int PANEL = 0xff251831;
-    private static final int INSET = 0xff30203e;
-    private static final int LINE = 0xff493453;
-    private static final int INK = 0xfffaf2ff;
-    private static final int MUTED = 0xffcbbbd4;
-    private static final int GOLD = 0xffffb744;
+    private static final int CANVAS = 0xff101716;
+    private static final int PANEL = 0xff1c2322;
+    private static final int INSET = 0xff2e3636;
+    private static final int LINE = 0xff46504d;
+    private static final int INK = 0xfff5f4eb;
+    private static final int MUTED = 0xffbdcac5;
+    private static final int GOLD = 0xffffce58;
     private static final int UPDATE_ORANGE = 0xffff9b42;
-    private static final int LIME = 0xffd5f55f;
-    private static final Typeface DISPLAY = Typeface.create("sans-serif-black", Typeface.NORMAL);
+    private static final int LIME = 0xff9fdfab;
+    private Typeface heading = Typeface.DEFAULT_BOLD;
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private static final int PICK_FOLDER = 467;
     private static final int PICK = 461;
+    private Button changeGameFolder;
+    private android.net.Uri readableFolder;
+    private long discovery;
+    private volatile Thread folderReader;
     private static final int PICK_STEAM = 462;
     private static final int PICK_PROFILE = 463;
     private static final int PICK_MOD = 464;
@@ -85,7 +92,9 @@ public final class SplitDataLauncher extends Activity {
     private Button choose;
     private Button play;
     private EditText playerNameField;
-    private Button chooseSteam;
+    private Button chooseSteam, useDroidDeck;
+    private LauncherImportGate.Mode importMode;
+    boolean convertsGameFiles() { return importMode == LauncherImportGate.Mode.CONVERT; }
     private LauncherSteamUi steamUi;
     private Button chooseProfile;
     private Button exportCurrentProfile;
@@ -110,7 +119,11 @@ public final class SplitDataLauncher extends Activity {
     private LinearLayout releaseList;
     private int updateRequest;
     private LinearLayout modCard, catalogCard;
-    private View touchSettingsPanel;
+    private View touchSettingsPanel, stickSettings, controllerRules;
+    private Button[] tabButtons;
+    private int selectedTab;
+    private boolean compact;
+    private final android.util.SparseArray<LauncherTriggers> triggers = new android.util.SparseArray<>();
     private RadioGroup controls;
     private boolean es;
     private boolean dataReady;
@@ -159,6 +172,9 @@ public final class SplitDataLauncher extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        importMode = LauncherImportGate.Mode.of(embeddedData(), LauncherDiagnosticIntegration.available(this));
+        heading = dev.opends.OpenDsGameFont.load(this);
+        if (heading == null) heading = Typeface.DEFAULT_BOLD;
         LauncherBundledMods.offerScanner(this);
         LIVE_LAUNCHERS.incrementAndGet();
         exportProfileId = state == null ? null : state.getString("exportProfileId");
@@ -166,21 +182,30 @@ public final class SplitDataLauncher extends Activity {
         es = Locale.getDefault().getLanguage().equals("es");
         swapMenuButtons = readControlSetting("swap_menu_ab") != 0;
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        boolean wide = getResources().getConfiguration().screenWidthDp >= 620;
+        android.content.res.Configuration displayConfig = getResources().getConfiguration();
+        int width = displayConfig.screenWidthDp, screenHeight = displayConfig.screenHeightDp;
+        boolean wide = width > screenHeight && width >= 540;
+        compact = wide && screenHeight <= 405;
         LinearLayout layout = stack();
         layout.setBackgroundColor(CANVAS);
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(20), dp(6), dp(16), dp(6));
+        header.setPadding(dp(16), dp(compact ? 2 : 6), dp(12), dp(compact ? 2 : 6));
         header.setBackgroundColor(PANEL);
-        TextView title = uiText("OPENBONK", 22, GOLD);
-        title.setTypeface(DISPLAY);
-        title.setLetterSpacing(0.045f);
-        header.addView(title, new LinearLayout.LayoutParams(wide ? dp(154) : -1, dp(38)));
+        TextView title = uiText("OpenBonk\nOpenDS", 17, GOLD);
+        title.setTypeface(heading);
+        title.setLetterSpacing(0);
+        title.setLineSpacing(0, .90f);
+        title.setMaxLines(2);
+        title.setIncludeFontPadding(false);
+        title.setAutoSizeTextTypeUniformWithConfiguration(12, 19, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        header.addView(title, new LinearLayout.LayoutParams(wide ? dp(width < 740 ? 108 : 132) : -1, dp(44)));
         title.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout tabs = new LinearLayout(this);
+        if (wide && width >= 720) header.addView(triggerHint("LT"));
         header.addView(tabs, new LinearLayout.LayoutParams(wide ? 0 : -1, dp(44), wide ? 1 : 0));
+        if (wide && width >= 720) header.addView(triggerHint("RT"));
         layout.addView(header);
         divider(layout, 0);
         ScrollView scroll = new ScrollView(this);
@@ -191,14 +216,19 @@ public final class SplitDataLauncher extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         body.setGravity(Gravity.TOP);
-        body.setPadding(dp(16), dp(12), dp(16), dp(16));
+        int inset = dp(compact ? 7 : 12);
+        body.setPadding(inset, inset, inset, inset);
         scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
 
-        android.widget.FrameLayout art = new android.widget.FrameLayout(this);
-        GradientDrawable artBackground = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{0xff4e295e, PANEL, CANVAS});
-        artBackground.setCornerRadius(dp(16));
-        art.setBackground(artBackground);
+        FrameLayout art = new FrameLayout(this) {
+            @Override protected void onMeasure(int w, int h) {
+                // A ScrollView first measures with no height constraint. Reserve the remaining
+                // column height for the mascot instead of requesting the bitmap's raw height.
+                if (wide && MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED)
+                    h = MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY);
+                super.onMeasure(w, h);
+            }
+        };
         ImageView mascot = new ImageView(this);
         int mascotId = getResources().getIdentifier("openbonk_mascot", "drawable", getPackageName());
         if (mascotId != 0) mascot.setImageResource(mascotId);
@@ -207,21 +237,24 @@ public final class SplitDataLauncher extends Activity {
         } catch (IOException ignored) { }
         mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mascot.setPadding(dp(6), dp(8), dp(6), dp(8));
+        if (mascot.getDrawable() == null) art.setVisibility(View.GONE);
         art.addView(mascot, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        body.addView(art, new LinearLayout.LayoutParams(wide ? 0 : -1, dp(wide ? 232 : 140), wide ? 0.85f : 0));
+        LinearLayout launchColumn = card();
+        addColumn(body, launchColumn, wide, 1, 0);
+        launchColumn.addView(art, new LinearLayout.LayoutParams(-1, wide ? 0 : dp(140), wide ? 1 : 0));
 
         LinearLayout left = stack();
-        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1.48f : 0);
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1 : 0);
         body.addView(left, contentParams);
         LinearLayout right = stack();
-        addColumn(body, right, wide, 0.95f, 12);
+        addColumn(body, right, wide, 1, 12);
         LinearLayout dataCard = card(); left.addView(dataCard);
         LinearLayout dataHeading = new LinearLayout(this); dataHeading.setGravity(Gravity.CENTER_VERTICAL);
         dataHeading.addView(cardTitle(es ? "Datos del juego" : "Game data"), new LinearLayout.LayoutParams(0, -2, 1));
         Button dataHelp = new Button(this); dataHelp.setText("?"); dataHelp.setContentDescription(es ? "Cómo preparar los datos del juego" : "How to prepare game data");
         dataHelp.setOnClickListener(v -> showGameDataHelp()); styleButton(dataHelp, false);
         dataHeading.addView(dataHelp, new LinearLayout.LayoutParams(dp(40), dp(36))); dataCard.addView(dataHeading);
-        message = new TextView(this); message.setTextColor(MUTED); message.setTextSize(12); message.setPadding(0, dp(3), 0, dp(4));
+        message = uiText("", 14, MUTED); message.setPadding(0, dp(3), 0, dp(4));
         message.setText(es ? "Comprobando datos…" : "Checking data…");
         dataCard.addView(message);
         SharedPreferences launcherPrefs = getSharedPreferences(LAUNCHER_PREFS, MODE_PRIVATE);
@@ -231,61 +264,87 @@ public final class SplitDataLauncher extends Activity {
         controls = new RadioGroup(this); controls.setOrientation(RadioGroup.HORIZONTAL); controls.setGravity(Gravity.START);
         RadioButton controller = new RadioButton(this); controller.setId(View.generateViewId()); controller.setText(es ? "Mando" : "Controller");
         RadioButton touch = new RadioButton(this); touch.setId(View.generateViewId()); touch.setText(es ? "Táctil" : "Touch");
-        ColorStateList tint = ColorStateList.valueOf(Color.rgb(238, 231, 244));
+        ColorStateList tint = ColorStateList.valueOf(Color.rgb(243, 242, 231));
         controller.setTextColor(tint); controller.setButtonTintList(tint); touch.setTextColor(tint); touch.setButtonTintList(tint);
         controller.setTextSize(13); touch.setTextSize(13); styleControlOption(controller); styleControlOption(touch);
         controller.setPadding(dp(5), 0, dp(5), 0); touch.setPadding(dp(5), 0, dp(5), 0);
         addOption(controls, controller); addOption(controls, touch); controls.check(touchMode == 1 ? touch.getId() : controller.getId());
         controls.setOnCheckedChangeListener((group, checked) -> {
             touchMode = checked == touch.getId() ? 1 : 0;
-            if (touchSettingsPanel != null) touchSettingsPanel.setVisibility(touchMode == 1 ? View.VISIBLE : View.GONE);
+            showInputMode();
             controlChanged = true;
             synchronized (CONTROL_LOCK) {
                 if (!launcherPrefs.edit().putInt(PENDING_CONTROL, touchMode).commit())
                     message.setText(es ? "No se pudo guardar la selección de controles." : "Could not save the control selection.");
             }
         });
-        choose = new Button(this); choose.setText(es ? "Seleccionar datos" : "Choose data");
+        choose = new Button(this); choose.setText(es ? "Importar datos Android preparados" : "Import prepared Android data");
         choose.setOnClickListener(v -> openPicker()); choose.setEnabled(false);
         styleButton(choose, false);
         if (embeddedData()) choose.setVisibility(View.GONE);
-        chooseSteam = new Button(this); chooseSteam.setText(es ? "ZIP de archivos de Megabonk" : "Megabonk game files ZIP");
+        useDroidDeck = new Button(this);
+        useDroidDeck.setVisibility(convertsGameFiles() ? View.VISIBLE : View.GONE);
+        useDroidDeck.setEnabled(false);
+        useDroidDeck.setOnClickListener(v -> {
+            Thread reader = folderReader;
+            if (reader != null) { reader.interrupt(); return; }
+            if (!chooseSteam.isEnabled()) return;
+            if (readableFolder == null) pickGameFolder();
+            else if (IMPORT_GATE.begin()) prepareGameFolder(readableFolder);
+        });
+        styleButton(useDroidDeck, false);
+        dataCard.addView(useDroidDeck, buttonParams());
+        changeGameFolder = new Button(this);
+        changeGameFolder.setText(es ? "Cambiar carpeta" : "Change game folder");
+        changeGameFolder.setOnClickListener(v -> pickGameFolder());
+        changeGameFolder.setVisibility(View.GONE);
+        styleButton(changeGameFolder, false);
+        chooseSteam = new Button(this); chooseSteam.setText(importMode.zipLabel(es));
         chooseSteam.setOnClickListener(v -> openSteamPicker()); chooseSteam.setEnabled(false);
-        styleButton(chooseSteam, true); dataCard.addView(chooseSteam, buttonParams());
+        styleButton(chooseSteam, convertsGameFiles());
+        if (convertsGameFiles()) dataCard.addView(chooseSteam, buttonParams());
         dataCard.addView(choose, buttonParams());
-        divider(dataCard, 7);
-        dataCard.addView(uiText("Steam", 13, MUTED));
+        if (!convertsGameFiles()) dataCard.addView(chooseSteam, buttonParams());
+        dataCard.addView(changeGameFolder, buttonParams());
+        LinearLayout account = card();
+        right.addView(account);
+        account.addView(cardTitle("Steam"), new LinearLayout.LayoutParams(-1, dp(36)));
         steamUi = new LauncherSteamUi(this, es);
-        dataCard.addView(steamUi.create());
+        account.addView(steamUi.create());
         steamUi.setEnabled(false);
         // A download interrupted by a closed app leaves a partial ZIP behind.
         if (!IMPORT_GATE.isBusy()) new File(getFilesDir(), "megabonk-steam-download.zip").delete();
         uploadSteamProgressInBackground();
-        LinearLayout inputCard = card(); left.addView(inputCard);
+        LinearLayout inputPage = columns(left, wide);
+        LinearLayout inputCard = card(), bindings = card();
+        addColumn(inputPage, inputCard, wide, 1, 0);
+        addColumn(inputPage, bindings, wide, 1, 12);
         inputCard.addView(cardTitle(es ? "Modo de control" : "Input mode"));
-        TextView controlHint = new TextView(this); controlHint.setTextColor(MUTED); controlHint.setTextSize(12);
-        controlHint.setText(es ? "Elegí el modo de control para la partida." : "Choose the control mode for your run.");
-        inputCard.addView(controlHint);
         inputCard.addView(controls, buttonParams());
-        touchSettingsPanel = LauncherTouchPanel.create(this, es); inputCard.addView(touchSettingsPanel);
-        touchSettingsPanel.setVisibility(touchMode == 1 ? View.VISIBLE : View.GONE);
-        inputCard.addView(LauncherControllerPanel.create(this, es));
+        LinearLayout sticks = stack();
+        stickSettings = sticks;
+        inputCard.addView(sticks);
+        controllerRules = LauncherControllerPanel.create(this, es, sticks);
+        bindings.addView(controllerRules);
+        touchSettingsPanel = LauncherTouchPanel.create(this, es);
+        bindings.addView(touchSettingsPanel);
+        showInputMode();
         chooseProfile = new Button(this); chooseProfile.setText(es ? "Importar perfil ZIP" : "Import profile ZIP");
         chooseProfile.setEnabled(false); chooseProfile.setOnClickListener(v -> confirmProfilePicker());
-        divider(dataCard, 7);
-        dataCard.addView(uiText(es ? "Progreso guardado" : "Save profile", 13, MUTED));
-        LinearLayout profileActions = new LinearLayout(this);
-        dataCard.addView(profileActions, buttonParams());
+        if (wide) pushToBottom(account);
+        divider(account, 8);
+        account.addView(cardTitle(es ? "Partida guardada" : "Save profile"));
         styleButton(chooseProfile, false);
-        addAction(profileActions, chooseProfile, 0);
+        account.addView(chooseProfile, buttonParams());
         exportCurrentProfile = new Button(this); exportCurrentProfile.setText(es ? "Exportar perfil" : "Export profile");
         exportCurrentProfile.setEnabled(false); exportCurrentProfile.setOnClickListener(v -> chooseCurrentProfile());
-        styleButton(exportCurrentProfile, false); addAction(profileActions, exportCurrentProfile, 6);
-        Button freeSpace = new Button(this); freeSpace.setText(es ? "Liberar espacio" : "Free up space");
+        styleButton(exportCurrentProfile, false); account.addView(exportCurrentProfile, buttonParams());
+        Button freeSpace = new Button(this);
         styleButton(freeSpace, false); freeSpace.setOnClickListener(v -> showOldDataCleanup());
-        addActionRow(dataCard, es ? "Datos de versiones anteriores" : "Old version data",
-            es ? "Borrá los OBB antiguos que ya no usa esta versión. No afecta partidas, mods ni perfil."
-               : "Delete old OBBs this version no longer uses. Saves, mods and profile are kept.", freeSpace);
+        if (wide) pushToBottom(dataCard);
+        divider(dataCard, 8);
+        freeSpace.setText(es ? "Limpiar versiones anteriores" : "Clean up old game files");
+        dataCard.addView(freeSpace, buttonParams());
         LinearLayout modPage = new LinearLayout(this); modPage.setOrientation(LinearLayout.VERTICAL); left.addView(modPage);
         modCard = card(); modPage.addView(modCard);
         catalogCard = card(); modPage.addView(catalogCard); catalogCard.setVisibility(View.GONE);
@@ -305,7 +364,35 @@ public final class SplitDataLauncher extends Activity {
             es ? "Activá, desactivá o restaurá mods instalados." : "Enable, disable, or restore installed mods.", mods);
         addActionRow(modCard, es ? "Archivo local" : "Local file",
             es ? "Instalá un mod desde un ZIP guardado en tu dispositivo." : "Install a mod from a ZIP on your device.", importModButton);
-        LinearLayout settingsCard = card(); left.addView(settingsCard);
+        LinearLayout settingsPage = columns(left, wide);
+        LinearLayout displayCard = card(), settingsCard = card();
+        addColumn(settingsPage, displayCard, wide, 1, 0);
+        addColumn(settingsPage, settingsCard, wide, 1, 12);
+        displayCard.addView(cardTitle(es ? "Pantalla inferior" : "Lower screen"));
+        Button panel = new Button(this);
+        java.util.ArrayList<String> devices = new java.util.ArrayList<>();
+        devices.add("auto"); devices.add("single");
+        android.hardware.display.DisplayManager screens = getSystemService(android.hardware.display.DisplayManager.class);
+        if (screens != null) for (android.view.Display display : screens.getDisplays()) {
+            if (dev.opends.OpenDsDisplayFinder.scoreDisplay(display.getDisplayId(), display.getName(), display.getFlags(), display.isValid()) > 0
+                    && !devices.contains(display.getName())) devices.add(display.getName());
+        }
+        java.util.ArrayList<String> options = new java.util.ArrayList<>(devices);
+        options.set(0, es ? "Automática" : "Auto");
+        options.set(1, es ? "Una pantalla" : "Single screen");
+        String savedScreen = launcherPrefs.getString("opends_display","auto");
+        int screenIndex = devices.indexOf(savedScreen);
+        panel.setText(screenIndex == -1 ? (es ? "Pantalla desconectada" : "Display disconnected") : options.get(screenIndex));
+        panel.setOnClickListener(v -> showDialog(new AlertDialog.Builder(this)
+            .setTitle(es ? "Pantalla inferior" : "Lower screen")
+            .setItems(options.toArray(new String[0]), (dialog, which) -> {
+                launcherPrefs.edit().putString("opends_display",devices.get(which)).apply();
+                panel.setText(options.get(which));
+            }).create()));
+        styleButton(panel,false);
+        displayCard.addView(panel, buttonParams());
+        divider(displayCard, 10);
+        displayCard.addView(cardTitle(es ? "Proporción" : "Aspect ratio"));
         settingsCard.addView(cardTitle(es ? "Resolución del juego" : "Game resolution"));
         settingsCard.addView(uiText(es ? "Elegí una escala o una altura fija." : "Choose a scale or a fixed height.", 13, MUTED));
         RadioGroup resolution = new RadioGroup(this); resolution.setOrientation(RadioGroup.HORIZONTAL);
@@ -339,7 +426,11 @@ public final class SplitDataLauncher extends Activity {
             addOption(aspect, option); if (value == savedAspect) aspect.check(option.getId());
             option.setOnClickListener(v -> launcherPrefs.edit().putInt("render_aspect", value).apply());
         }
-        settingsCard.addView(aspect, buttonParams());
+        displayCard.addView(aspect, buttonParams());
+        TextView shapeHint = uiText(es ? "Pantalla conserva la proporción del dispositivo. 16:9 estira la imagen de PC para llenar la pantalla."
+            : "Screen uses your display’s shape. 16:9 stretches the PC view to fill it.", 12, MUTED);
+        shapeHint.setPadding(0, dp(6), 0, 0);
+        displayCard.addView(shapeHint);
         LinearLayout customRow = new LinearLayout(this); customRow.setOrientation(LinearLayout.HORIZONTAL); customRow.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.EditText customHeight = new android.widget.EditText(this); customHeight.setSingleLine(true); customHeight.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         styleField(customHeight);
@@ -362,19 +453,22 @@ public final class SplitDataLauncher extends Activity {
         applyParams.leftMargin = dp(6);
         customRow.addView(applyHeight, applyParams);
         settingsCard.addView(customRow, buttonParams());
-        TextView resolutionHint = new TextView(this); resolutionHint.setTextColor(MUTED); resolutionHint.setTextSize(12);
-        resolutionHint.setText(es ? "Se aplica al iniciar. 16:9 renderiza como la versión de PC y deja que la pantalla lo estire; Pantalla conserva la proporción del dispositivo. Juego usa el ajuste del menú del juego." : "Applies on launch. 16:9 renders like the PC version and lets the display stretch it; Screen keeps the device aspect. Game uses the in-game setting."); settingsCard.addView(resolutionHint);
-        divider(settingsCard, 9);
+        TextView resolutionHint = uiText(es ? "Se aplica al iniciar. Juego usa la resolución del menú del juego."
+            : "Applies at launch. Game uses the resolution set in the game menu.", 12, MUTED);
+        resolutionHint.setPadding(0, dp(6), 0, 0);
+        settingsCard.addView(resolutionHint);
+        if (wide) pushToBottom(displayCard);
+        divider(displayCard, 9);
         android.widget.CheckBox autoUpdates = new android.widget.CheckBox(this); styleCheckbox(autoUpdates);
         autoUpdates.setText(es ? "Buscar actualizaciones automáticamente" : "Check for updates automatically");
         autoUpdates.setChecked(launcherPrefs.getBoolean("auto_update_checks", true));
-        autoUpdates.setOnCheckedChangeListener((v, checked) -> launcherPrefs.edit().putBoolean("auto_update_checks", checked).apply()); settingsCard.addView(autoUpdates);
+        autoUpdates.setOnCheckedChangeListener((v, checked) -> launcherPrefs.edit().putBoolean("auto_update_checks", checked).apply()); displayCard.addView(autoUpdates);
         LinearLayout updatePage = new LinearLayout(this);
         updatePage.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         left.addView(updatePage);
         LinearLayout updateCard = card();
         addColumn(updatePage, updateCard, wide, 0.78f, 0);
-        updateCard.addView(cardTitle(es ? "Versión de OpenBonk" : "OpenBonk version"));
+        updateCard.addView(cardTitle(es ? "Versión de OpenDS" : "OpenDS version"));
         LinearLayout historyCard = card();
         addColumn(updatePage, historyCard, wide, 1.22f, 12);
         TextView installedVersion = new TextView(this); installedVersion.setTextColor(Color.WHITE); installedVersion.setTextSize(14);
@@ -394,7 +488,7 @@ public final class SplitDataLauncher extends Activity {
         LinearLayout helpCard = card(); left.addView(helpCard); helpCard.addView(cardTitle(es ? "Ayuda y soporte" : "Support & help"));
         Button feedback = new Button(this); feedback.setText(es ? "Enviar comentarios" : "Send feedback");
         feedback.setOnClickListener(v -> {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/martin2844/OpenBonk/issues/new/choose"))); }
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/DeathKhan/openbonk-opends/issues/new"))); }
             catch (Exception e) { new AlertDialog.Builder(this).setMessage(es ? "No se pudo abrir el navegador." : "Could not open the browser.").setPositiveButton("OK", null).show(); }
         });
         Button dataGuide = new Button(this);
@@ -406,6 +500,9 @@ public final class SplitDataLauncher extends Activity {
         styleButton(feedback, true);
         addActionRow(helpCard, es ? "Comentarios" : "Feedback",
             es ? "Reportá un problema o sugerí una mejora en GitHub." : "Report a problem or suggest an improvement on GitHub.", feedback);
+        divider(helpCard, 8);
+        helpCard.addView(uiText(es ? "Tipografía Alagard de Hewett Tsoi (Pix3M)" :
+                "Alagard typeface by Hewett Tsoi (Pix3M)", 12, MUTED));
         String startupReport = launcherPrefs.getString(LAUNCH_REPORT, "");
         if (!startupReport.isEmpty()) {
             Button report = new Button(this);
@@ -419,11 +516,11 @@ public final class SplitDataLauncher extends Activity {
             Button notices = new Button(this); notices.setText(es ? "Avisos" : "Notices");
             notices.setOnClickListener(v -> showTextureNotices()); styleButton(notices, false);
             addActionRow(helpCard, es ? "Créditos" : "Credits",
-                es ? "Avisos y licencias de terceros." : "Third-party notices and licenses.", notices);
+                es ? "Avisos y licencias." : "Notices and licenses.", notices);
         }
-        LinearLayout[] pages = { dataCard, inputCard, modPage, settingsCard, updatePage, helpCard };
+        LinearLayout[] pages = { dataCard, inputPage, modPage, settingsPage, updatePage, helpCard };
         String[] tabNames = es ? new String[] { "Juego", "Controles", "Mods", "Ajustes", "Actualizar", "Ayuda" } : new String[] { "Game", "Controls", "Mods", "Settings", "Updates", "Help" };
-        Button[] tabButtons = new Button[pages.length];
+        tabButtons = new Button[pages.length];
         for (int i = 0; i < pages.length; i++) {
             final int index = i;
             Button tab = new Button(this);
@@ -433,7 +530,8 @@ public final class SplitDataLauncher extends Activity {
             tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
             tab.setOnClickListener(v -> {
                 boolean game = index == 0;
-                art.setVisibility(game ? View.VISIBLE : View.GONE);
+                selectedTab = index;
+                launchColumn.setVisibility(game ? View.VISIBLE : View.GONE);
                 right.setVisibility(game ? View.VISIBLE : View.GONE);
                 contentParams.setMarginStart(wide && game ? dp(12) : 0);
                 contentParams.topMargin = !wide && game ? dp(12) : 0;
@@ -448,15 +546,13 @@ public final class SplitDataLauncher extends Activity {
             styleTab(tab);
         }
 
-        LinearLayout gameStatusCard = card();
-        right.addView(gameStatusCard);
-        gameStatusCard.addView(cardTitle(es ? "Iniciar partida" : "Launch game"));
-        TextView nameLabel = uiText(es ? "Nombre del jugador" : "Player name", 13, MUTED);
-        nameLabel.setPadding(0, dp(6), 0, 0);
+        LinearLayout gameStatusCard = stack();
+        launchColumn.addView(gameStatusCard);
+        TextView nameLabel = uiText(es ? "Nombre del jugador" : "Player name", 15, MUTED);
         gameStatusCard.addView(nameLabel);
         playerNameField = new EditText(this);
         playerNameField.setSingleLine(true);
-        playerNameField.setTextSize(14);
+        bodyType(playerNameField);
         playerNameField.setTextColor(INK);
         playerNameField.setHintTextColor(MUTED);
         playerNameField.setHint(es ? "Jugador" : "Player");
@@ -477,15 +573,23 @@ public final class SplitDataLauncher extends Activity {
         play.setEnabled(false);
         play.setOnClickListener(v -> launchGame());
         stylePlay(play);
-        LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(-1, dp(49));
-        playParams.topMargin = dp(6);
-        gameStatusCard.addView(play, playParams);
-        divider(gameStatusCard, 10);
+        divider(gameStatusCard, compact ? 4 : 8);
         gameDataStatus = uiText(es ? "◌  Comprobando datos…" : "◌  Checking game files…", 13, MUTED);
         gameStatusCard.addView(gameDataStatus);
         TextView gameVersion = uiText((es ? "Versión " : "Version ") + installedVersion(), 12, MUTED);
         gameVersion.setPadding(0, dp(4), 0, 0);
         gameStatusCard.addView(gameVersion);
+        gameStatusCard.addView(play, buttonParams());
+
+        // Align sibling panels to the viewport. Each can still grow for enlarged
+        // text, account information or a detailed validation error.
+        if (wide) for (View group : new View[]{inputCard, bindings, displayCard, settingsCard})
+            group.getLayoutParams().height = LinearLayout.LayoutParams.MATCH_PARENT;
+        if (wide) scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            int available = Math.max(0, b-t - body.getPaddingTop() - body.getPaddingBottom());
+            for (View group : new View[]{launchColumn, dataCard, account})
+                if (group.getMinimumHeight() != available) group.setMinimumHeight(available);
+        });
 
         setContentView(layout);
         (LauncherOnlineUi.UPDATE.snapshot().busy ? tabButtons[4] : tabButtons[0]).performClick();
@@ -603,10 +707,21 @@ public final class SplitDataLauncher extends Activity {
         return view;
     }
 
+    private void pushToBottom(LinearLayout column) {
+        column.addView(new android.widget.Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    void bodyType(TextView view) {
+        view.setTypeface(heading);
+        view.setIncludeFontPadding(false);
+        view.setTextSize(compact ? 14 : 15);
+    }
+
     TextView uiText(String text, int size, int color) {
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextSize(size);
+        bodyType(view);
+        if (size > 15) view.setTextSize(size);
         view.setTextColor(color);
         return view;
     }
@@ -614,21 +729,44 @@ public final class SplitDataLauncher extends Activity {
     private GradientDrawable shape(int fill, int stroke) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
-        drawable.setCornerRadius(dp(8));
+        drawable.setCornerRadius(dp(5));
         if (stroke != Color.TRANSPARENT) drawable.setStroke(dp(1), stroke);
         return drawable;
     }
 
+    private void showInputMode() {
+        if (touchSettingsPanel == null) return;
+        touchSettingsPanel.setVisibility(touchMode == 1 ? View.VISIBLE : View.GONE);
+        stickSettings.setVisibility(touchMode == 1 ? View.GONE : View.VISIBLE);
+        controllerRules.setVisibility(touchMode == 1 ? View.GONE : View.VISIBLE);
+    }
+
+    private LinearLayout columns(LinearLayout parent, boolean wide) {
+        LinearLayout row = stack();
+        if (wide) row.setOrientation(LinearLayout.HORIZONTAL);
+        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return row;
+    }
+
+    private TextView triggerHint(String label) {
+        TextView hint = uiText(label, 12, MUTED);
+        hint.setTextSize(14);
+        hint.setPadding(dp(6), 0, dp(6), 0);
+        return hint;
+    }
+
     private LinearLayout card() {
         LinearLayout view = stack();
-        view.setPadding(dp(14), dp(12), dp(14), dp(12));
+        int pad = dp(compact ? 9 : 12);
+        view.setPadding(pad, pad, pad, pad);
         view.setBackground(shape(PANEL, LINE));
         return view;
     }
 
     TextView cardTitle(String text) {
-        TextView view = uiText(text, 18, INK);
-        view.setTypeface(DISPLAY);
+        TextView view = uiText(text, 20, INK);
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setTypeface(heading);
         view.setPadding(0, 0, 0, dp(3));
         return view;
     }
@@ -657,7 +795,7 @@ public final class SplitDataLauncher extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout labels = stack();
         TextView label = uiText(title, 14, INK);
-        label.setTypeface(MEDIUM);
+        label.setTypeface(heading);
         labels.addView(label);
         labels.addView(uiText(description, 12, MUTED));
         row.addView(labels, new LinearLayout.LayoutParams(inline ? 0 : -1, -2, inline ? 1 : 0));
@@ -675,19 +813,20 @@ public final class SplitDataLauncher extends Activity {
     }
 
     LinearLayout.LayoutParams buttonParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(38));
-        params.topMargin = dp(5);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(compact ? 35 : 42));
+        params.topMargin = dp(compact ? 3 : 5);
         return params;
     }
 
     private ColorStateList buttonText(int active) {
         return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}},
-            new int[]{0xff98869f, active});
+            new int[]{0xffa4aaa5, active});
     }
 
     private void configureButton(Button button) {
-        button.setTextSize(13);
-        button.setTypeface(MEDIUM);
+        bodyType(button);
+        button.setTextSize(compact ? 15 : 16);
+        button.setIncludeFontPadding(false);
         button.setAllCaps(false);
         button.setMinHeight(0);
         button.setMinimumHeight(0);
@@ -699,7 +838,7 @@ public final class SplitDataLauncher extends Activity {
         configureButton(button);
         button.setTextColor(buttonText(text));
         StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{-android.R.attr.state_enabled}, shape(0xff2c2235, LINE));
+        states.addState(new int[]{-android.R.attr.state_enabled}, shape(0xff242928, LINE));
         states.addState(new int[]{android.R.attr.state_focused}, shape(fill, LIME));
         states.addState(new int[]{android.R.attr.state_pressed}, shape(fill, GOLD));
         states.addState(new int[]{}, shape(fill, outline));
@@ -707,7 +846,7 @@ public final class SplitDataLauncher extends Activity {
     }
 
     void styleButton(Button button, boolean primary) {
-        actionStyle(button, primary ? LIME : INSET, primary ? Color.TRANSPARENT : LINE, primary ? CANVAS : INK);
+        actionStyle(button, primary ? GOLD : INSET, primary ? Color.TRANSPARENT : LINE, primary ? CANVAS : INK);
     }
 
     void styleUpdateButton(Button button) {
@@ -798,13 +937,15 @@ public final class SplitDataLauncher extends Activity {
     }
 
     private void stylePlay(Button button) {
-        actionStyle(button, GOLD, Color.TRANSPARENT, CANVAS);
-        button.setTextSize(19);
-        button.setTypeface(DISPLAY);
+        actionStyle(button, GOLD, 0xffffe49c, CANVAS);
+        button.setTextSize(20);
+        button.setTypeface(heading);
     }
 
     private void styleTab(Button button) {
         configureButton(button);
+        button.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        button.setMaxLines(1);
         button.setPadding(dp(2), 0, dp(2), 0);
         button.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_selected}, {}}, new int[]{GOLD, MUTED}));
         StateListDrawable states = new StateListDrawable();
@@ -818,7 +959,7 @@ public final class SplitDataLauncher extends Activity {
     private void styleField(android.widget.EditText field) {
         field.setTextColor(INK);
         field.setHintTextColor(MUTED);
-        field.setTextSize(13);
+        bodyType(field);
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused}, shape(CANVAS, LIME));
         states.addState(new int[]{}, shape(CANVAS, LINE));
@@ -828,7 +969,7 @@ public final class SplitDataLauncher extends Activity {
 
     private void styleCheckbox(android.widget.CheckBox checkbox) {
         checkbox.setTextColor(INK);
-        checkbox.setTextSize(13);
+        bodyType(checkbox);
         checkbox.setButtonTintList(ColorStateList.valueOf(LIME));
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused}, shape(INSET, LIME));
@@ -846,11 +987,11 @@ public final class SplitDataLauncher extends Activity {
     private void styleControlOption(RadioButton option) {
         option.setButtonDrawable((Drawable)null);
         option.setGravity(Gravity.CENTER);
-        option.setTypeface(MEDIUM);
+        bodyType(option);
         option.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{LIME, INK}));
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused}, shape(INSET, LIME));
-        states.addState(new int[]{android.R.attr.state_checked}, shape(0xff3b3046, LIME));
+        states.addState(new int[]{android.R.attr.state_checked}, shape(0xff363d3b, LIME));
         states.addState(new int[]{}, shape(INSET, LINE));
         option.setBackground(states);
     }
@@ -858,11 +999,12 @@ public final class SplitDataLauncher extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (message != null) { message.removeCallbacks(transferUiTick); transferUiTick.run(); }
+        if (useDroidDeck != null && !IMPORT_GATE.isBusy()) discoverGameFolder();
         if (touchSettingsPanel != null && touchSettingsPanel.getParent() instanceof android.view.ViewGroup) {
             android.view.ViewGroup parent = (android.view.ViewGroup)touchSettingsPanel.getParent();
             int position = parent.indexOfChild(touchSettingsPanel); parent.removeView(touchSettingsPanel);
             touchSettingsPanel = LauncherTouchPanel.create(this, es); parent.addView(touchSettingsPanel, position);
-            touchSettingsPanel.setVisibility(touchMode == 1 ? View.VISIBLE : View.GONE);
+            showInputMode();
         }
     }
 
@@ -927,7 +1069,54 @@ public final class SplitDataLauncher extends Activity {
             event.getRepeatCount(), event.getMetaState(), event.getDeviceId(), event.getScanCode(), event.getFlags(), event.getSource());
     }
 
+    private LauncherTriggers triggersFor(int device) {
+        LauncherTriggers state = triggers.get(device);
+        if (state == null) {
+            state = new LauncherTriggers();
+            triggers.put(device, state);
+        }
+        return state;
+    }
+
+    private void stepTab(int change) {
+        if (change == 0 || tabButtons == null) return;
+        Button tab = tabButtons[LauncherTriggers.next(selectedTab, change, tabButtons.length)];
+        tab.performClick();
+        tab.requestFocus();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused) triggers.clear();
+    }
+
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
+            if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) triggers.remove(event.getDeviceId());
+            if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                LauncherTriggers state = triggersFor(event.getDeviceId());
+                for (int h = 0; h <= event.getHistorySize(); h++) {
+                    float left = Math.max(sample(event, MotionEvent.AXIS_LTRIGGER, h), sample(event, MotionEvent.AXIS_BRAKE, h));
+                    float right = Math.max(sample(event, MotionEvent.AXIS_RTRIGGER, h), sample(event, MotionEvent.AXIS_GAS, h));
+                    stepTab(state.motion(left, right));
+                }
+            }
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    private static float sample(MotionEvent event, int axis, int h) {
+        return h == event.getHistorySize() ? event.getAxisValue(axis) : event.getHistoricalAxisValue(axis, h);
+    }
+
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = event.getKeyCode();
+        if (key == KeyEvent.KEYCODE_BUTTON_L2 || key == KeyEvent.KEYCODE_BUTTON_R2) {
+            if (event.getAction() == KeyEvent.ACTION_UP ||
+                    (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0))
+                stepTab(triggersFor(event.getDeviceId()).key(key == KeyEvent.KEYCODE_BUTTON_R2, event.getAction() == KeyEvent.ACTION_DOWN));
+            return true;
+        }
         KeyEvent mapped = swappedKey(event);
         return super.dispatchKeyEvent(mapped == null ? event : mapped);
     }
@@ -955,18 +1144,21 @@ public final class SplitDataLauncher extends Activity {
         }
     }
 
-    private static final String NOTICE_DIR = "openbonk-diagnostic/notices";
+    private String noticeDirectory() throws IOException {
+        String[] staged = getAssets().list("opends/notices");
+        return staged != null && staged.length > 0 ? "opends/notices" : "openbonk-diagnostic/notices";
+    }
     private boolean hasTextureNotices() {
-        try { String[] files = getAssets().list(NOTICE_DIR); return files != null && files.length > 0; }
+        try { String[] files = getAssets().list(noticeDirectory()); return files != null && files.length > 0; }
         catch (IOException e) { return false; }
     }
 
     private void showTextureNotices() {
         try {
-            String[] files = getAssets().list(NOTICE_DIR);
+            String[] files = getAssets().list(noticeDirectory());
             if (files == null || files.length == 0) throw new IOException("No notices found");
             Arrays.sort(files);
-            showDialog(new AlertDialog.Builder(this).setTitle(es ? "Avisos de terceros" : "Third-party notices")
+            showDialog(new AlertDialog.Builder(this).setTitle(es ? "Avisos y licencias" : "Notices and licenses")
                 .setItems(files, (dialog, which) -> showTextureNotice(files[which]))
                 .setNegativeButton(es ? "Cerrar" : "Close", null).create());
         } catch (IOException e) {
@@ -976,7 +1168,7 @@ public final class SplitDataLauncher extends Activity {
     }
 
     private void showTextureNotice(String name) {
-        try (InputStream in = getAssets().open(NOTICE_DIR + "/" + name); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+        try (InputStream in = getAssets().open(noticeDirectory() + "/" + name); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[4096]; int read;
             while ((read = in.read(buffer)) != -1) {
                 if (bytes.size() + read > 128 * 1024) throw new IOException("Notice too large");
@@ -1161,22 +1353,24 @@ public final class SplitDataLauncher extends Activity {
         gameDataStatus.setText(ready ? (es ? "✓  Archivos del juego: listos" : "✓  Game files: ready") : (es ? "✕  Archivos del juego: faltan" : "✕  Game files: needed"));
         gameDataStatus.setTextColor(ready ? LIME : Color.rgb(255, 184, 153));
         if (!ready) {
-            if (pendingSteam().isFile() && LauncherDiagnosticIntegration.available(this)) message.setText(es
+            if (pendingSteam().isFile() && convertsGameFiles()) message.setText(es
                 ? "No se encontraron los datos preparados. Volvé a importar tu ZIP de Steam."
                 : "Prepared game data was not found. Import your Steam ZIP again.");
             else if (pendingSteam().isFile()) message.setText(es
                 ? "ZIP de Steam preparado. Falta seleccionar OpenBonk-data.zip preparado en la PC o el OBB de esta versión."
                 : "Steam ZIP queued. Still needed: OpenBonk-data.zip prepared on a PC or this build's OBB.");
-            else if (LauncherDiagnosticIntegration.available(this)) message.setText(es
-                ? "Seleccioná el ZIP de tu copia de Steam para preparar los datos del juego."
-                : "Choose the ZIP of your Steam copy to prepare the game data.");
+            else if (convertsGameFiles()) message.setText(es
+                ? "Elegí el juego instalado o un ZIP de sus archivos."
+                : "Choose your installed game or a ZIP of its game files.");
             else message.setText(es ? "Seleccioná OpenBonk-data.zip preparado en la PC o el archivo Android (.obb) de esta versión." : "Choose OpenBonk-data.zip prepared on a PC or this build's Android data file (.obb).");
         }
         else {
             String status = embeddedData() ? (es ? "Datos incluidos" : "Data included") : (es ? "Datos listos" : "Data ready");
-            if (pendingSteam().isFile()) status += es ? "\n✓ ZIP de Megabonk preparado" : "\n✓ Megabonk ZIP queued";
+            String source = getSharedPreferences("opends-game-source", MODE_PRIVATE).getString("active", "");
+            if (!source.isEmpty()) status += " · " + source;
+            else if (pendingSteam().isFile()) status += es ? "\n✓ ZIP de Megabonk preparado" : "\n✓ Megabonk ZIP queued";
             else if (gameZipImported()) status += es ? "\n✓ ZIP de Megabonk importado" : "\n✓ Megabonk ZIP imported";
-            else if (!embeddedData() && LauncherDiagnosticIntegration.available(this)) status += es ? "\n✓ Datos de Megabonk verificados" : "\n✓ Megabonk data verified";
+            else if (!embeddedData() && convertsGameFiles()) status += es ? "\n✓ Datos de Megabonk verificados" : "\n✓ Megabonk data verified";
             else status += es ? "\nZIP de Megabonk: sin confirmar" : "\nMegabonk ZIP: not confirmed";
             if (pendingProfile().isFile()) status += es ? " · perfil preparado" : " · profile queued";
             message.setText(status);
@@ -1184,18 +1378,23 @@ public final class SplitDataLauncher extends Activity {
         if (!ready && pendingProfile().isFile()) message.append(es
             ? "\nPerfil preparado; se aplicará al iniciar el juego."
             : "\nProfile queued; it will be applied when the game starts.");
-        choose.setText(LauncherDiagnosticIntegration.available(this)
-            ? (es ? "Importar datos Android preparados" : "Import prepared Android data")
-            : (ready ? (es ? "Cambiar datos" : "Change data") : (es ? "Seleccionar datos" : "Choose data")));
+        styleButton(choose, !ready && !convertsGameFiles());
+        showFolderSource();
+        useDroidDeck.setEnabled(true);
+        changeGameFolder.setEnabled(true);
         choose.setEnabled(true); chooseSteam.setEnabled(true); chooseProfile.setEnabled(true); exportCurrentProfile.setEnabled(true); play.setEnabled(ready);
         if (steamUi != null) { steamUi.setDataReady(ready); steamUi.setEnabled(true); }
         mods.setEnabled(true); importModButton.setEnabled(true); onlineMods.setEnabled(true); updateButton.setEnabled(!LauncherOnlineUi.UPDATE.snapshot().busy);
-        (ready ? play : LauncherDiagnosticIntegration.available(this) ? chooseSteam : choose).requestFocus();
+        (ready ? play : !convertsGameFiles() ? choose
+            : readableFolder != null ? useDroidDeck : chooseSteam).requestFocus();
     }
 
     private void setImportBusy() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         gameDataStatus.setText(es ? "◌  Preparando archivos…" : "◌  Preparing files…"); gameDataStatus.setTextColor(MUTED);
+        ++discovery;
+        useDroidDeck.setEnabled(false);
+        changeGameFolder.setEnabled(false);
         choose.setEnabled(false); chooseSteam.setEnabled(false); chooseProfile.setEnabled(false); exportCurrentProfile.setEnabled(false);
         play.setEnabled(false); mods.setEnabled(false); importModButton.setEnabled(false); onlineMods.setEnabled(false); updateButton.setEnabled(false);
         if (steamUi != null) steamUi.setEnabled(false);
@@ -1215,16 +1414,17 @@ public final class SplitDataLauncher extends Activity {
         appUpdateAction.setVisibility(View.GONE);
         new Thread(() -> {
             try {
-                JSONObject info = LauncherOnline.metadata(LauncherOnline.UPDATES);
-                long remote = info.getLong("version_code");
-                if (remote <= 0 || info.optString("tag").isEmpty()) throw new IOException("invalid update metadata");
-                long installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                JSONObject info = LauncherUpdatePolicy.APP.equals(getPackageName())
+                        ? LauncherOnline.metadata(LauncherOnline.UPDATES) : new JSONObject();
+                LauncherUpdatePolicy.Status status = LauncherOnline.updateStatus(this,info);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || request != updateRequest) return;
-                    String status = remote > installed ? (es ? "Actualización disponible" : "Update available") : (es ? "Estás al día" : "Up to date");
                     if (LauncherOnlineUi.UPDATE.snapshot().generation != transferGeneration) { refreshTransferUi(); return; }
-                    updateStatus.setText((es ? "Última versión: " : "Latest version: ") + info.optString("tag") + "  ·  " + status);
-                    if (remote > installed) {
+                    String message = LauncherUpdatePolicy.message(status,es);
+                    if (status == LauncherUpdatePolicy.Status.AVAILABLE || status == LauncherUpdatePolicy.Status.CURRENT)
+                        message = info.optString("tag") + "  ·  " + message;
+                    updateStatus.setText(message);
+                    if (status == LauncherUpdatePolicy.Status.AVAILABLE) {
                         appUpdateAction.setVisibility(View.VISIBLE);
                         downloadUpdateButton.setOnClickListener(v -> LauncherOnlineUi.downloadUpdate(this, es, info));
                     }
@@ -1251,7 +1451,7 @@ public final class SplitDataLauncher extends Activity {
             if (!tag.matches("v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.]+)?")) continue;
             JSONArray assets = release.optJSONArray("assets"); boolean hasApk = false;
             if (assets != null) for (int j = 0; j < assets.length(); j++) {
-                JSONObject asset = assets.optJSONObject(j); if (asset != null && "OpenBonk.apk".equals(asset.optString("name"))) { hasApk = true; break; }
+                JSONObject asset = assets.optJSONObject(j); if (asset != null && LauncherUpdatePolicy.APK.equals(asset.optString("name")) && LauncherUpdatePolicy.matchesAsset(tag,asset.optString("browser_download_url"))) { hasApk = true; break; }
             }
             if (!hasApk) continue;
             count++;
@@ -1288,7 +1488,7 @@ public final class SplitDataLauncher extends Activity {
     }
 
     private void openRelease(String tag) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/martin2844/OpenBonk/releases/tag/" + tag))); }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/" + LauncherUpdatePolicy.REPO + "/releases/tag/" + tag))); }
         catch (Exception e) {
             showDialog(new AlertDialog.Builder(this).setMessage(es ? "No se pudo abrir el navegador." : "Could not open the browser.").setPositiveButton("OK", null).create());
         }
@@ -1297,7 +1497,7 @@ public final class SplitDataLauncher extends Activity {
     private void showSteamImportFailure() {
         String failure = IMPORT_GATE.steamFailure();
         if (failure == null) return;
-        message.setText((es ? "No se pudo preparar el ZIP: " : "Could not prepare ZIP: ") + failure);
+        message.setText((es ? "No se pudieron preparar los archivos. " : "Could not prepare game files. ") + failure);
         chooseSteam.requestFocus();
     }
 
@@ -1329,6 +1529,7 @@ public final class SplitDataLauncher extends Activity {
     }
 
     private String progressText(String stage) {
+        if (stage != null && stage.startsWith("folder:")) return (es ? "Verificando archivos… " : "Checking files… ") + stage.substring(7) + "%";
         if (stage == null) return es ? "Importación en curso…" : "Import in progress…";
         if (es) return stage + "…";
         switch (stage) {
@@ -1508,10 +1709,7 @@ public final class SplitDataLauncher extends Activity {
     }
 
     private void showGameDataHelp() {
-        String instructions = es
-            ? "ZIP de archivos de Megabonk: elegí un ZIP de la carpeta Megabonk_Data de tu copia compatible. OpenBonk prepara los datos del juego en el dispositivo. La preparación puede tardar y necesita espacio libre.\n\nImportar datos Android preparados: alternativa para usar un paquete OpenBonk-data.zip o archivo OBB compatible ya convertido en una PC. La mayoría de los jugadores puede usar la primera opción.\n\nImportar perfil ZIP: importa progreso guardado; no instala el juego.\n\nExportar perfil: guarda una copia de tu progreso en un ZIP.\n\nEl estado junto a Jugar indica si los datos del juego están listos."
-            : "Megabonk game files ZIP: select a ZIP of the Megabonk_Data folder from your compatible game copy. OpenBonk prepares the game data on this device. Preparation can take time and needs free storage.\n\nImport prepared Android data: an alternative for an OpenBonk-data.zip or compatible OBB already converted on a PC. Most players can use the first option.\n\nImport profile ZIP: imports saved progress; it does not install the game.\n\nExport profile: saves a copy of your progress to a ZIP.\n\nThe status beside Play shows whether game data is ready.";
-        if (embeddedData()) instructions = (es ? "Esta compilación incluye datos del juego.\n\n" : "This build includes game data.\n\n") + instructions;
+        String instructions = importMode.help(es);
         showDialog(new AlertDialog.Builder(this).setTitle(es ? "Preparar datos del juego" : "Prepare game data").setMessage(instructions).setPositiveButton("OK", null).create());
     }
 
@@ -1791,10 +1989,132 @@ public final class SplitDataLauncher extends Activity {
         }
     }
 
+    private void activeGameSource(String name) {
+        getSharedPreferences("opends-game-source", MODE_PRIVATE).edit().putString("active", name).apply();
+    }
+    private void pickGameFolder() {
+        if (!convertsGameFiles()) return;
+        try { startActivityForResult(LauncherDroidDeck.picker(this), PICK_FOLDER); }
+        catch (RuntimeException e) {
+            message.setText(es ? "No se pudo abrir la carpeta. Elegí un ZIP." : "Couldn’t open a folder. Choose a game ZIP.");
+        }
+    }
+    private void showFolderSource() {
+        if (!convertsGameFiles()) return;
+        boolean saved = readableFolder != null;
+        boolean deck = saved ? LauncherDroidDeck.AUTHORITY.equals(readableFolder.getAuthority())
+                             : LauncherDroidDeck.provider(this) != null;
+        changeGameFolder.setVisibility(saved && useDroidDeck.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
+        useDroidDeck.setText(saved
+            ? (deck ? (es ? "Usar instalación de DroidDeck" : "Use DroidDeck install")
+                    : (es ? "Usar carpeta del juego" : "Use game folder"))
+            : (deck ? (es ? "Buscar en DroidDeck" : "Find in DroidDeck")
+                    : (es ? "Elegir carpeta del juego" : "Choose game folder")));
+        boolean first = deck || saved;
+        styleButton(useDroidDeck, !dataReady && first);
+        styleButton(chooseSteam, !dataReady && !first);
+        android.view.ViewGroup actions = (android.view.ViewGroup)chooseSteam.getParent();
+        int zipAt = actions.indexOfChild(chooseSteam), folderAt = actions.indexOfChild(useDroidDeck);
+        if (first != (folderAt < zipAt)) {
+            actions.removeView(useDroidDeck);
+            actions.addView(useDroidDeck, zipAt);
+        }
+        if (!dataReady && saved && deck && !IMPORT_GATE.isBusy())
+            message.setText(es ? "Megabonk encontrado en DroidDeck." : "Megabonk found in DroidDeck.");
+    }
+    private void discoverGameFolder() {
+        if (!convertsGameFiles()) return;
+        final long token = ++discovery;
+        android.net.Uri tree = LauncherDroidDeck.saved(this);
+        if (tree == null) { readableFolder = null; showFolderSource(); return; }
+        new Thread(() -> {
+            boolean found = false;
+            try {
+                LauncherGameFolder.identify(new LauncherDroidDeck(this, tree));
+                found = true;
+            } catch (IOException | RuntimeException ignored) { }
+            final boolean connected = found;
+            runOnUiThread(() -> {
+                if (token != discovery || isDestroyed() || isFinishing() || IMPORT_GATE.isBusy()) return;
+                readableFolder = connected ? tree : null;
+                showFolderSource();
+                if (!connected) useDroidDeck.setText(es ? "Volver a conectar la carpeta" : "Reconnect game folder");
+            });
+        }, "OpenDS source discovery").start();
+    }
+    private void prepareGameFolder(android.net.Uri tree) {
+        setImportBusy();
+        long generation = IMPORT_GATE.generation();
+        message.setText(es ? "Verificando archivos…" : "Checking files…");
+        watchImportProgress(generation);
+        runImport(() -> {
+            boolean pinned = false;
+            boolean cancelled = false;
+            File staged = null;
+            String error = null;
+            synchronized (DATA_LOCK) {
+                try {
+                    File destination = target();
+                    if (destination == null) throw new IOException("data storage unavailable");
+                    LauncherDroidDeck source = new LauncherDroidDeck(this, tree);
+                    LauncherGameFolder folder = LauncherGameFolder.identify(source);
+                    File work = getFilesDir();
+                    File[] abandoned = work.listFiles(f -> f.getName().startsWith("opends-source-") && f.getName().endsWith(".zip"));
+                    if (abandoned != null) for (File old : abandoned) old.delete();
+                    long free = work.getUsableSpace();
+                    if (free > 0 && free < folder.bytes + MAX_BYTES + (32L << 20)) throw new IOException("ENOSPC");
+                    folderReader = Thread.currentThread();
+                    runOnUiThread(() -> {
+                        if (folderReader == null || isDestroyed() || IMPORT_GATE.generation() != generation) return;
+                        useDroidDeck.setText(es ? "Cancelar" : "Cancel");
+                        useDroidDeck.setEnabled(true);
+                    });
+                    staged = folder.stage(source, work, pct -> IMPORT_GATE.stage("folder:" + pct));
+                    folderReader = null;
+                    if (Thread.interrupted()) throw new java.io.InterruptedIOException();
+                    runOnUiThread(() -> {
+                        if (isDestroyed() || IMPORT_GATE.generation() != generation || !IMPORT_GATE.isBusy()) return;
+                        useDroidDeck.setEnabled(false);
+                        useDroidDeck.setText(es ? "Preparando juego…" : "Preparing game…");
+                    });
+                    IMPORT_GATE.stage("Verificando archivos del ZIP");
+                    LauncherPreparedSteamImport.installStaged(staged, work, destination, pendingSteam(),
+                        this::plausibleSteamZip, this::valid, MAX_STEAM_BYTES,
+                        LauncherDiagnosticIntegration.create(this, IMPORT_GATE::stage),
+                        file -> {
+                            OriginalGameDataValidator.Problem problem = OriginalGameDataValidator.problem(file);
+                            return problem == null ? null : OriginalGameDataValidator.describeProblem(problem, es);
+                        });
+                    pinned = LauncherDroidDeck.remember(this, tree, folder);
+                    activeGameSource(LauncherDroidDeck.AUTHORITY.equals(tree.getAuthority()) ? "DroidDeck" :
+                            (es ? "Carpeta del juego" : "Game folder"));
+                } catch (java.io.InterruptedIOException stop) {
+                    cancelled = true;
+                } catch (Exception failure) {
+                    error = LauncherImportError.describe(failure, es);
+                    IMPORT_GATE.steamFailure(error);
+                } finally {
+                    folderReader = null;
+                    if (staged != null) staged.delete();
+                }
+            }
+            final boolean remembered = pinned, stopped = cancelled, success = error == null && !cancelled;
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || generation != IMPORT_GATE.generation()) return;
+                if (success) { readableFolder = remembered ? tree : null; checkData(); }
+                else {
+                    if (!stopped && tree.equals(readableFolder)) readableFolder = null;
+                    setReady(dataReady);
+                    if (!stopped) showSteamImportFailure();
+                }
+            });
+        }, "OpenDS folder import");
+    }
+
     private void prepareSteamZip(android.net.Uri uri) {
         setImportBusy();
         final long generation = IMPORT_GATE.generation();
-        boolean diagnostic = LauncherDiagnosticIntegration.available(this);
+        boolean diagnostic = convertsGameFiles();
         message.setText(diagnostic ? (es ? "Preparando datos del juego…" : "Preparing game data…")
                                   : (es ? "Preparando ZIP de textos y texturas…" : "Preparing text and textures ZIP…"));
         if (diagnostic) watchImportProgress(IMPORT_GATE.generation());
@@ -1822,7 +2142,7 @@ public final class SplitDataLauncher extends Activity {
             final String failure = error;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || IMPORT_GATE.generation() != generation) return;
-                if (failure == null && diagnostic) checkData();
+                if (failure == null && diagnostic) { activeGameSource("ZIP"); checkData(); }
                 else if (failure == null) setReady(dataReady);
                 else { setReady(dataReady); showSteamImportFailure(); }
             });
@@ -1836,7 +2156,7 @@ public final class SplitDataLauncher extends Activity {
         if (!IMPORT_GATE.begin()) { message.setText(es ? "Ya hay una importación en curso." : "An import is already in progress."); return; }
         setImportBusy();
         final long generation = IMPORT_GATE.generation();
-        final boolean diagnostic = LauncherDiagnosticIntegration.available(this);
+        final boolean diagnostic = convertsGameFiles();
         final long[] progress = new long[3]; // done bytes, total bytes, 1 while downloading
         progress[2] = 1;
         message.setText(es ? "Conectando con Steam…" : "Connecting to Steam…");
@@ -1893,7 +2213,7 @@ public final class SplitDataLauncher extends Activity {
             final String failure = error;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || IMPORT_GATE.generation() != generation) return;
-                if (failure == null && diagnostic) checkData();
+                if (failure == null && diagnostic) { activeGameSource("Steam"); checkData(); }
                 else if (failure == null) setReady(dataReady);
                 else {
                     setReady(dataReady);
@@ -2172,12 +2492,17 @@ public final class SplitDataLauncher extends Activity {
             return;
         }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
-        if (request != PICK && request != PICK_STEAM && request != PICK_PROFILE && request != PICK_MOD) return;
+        if (request == PICK_FOLDER && !convertsGameFiles()) return;
+        if (request != PICK_FOLDER && request != PICK && request != PICK_STEAM && request != PICK_PROFILE && request != PICK_MOD) return;
         if (!IMPORT_GATE.begin()) {
             message.setText(es ? "Ya hay una importación en curso." : "An import is already in progress.");
             return;
         }
-        if (request == PICK_STEAM) { prepareSteamZip(data.getData()); return; }
+        if (request == PICK_FOLDER) { prepareGameFolder(data.getData()); return; }
+        if (request == PICK_STEAM) {
+            prepareSteamZip(data.getData());
+            return;
+        }
         if (request == PICK_PROFILE) { prepareProfileZip(data.getData()); return; }
         if (request == PICK_MOD) { importMod(data.getData()); return; }
         setImportBusy();
@@ -2225,7 +2550,10 @@ public final class SplitDataLauncher extends Activity {
                     message.setText(dataReady
                         ? (es ? "ZIP de Steam preparado: textos y texturas se importarán al jugar." : "Steam ZIP queued: text and textures will import when you play.")
                         : (es ? "ZIP de Steam preparado. Falta seleccionar OpenBonk-data.zip preparado en la PC o el OBB de esta versión." : "Steam ZIP queued. Still needed: OpenBonk-data.zip prepared on a PC or this build's OBB."));
-                } else if (finalError == null) setReady(true);
+                } else if (finalError == null) {
+                    activeGameSource(es ? "Datos Android" : "Android data");
+                    setReady(true);
+                }
                 else { setReady(dataReady); message.setText((es ? "No se pudieron preparar los datos: " : "Could not prepare data: ") + finalError); choose.requestFocus(); }
             });
         }, "megabonk-data-import");
@@ -2639,6 +2967,7 @@ public final class SplitDataLauncher extends Activity {
         }
         Intent game = new Intent(this, OpenBonkGameActivity.class);
         game.putExtra("openbonk_split_launcher", true);
+        game.putExtra("opends_display",getSharedPreferences(LAUNCHER_PREFS,MODE_PRIVATE).getString("opends_display","auto"));
         // Device checks are opt-in and limited to the isolated scanner test app.
         if ("com.openbonk.mapscannertest".equals(getPackageName())
                 && getIntent().getBooleanExtra("openbonk_scanner_probe", false))

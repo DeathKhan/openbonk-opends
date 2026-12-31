@@ -13,6 +13,8 @@ public class MicrowaveItemButton : MyButton
 
 	private ItemData itemData;
 
+	internal ItemData PanelItem => itemData;
+
 	public void Set(MicrowaveUi microwaveUi, EItem eItem)
 	{
 		this.microwaveUi = microwaveUi;

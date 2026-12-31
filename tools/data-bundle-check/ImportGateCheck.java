@@ -5,6 +5,18 @@ import java.util.concurrent.TimeUnit;
 
 public final class ImportGateCheck {
     public static void main(String[] args) throws Exception {
+        for (boolean es : new boolean[] {false, true}) {
+            for (boolean embedded : new boolean[] {false, true}) {
+                for (boolean converter : new boolean[] {false, true}) {
+                    LauncherImportGate.Mode mode = LauncherImportGate.Mode.of(embedded, converter);
+                    boolean folders = !embedded && converter;
+                    if (mode.help(es).contains("DroidDeck") != folders ||
+                        mode.help(es).contains("OpenBonk-data.zip") == embedded ||
+                        mode.zipLabel(es).equals(LauncherImportGate.Mode.CONVERT.zipLabel(es)) != folders)
+                        throw new AssertionError("Setup instructions disagree with converter availability");
+                }
+            }
+        }
         LauncherImportGate gate = new LauncherImportGate();
         long initial = gate.generation();
         if (!gate.begin() || gate.begin() || !gate.isBusy() || gate.generation() == initial)

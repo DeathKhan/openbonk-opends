@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Launch OpenDS Studio, drive its local targets or generate private reports."""
+
+from pathlib import Path
+import argparse
+import os
+import sys
+import subprocess
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "workbench"))
+import sources as src
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    subs = p.add_subparsers(dest="cmd")
+    for mode, help in [
+        ("preview", "Run the paired Android preview"),
+        ("live", "Play Unity with the Android panel"),
+        ("android", "Build and run the dual-display Android player"),
+    ]:
+        sub = subs.add_parser(mode, help=help)
+        sub.add_argument(
+            "--attach", action="store_true", help="Read an existing session without starting a build"
+        )
+    subs.add_parser("archive", help="Review archived screens offline")
+    replay = subs.add_parser("replay", help="Step through a panel test recording")
+    replay.add_argument("directory", nargs="?", type=Path)
+    test = subs.add_parser("test", help="Run panel tests and generate the HTML review")
+    suite = test.add_mutually_exclusive_group()
+    suite.add_argument("--flow")
+    suite.add_argument(
+        "--presets",
+        action="store_true",
+        help="Check each shortcut against the paired panel and return to the initial preset",
+    )
+    suite.add_argument("--unit", action="store_true", help="Run the local Studio tests without an emulator")
+    cap = subs.add_parser("capture", help="Save the current comparison and state")
+    cap.add_argument("--source", choices=["panel", "live", "android", "archive"], default="panel")
+    cap.add_argument(
+        "--scene", choices=list(src.SCENES), help="Archived reference selection for non-panel modes"
+    )
+    comp = subs.add_parser("compare", help="Open a saved comparison or rebuild a flow report")
+    comp.add_argument("directory", type=Path, nargs="?")
+    comp.add_argument("--report", action="store_true", help="Write an HTML comparison without opening Studio")
+    subs.add_parser("install", help="Install the current user’s launcher and desktop entry")
+    args = p.parse_args()
+    if args.cmd == "install":
+        from setup_studio import install
+
+        install()
+        return
+    if args.cmd == "capture":
+        if args.source == "archive":
+            scene, images, state = args.scene or "Title", src.archive(args.scene or "Title"), {}
+        else:
+            scene, images, state = src.capture(args.source)
+            if args.source != "panel":
+                scene = args.scene or scene
+                images[0], _, images[2], _ = src.archive(scene)
+        print(src.save(scene, images, state, args.source))
+        return
+    if args.cmd == "test":
+        if args.unit:
+            return subprocess.call([sys.executable, ROOT / "workbench/test_workbench.py"])
+        if src.state().get("live"):
+            p.error("Switch to the paired panel preview first.")
+        if args.presets:
+            src.check_presets()
+            return
+        command = [sys.executable, ROOT.parent / "preview/flow.py", "--images"]
+        if args.flow:
+            command += ["--flow", args.flow]
+        return subprocess.call(command)
+    if args.cmd == "compare" and args.report:
+        if not args.directory:
+            p.error("Provide a flow or capture directory with --report.")
+        if (args.directory / "capture.json").is_file():
+            print(src.report(args.directory))
+            return
+        return subprocess.call([sys.executable, ROOT.parent / "preview/flow.py", "--report", args.directory])
+    import dashboard
+
+    mode = {"preview": "panel", "compare": "history", "replay": "trace"}.get(args.cmd, args.cmd)
+    if not mode:
+        mode = "live" if dashboard.live_running() else "panel"
+    directory = getattr(args, "directory", None)
+    if directory and not directory.is_dir():
+        p.error("Directory does not exist")
+    if args.cmd == "compare" and directory and not (directory / "capture.json").exists():
+        mode = "trace"
+    return dashboard.main(mode, directory, attach=getattr(args, "attach", False))
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError, subprocess.SubprocessError, ValueError) as error:
+        sys.exit(f"OpenDS Studio: {error}")

@@ -25,8 +25,8 @@ final class LauncherTouchPanel {
         panel = new LinearLayout(activity); panel.setOrientation(LinearLayout.VERTICAL);
     }
     private TextView text(String value) {
-        TextView text = new TextView(activity); text.setText(value); text.setTextSize(12);
-        text.setTextColor(Color.rgb(225, 205, 235)); return text;
+        TextView text = new TextView(activity); text.setText(value); activity.bodyType(text);
+        text.setTextColor(Color.rgb(205, 214, 210)); return text;
     }
     private Button button(String label, Runnable action) {
         Button result = new Button(activity); result.setText(label); activity.styleButton(result, false);
@@ -35,7 +35,6 @@ final class LauncherTouchPanel {
     private View build() { render(); return panel; }
     private void render() {
         panel.removeAllViews();
-        activity.divider(panel, 10);
         panel.addView(activity.cardTitle(spanish ? "Perfiles táctiles" : "Touch profiles"));
         panel.addView(text(spanish ? "Editá los controles visualmente durante una partida." : "Edit controls visually during a run."));
         LinearLayout labelsRow = new LinearLayout(activity); labelsRow.setGravity(Gravity.CENTER_VERTICAL);

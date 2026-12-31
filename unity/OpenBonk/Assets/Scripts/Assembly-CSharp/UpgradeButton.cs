@@ -50,6 +50,16 @@ public class UpgradeButton : MyButton
 
 	private bool canAfford;
 
+#if UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)
+    // Expose the same facts used by SelectUpgrade without parsing localized UI text.
+    internal UnlockableBase PanelEntry => isItem ? itemData : upgradable as UnlockableBase;
+    internal List<StatModifier> PanelModifiers => isItem ? null : upgradeOffer;
+    internal bool PanelCanBanish => isItem ? itemData != null : upgradable != null && upgradable.GetLevel() == 0;
+    internal int PanelPrice => isItem ? price : 0;
+    internal bool PanelCanAfford => (!overlayCantAfford || !overlayCantAfford.activeInHierarchy) &&
+        (!isItem || (canAfford && Assets.Scripts.Actors.Player.MyPlayer.Instance.inventory.goldInt >= price));
+#endif
+
 	public GameObject overlayCantAfford;
 
 	public void SetUpgrade(IUpgradable upgradable)

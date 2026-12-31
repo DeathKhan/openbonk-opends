@@ -48,8 +48,16 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
         }
     };
 
+    public dev.opends.OpenDsHost openDs;
+
+    @Override protected void onResume() {
+        super.onResume();
+        openDs.resume();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        openDs = new dev.opends.OpenDsHost(this);
         inputManager = (InputManager)getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(devices, null);
         playFocus = createPlayFocus();
@@ -103,6 +111,10 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
                 controllerAxes = true;
                 hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X);
                 hatY = -event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+                if(openDs!=null && openDs.motion(event,lookX,lookY)) {
+                    stickX=stickY=lookX=lookY=hatX=hatY=0;
+                    return true;
+                }
             }
         }
         // Preserve Unity's button and menu handling.
@@ -123,6 +135,7 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
         int code = event.getKeyCode();
         boolean controller = event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_DPAD)
                 || event.isFromSource(InputDevice.SOURCE_JOYSTICK);
+        if (controller && openDs != null && openDs.controller(event)) return true;
         if (controller) {
             int button = code == KeyEvent.KEYCODE_BUTTON_A ? 0 : code == KeyEvent.KEYCODE_BUTTON_B ? 1
                 : code == KeyEvent.KEYCODE_BUTTON_X ? 2 : code == KeyEvent.KEYCODE_BUTTON_Y ? 3
@@ -238,6 +251,11 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
         }
     }
 
+    @Override public void onTopResumedActivityChanged(boolean top) {
+        super.onTopResumedActivityChanged(top);
+        if (openDs!=null) openDs.topResumed(top);
+    }
+
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         if (!focused) clearController();
@@ -245,6 +263,7 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
     }
 
     @Override protected void onPause() {
+        openDs.pause();
         captureWanted = false;
         updatePointerCapture();
         clearController();

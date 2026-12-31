@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prepare Megabonk · OpenBonk OpenDS</title>
+<link rel="stylesheet" href="../style.css"><link rel="icon" href="../opends.png">
+<style>.wrap{max-width:760px}h2{margin-bottom:18px}h3{font-size:1.25rem;margin:2rem 0 .6em}p{margin-bottom:1rem}strong{color:var(--white)}article{color:var(--soft)}h2,h3{color:var(--white)}code{overflow-wrap:anywhere}details{padding-block:1rem}details p{margin-block:1rem}details code{display:block;color:var(--white);font-size:.93em}</style>
+</head><body>
+<header class="wrap"><a class="brand" href="../"><img src="../opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a><a href="../#setup">Back to setup</a></header>
+<main class="wrap"><article class="chapter"><h2>Prepare Megabonk</h2>
+<p><a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/alpha-0.1.0-3">Alpha 3</a> requires a compatible OBB or OpenBonk-data.zip. Choose <strong>Import prepared Android data</strong>. Direct DroidDeck conversion is unavailable in this APK.</p>
+<p>Check the Game tab. If you see <strong>Find in DroidDeck</strong> or <strong>Choose game folder</strong>, you can prepare game files on the handheld. If you see <strong>Queue Megabonk ZIP</strong>, skip to <a href="#prepared">Use prepared Android data</a>.</p>
+<h3 id="folder">Use the installed game</h3>
+<p>Finish downloading Megabonk in DroidDeck. In OpenDS, select <strong>Find in DroidDeck</strong>. Confirm that Android is showing <strong>Megabonk_Data</strong> before choosing <strong>Use this folder</strong>, then <strong>Allow</strong>. No ZIP export is necessary.</p>
+<figure><a class="screen" href="../shots/droiddeck-folder.png"><img width="1920" height="1080" src="../shots/droiddeck-folder.png" alt="Android asks to allow OpenBonk OpenDS to read Megabonk_Data in DroidDeck."></a>
+<figcaption>Check the folder name at the top. Android can show an empty view when it’s asking you to select a folder.</figcaption></figure>
+<p style="margin-top:1rem">If the picker opens somewhere else, select DroidDeck in its sidebar. Navigate to your Steam library, then open <strong>steamapps → common → Megabonk → Megabonk_Data</strong>. If you copied the folder to the handheld yourself, use <strong>Choose game folder</strong> when available. Otherwise use a ZIP. Reconnect the folder if you reinstall DroidDeck or move the library.</p>
+<h3>Use a game ZIP</h3>
+<p>Open your Steam library on Windows or Linux. From Megabonk, choose <strong>Manage → Browse local files</strong>. Compress the entire <strong>Megabonk_Data</strong> folder as a ZIP. Open it and check that you see the folder itself at the top level.</p>
+<p>Transfer the ZIP to your handheld. In the Game tab, choose <strong>Megabonk game files ZIP</strong>. Renaming the ZIP is fine. Leave the game open while it prepares the files.</p>
+<p>If the ZIP exceeds 1 GiB, use the game folder directly or make a smaller ZIP with the steps below. Keep files from different game versions separate.</p>
+<details id="smaller-zip"><summary>Make a smaller ZIP on your computer</summary>
+<p>Download the <a href="https://github.com/DeathKhan/openbonk-opends/raw/refs/heads/main/tools/create-launcher-steam-zip.py" download>ZIP tool</a> and its <a href="https://github.com/DeathKhan/openbonk-opends/raw/refs/heads/main/tools/launcher-steam-inputs.json" download>file list</a> to the same folder. Leave their names unchanged. You’ll need Python 3.9 or newer.</p>
+<p>Open a terminal in that folder. Replace the example path with the full path to your <strong>Megabonk_Data</strong> folder. Choose a new output filename each time.</p>
+<strong>Windows</strong>
+<code>py -3 create-launcher-steam-zip.py "D:\SteamLibrary\steamapps\common\Megabonk\Megabonk_Data" Megabonk.zip</code>
+<p><strong>Linux</strong></p>
+<code>python3 create-launcher-steam-zip.py "$HOME/.local/share/Steam/steamapps/common/Megabonk/Megabonk_Data" Megabonk.zip</code>
+<p>The tool checks the required files first. If it succeeds, transfer <strong>Megabonk.zip</strong> to the handheld and choose <strong>Megabonk game files ZIP</strong>. If a file is missing, verify the installation in Steam. If the version is unsupported, keep your current working data.</p>
+</details>
+<h3 id="prepared">Use prepared Android data</h3>
+<p>For an existing compatible OpenBonk-data.zip or OBB, choose <strong>Import prepared Android data</strong>. Older builds may label this button <strong>Choose data</strong> or <strong>Change data</strong>. Use files made for your build. <strong>Queue Megabonk ZIP</strong> adds text and textures the next time you play. The ZIP alone won’t enable Play. A profile ZIP only contains your progress and belongs under <strong>Save profile</strong>.</p>
+<h3>Update without losing progress</h3>
+<p>Close the game. In the launcher, open <strong>Game → Save profile → Export profile</strong>. Save the ZIP outside the app. Choose <strong>Updates → Check for updates</strong>. Install the update over your existing copy. If Android reports a signature mismatch, keep the original app installed and check which build you received.</p>
+<p>If you are switching to a separate installation, choose <strong>Import profile ZIP</strong> there. This replaces that account’s progress at the next launch. Back up both profiles first and check your unlocks before removing the old installation.</p>
+<h3>If setup stops</h3>
+<p>Check that the download has finished, that the storage card is available and that you have space for temporary files. If a complete copy fails validation, keep your current install. A newly released Steam build may need support in OpenDS.</p>
+<p><a href="https://github.com/DeathKhan/openbonk-opends/issues/new">Report a setup issue</a> with your device, game version and the displayed message. Keep game files, login details and saves private.</p>
+</article></main>
+<footer class="wrap"><a href="https://www.dafont.com/alagard.font">Alagard by Hewett Tsoi</a></footer>
+<script>
+function openZipSteps() {
+  if (location.hash === '#smaller-zip') document.getElementById('smaller-zip').open = true;
+}
+openZipSteps();
+window.addEventListener('hashchange', openZipSteps);
+</script>
+</body></html>

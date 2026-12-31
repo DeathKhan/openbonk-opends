@@ -33,6 +33,10 @@ internal sealed class OpenBonkLeaderboard : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Install()
     {
+        // OpenDS only reads standings. Do not enqueue scores or drain a prior
+        // install’s queue without a player-controlled submission preference.
+        string id = Application.identifier;
+        if (id == "dev.opends.megabonk" || id.StartsWith("dev.opends.megabonk.", StringComparison.Ordinal)) return;
         var root = new GameObject("OpenBonk leaderboard");
         DontDestroyOnLoad(root);
         root.AddComponent<OpenBonkLeaderboard>();

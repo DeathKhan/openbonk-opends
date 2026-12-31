@@ -3,106 +3,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore a dual-screen layout for Megabonk on Android. See a run on both screens and learn how to import your game files.">
-  <title>OpenBonk OpenDS — Megabonk on two screens</title>
+  <meta name="theme-color" content="#101716">
+  <meta name="description" content="Preview Megabonk on dual-screen Android handhelds. Explore both screens, use a DroidDeck installation or bring your own game files.">
+  <meta property="og:title" content="OpenBonk OpenDS">
+  <meta property="og:description" content="A second screen for your Megabonk map, route and upgrades.">
+  <meta property="og:image" content="https://deathkhan.github.io/openbonk-opends/shots/dual-forest.png">
+  <title>OpenBonk OpenDS · Megabonk on two screens</title>
+  <link rel="icon" href="opends.png" type="image/png">
+  <link rel="preload" as="font" type="font/ttf" href="fonts/alagard.ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script src="tour.js" defer></script>
 </head>
 <body>
-<header>
-  <a class="brand" href="./"><svg aria-hidden="true" viewBox="0 0 30 32" width="30" height="32" fill="currentColor"><path fill-rule="evenodd" d="M2 0h26v2h2v12H0V2h2zm2 4v6h22V4zM0 17h30v13h-2v2H2v-2H0zm8 3v8h14v-8z"/></svg>OpenBonk OpenDS</a>
-  <nav><a href="#setup">Setup</a><a href="https://github.com/DeathKhan/openbonk-opends">GitHub ↗</a></nav>
+<header class="wrap">
+  <a class="brand" href="./"><img src="opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a>
+  <nav aria-label="Main"><a href="#setup">Setup</a><a href="#controls">Controls</a><a href="https://github.com/DeathKhan/openbonk-opends">GitHub</a></nav>
 </header>
 <main>
-  <section class="hero">
-    <div>
-      <h1>Fight up top.<br><span>Map below.</span></h1>
-      <p>Keep an eye on the horde while you check the way to your next chest. OpenDS aims to bring Megabonk to dual-screen Android handhelds.</p>
-      <p class="note">OpenDS is in development. There’s no APK yet.</p>
-      <a class="action" href="#play">What can I play now? ↓</a>
+  <section class="hero wrap" aria-label="OpenDS preview">
+    <div class="intro">
+      <h1>OpenBonk <span>OpenDS</span></h1>
+      <div class="summary">
+        <p>Play Megabonk up top. Plan your next stop on the touchscreen below.</p>
+        <p class="requirement">Requires your own Steam copy and a compatible Android handheld.</p>
+      </div>
     </div>
-    <figure>
-      <div class="tour" role="group" aria-label="Preview a screen layout" hidden>
-        <button type="button" data-scene="stage" aria-pressed="false">Choose a stage</button>
-        <button type="button" data-scene="run" aria-pressed="true">Live map</button>
+    <div class="availability">
+      <a class="primary" href="#setup">Setup guide</a>
+      <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/alpha-0.1.0-3">Download Alpha 3</a>
+      <p>Alpha 3 requires prepared Android game data. <span class="mobile">Requires your own Steam copy.</span></p>
+    </div>
+    <div class="tour" role="group" aria-label="Preview a scene" hidden></div>
+    <figure id="screens">
+      <div class="stack">
+        <a class="screen top" href="shots/run-top.png"><img src="shots/run-top.png" alt="The upper display showing a Forest run" width="1920" height="1080" fetchpriority="high"></a>
+        <a class="screen bottom" href="shots/run-bottom.png"><img src="shots/run-bottom.png" alt="The lower display showing the live map" width="1280" height="960" fetchpriority="high"></a>
       </div>
-      <div class="shell">
-        <a class="screen" href="shots/run-top.png"><img src="shots/run-top.png" width="1920" height="1080" alt="Enlarge the top screen showing the Forest run"></a>
-        <div class="base">
-          <i aria-hidden="true"></i>
-          <a class="screen" href="shots/run-bottom.png"><img src="shots/run-bottom.png" alt="Enlarge the same run’s lower map and compass"></a>
-          <i aria-hidden="true"></i>
-        </div>
-      </div>
-      <figcaption><span id="caption" aria-live="polite">Zoom the map or pause from the lower screen.</span><br>Bonk Duo test build on Retroid Pocket Duo Lite Plus.</figcaption>
+      <figcaption><span id="caption" aria-live="polite">Check the map without covering the fight.</span>
+        <button class="enlarge" type="button" hidden>Enlarge</button></figcaption>
+      <p class="credit">OpenDS on a Retroid Pocket Duo Lite Plus.</p>
     </figure>
   </section>
-  <section id="play">
-    <h2>Play Megabonk on Android</h2>
-    <div class="choice">
-      <div><h3>Play on one screen today</h3><p>OpenBonk runs on compatible Android devices. You’ll need your own Steam copy of Megabonk.</p></div>
-      <div><a href="https://github.com/martin2844/OpenBonk/releases">Get OpenBonk ↗</a><a href="https://github.com/martin2844/OpenBonk/blob/main/docs/install/en.md">Installation guide</a></div>
-    </div>
-    <div class="choice">
-      <div><h3>Waiting for two screens?</h3><p>The previews show a separate test build. We’ll list supported handhelds when the first OpenDS build is ready.</p></div>
-      <div><a href="https://github.com/DeathKhan/openbonk-opends/releases">OpenDS releases ↗</a></div>
-    </div>
-  </section>
-  <section id="setup">
-    <h2>From Steam to your first run</h2>
-    <p>Install OpenBonk, then bring your game files over from your computer.</p>
-    <p><b>Already used DroidDeck?</b> If you prepared Megabonk in Ports, check Downloads → DroidDeckPorts for Megabonk.zip and skip to step 3. This transfers game files only. Saves are separate.</p>
-    <div class="guide">
-      <ol>
-        <li><strong>Find the game folder.</strong> In Steam, open Megabonk’s <b>Manage → Browse local files</b>.</li>
-        <li><strong>Zip the whole <code>Megabonk_Data</code> folder.</strong> Open the ZIP and check that you see that folder first. Copy it to Downloads on your handheld.</li>
-        <li><strong>Choose Megabonk game files ZIP.</strong> In the Game tab, tap the gold button and select your ZIP. The option below it is for previously prepared Android data.</li>
-        <li><strong>Wait for Data ready.</strong> Preparing textures can take several minutes. Leave the app open. Pick your input in Controls, then return to Game and press Play.</li>
-      </ol>
-      <figure>
-        <a class="screen" href="shots/setup.png"><img src="shots/setup.png" width="1920" height="1080" alt="Enlarge the first launch screen with the gold game files button and Play disabled"></a>
-        <figcaption>First launch in the Bonk Duo test build. OpenBonk’s layout may differ.</figcaption>
+  <section class="chapter wrap" id="setup">
+    <h2>Bring your game files</h2>
+    <p class="lead">Check the Game tab first. If it offers a game folder or DroidDeck, OpenDS can prepare your files on the handheld. If you see <strong>Queue Megabonk ZIP</strong>, import prepared Android data first.</p>
+    <div class="setup">
+      <div>
+        <details open>
+          <summary>Already installed in DroidDeck</summary>
+          <p>Use these steps if the launcher offers <strong>Find in DroidDeck</strong>.</p>
+          <ol>
+            <li>Finish downloading Megabonk in DroidDeck.</li>
+            <li>In OpenDS, open the <strong>Game</strong> tab and choose <strong>Find in DroidDeck</strong>.</li>
+            <li>When Android shows <strong>Megabonk_Data</strong>, tap <strong>Use this folder</strong> and allow access. OpenDS checks the files and prepares the game.</li>
+            <li>Once the files are ready, press <strong>Play</strong>. To prepare them again, choose <strong>Use DroidDeck install</strong>.</li>
+          </ol>
+          <p>Android asks once for folder access. OpenDS keeps a separate prepared copy. <a href="install/opends.html#folder">See the folder prompt</a> or use the manual option below.</p>
+        </details>
+        <details>
+          <summary>Install manually</summary>
+          <p>For a compatible OpenBonk-data.zip or OBB, choose <strong>Import prepared Android data</strong>. If the only Steam ZIP option is <strong>Queue Megabonk ZIP</strong>, it adds text and textures after you import Android data.</p>
+          <p>For <strong>Megabonk game files ZIP</strong>, follow these steps.</p>
+          <ol>
+            <li>In Steam, open Megabonk’s <strong>Manage → Browse local files</strong>.</li>
+            <li>Zip the whole <strong>Megabonk_Data</strong> folder. It should be the first folder inside the ZIP. Copy it to your handheld.</li>
+            <li>In <strong>Game</strong>, select <strong>Megabonk game files ZIP</strong>. Choose the file and keep OpenDS open until it’s ready.</li>
+          </ol>
+          <p><a href="install/opends.html">See file requirements</a> and how to make a smaller ZIP.</p>
+        </details>
+        <details>
+          <summary>Keep your progress</summary>
+          <p>In your current launcher, choose <strong>Game → Save profile → Export profile</strong>. Keep the ZIP outside the app. Use <strong>Import profile ZIP</strong> in OpenDS, play a run and check your progress before removing the old install.</p>
+          <p>Importing a profile replaces the selected account’s progress on the next launch. Export any existing profile first. Folder access doesn’t connect your Steam account or copy your saves.</p>
+        </details>
+      </div>
+      <figure class="setupShot">
+        <a class="screen" href="shots/game-ready.png"><img loading="lazy" src="shots/game-ready.png" width="1920" height="1080" alt="Game tab with a ready DroidDeck install, Play and two manual setup options"></a>
+        <figcaption id="setupCaption">Game tab after a DroidDeck import. LT and RT switch tabs.</figcaption>
       </figure>
     </div>
-    <details><summary>My ZIP is larger than 1 GiB</summary><p>Follow OpenBonk’s <a href="https://github.com/martin2844/OpenBonk/blob/main/docs/install/en.md#create-the-game-data-zip">smaller ZIP instructions</a> to pack only the required files. Keep the archive private.</p></details>
-    <details><summary>How do I keep my saves?</summary><p>Before switching builds, open <b>Game → Save profile → Export profile</b>. Save the backup outside the app and keep a copy on your computer.</p></details>
-    <details><summary>Will OpenDS work on my handheld?</summary><p>We’re aiming for Android devices that let apps use the second screen independently. Follow <a href="https://github.com/DeathKhan/openbonk-opends/releases">OpenDS releases</a> for availability.</p></details>
+  </section>
+  <section class="chapter wrap" id="controls">
+    <h2>On the lower screen</h2>
+    <div class="guide">
+      <dl>
+        <dt>Explore the map</dt><dd>Pinch to zoom, drag to pan and double-tap to recenter. The blue arrow follows your character’s heading. For a wider view, choose <strong>Route → Stage map</strong> when available.</dd>
+        <dt>Adjust the panel</dt><dd>In <strong>Settings → Panel</strong> or <strong>Pause → Panel</strong>, choose north up or heading up, change boss zoom, move the tools or swap buttons. Quality keeps the game’s resolution. Balanced adapts it when the game slows down.</dd>
+        <dt>Plan a route</dt><dd>Tap a landmark or hold a spot to add a waypoint. Open <strong>Route</strong> to manage up to six stops. Choose <strong>Shortest route</strong> or tap a stop to put it first.</dd>
+        <dt>Pick an upgrade</dt><dd>Choose a preset in <strong>Builds</strong> and select <strong>Use build</strong>. During a level-up, <strong>Show comparison</strong> adds stat changes and build notes to every offer. <strong>Hide comparison</strong> removes both. <strong>Inspect</strong> lets you check gear, stats and banished items before you pick.</dd>
+        <dt>Revisit a run</dt><dd>Open <strong>History</strong> to see a timeline or compare a pinned run. Choose <strong>Save build</strong> to use its gear as a plan for next time.</dd>
+        <dt>Share the display</dt><dd>Choose <strong>Single screen</strong> in Settings to leave the other panel free. A compatible DualKit version can return the map automatically. If it stays above, select <strong>Use lower screen</strong> in the game menu. DualKit is optional.</dd>
+      </dl>
+      <figure><a class="screen" href="shots/map-preview.png"><img loading="lazy" src="shots/map-preview.png" alt="Live route from the player to a shrine, a chest and a waypoint" width="1280" height="960"></a>
+        <figcaption>A three-stop route in Forest.
+          <span class="panel-shots">
+            <a href="shots/route-preview.png">Route</a>
+            <a href="shots/run-preview.png">Run stats</a>
+            <a href="shots/gear-preview.png">Gear</a>
+          </span>
+          <span class="panel-shots">Desktop preview
+            <a href="shots/builds-preview.png">Builds</a>
+            <a href="shots/journal-preview.png">Timeline</a>
+          </span>
+        </figcaption>
+      </figure>
+    </div>
   </section>
 </main>
-<footer>OpenBonk OpenDS · Unofficial community project<a href="https://github.com/DeathKhan/openbonk-opends/tree/main/opends">Developer notes ↗</a></footer>
-<dialog aria-label="Screenshot"><button autofocus>Close ×</button><img alt=""></dialog>
-<script>
-  const tour = document.querySelector('.tour');
-  tour.hidden = false;
-  for (const button of tour.children) {
-    button.addEventListener('click', () => {
-      const scene = button.dataset.scene;
-      const stage = scene === 'stage';
-      for (const choice of tour.children) choice.setAttribute('aria-pressed', String(button === choice));
-      document.querySelectorAll('.shell .screen').forEach((link, index) => {
-        const image = link.querySelector('img');
-        link.href = 'shots/' + scene + (index ? '-bottom.png' : '-top.png');
-        image.src = link.href;
-        image.alt = 'Enlarge ' + (stage ? ['stage details', 'stage and tier controls'] : ['Forest gameplay', 'the map and compass'])[index];
-      });
-      document.getElementById('caption').textContent = stage
-        ? 'Choose a stage and tier below, then tap Start run.'
-        : 'Zoom the map or pause from the lower screen.';
-    });
-  }
-  const viewer = document.querySelector('dialog');
-  const photo = viewer.querySelector('img');
-  for (const link of document.querySelectorAll('.screen')) {
-    link.addEventListener('click', event => {
-      if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault();
-      photo.src = link.href;
-      photo.alt = link.querySelector('img').alt.replace('Enlarge ', '');
-      viewer.showModal();
-    });
-  }
-  viewer.addEventListener('click', event => {
-    if (event.target !== photo) viewer.close();
-  });
-</script>
+<footer class="wrap"><span>OpenBonk OpenDS</span><a href="https://www.dafont.com/alagard.font">Alagard by Hewett Tsoi</a><a href="https://github.com/DeathKhan/openbonk-opends/issues">Report an issue</a><a href="https://github.com/DeathKhan/openbonk-opends">Source</a></footer>
+<dialog aria-label="Larger screenshot"><div class="viewer"><button class="close" type="button" autofocus>Close</button><img alt=""></div></dialog>
 </body>
 </html>

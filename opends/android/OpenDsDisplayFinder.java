@@ -46,6 +46,11 @@ public final class OpenDsDisplayFinder {
     }
 
     public static Display findSecondaryDisplay(Context context) {
+        return findSecondaryDisplay(context, null);
+    }
+
+    public static Display findSecondaryDisplay(Context context, String selection) {
+        if ("single".equals(selection)) return null;
         DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
         if (dm == null) return null;
 
@@ -54,7 +59,12 @@ public final class OpenDsDisplayFinder {
         for (Display d : dm.getDisplays()) {
             if (d == null) continue;
             int score = scoreDisplay(d.getDisplayId(), d.getName(), d.getFlags(), d.isValid());
-            if (score > bestScore) {
+            if (selection != null && !selection.isEmpty() && !"auto".equals(selection)) {
+                if (score > 0 && selection.equals(d.getName())) return d;
+                continue;
+            }
+            // Generic presentations may be projectors or remote cast targets. Require opt-in.
+            if (score > 50 && score > bestScore) {
                 bestScore = score;
                 best = d;
             }

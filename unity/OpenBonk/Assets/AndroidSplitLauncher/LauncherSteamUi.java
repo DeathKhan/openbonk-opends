@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** The launcher's optional Steam section: sign-in, game download and Steam Cloud sync. */
 final class LauncherSteamUi {
     // Same palette as SplitDataLauncher.
-    private static final int INK = 0xfffaf2ff, MUTED = 0xffcbbbd4, LIME = 0xffd5f55f;
+    private static final int INK = 0xfff5f4eb, MUTED = 0xffbdcac5, LIME = 0xffffce58;
 
     private final SplitDataLauncher activity;
     private final boolean es;
@@ -52,12 +52,14 @@ final class LauncherSteamUi {
         signIn = new Button(activity); signIn.setText(t("Iniciar sesión con Steam", "Sign in with Steam"));
         activity.styleButton(signIn, false); signIn.setOnClickListener(v -> showQrSignIn());
         panel.addView(signIn, activity.buttonParams());
-        download = new Button(activity); download.setText(t("Descargar Megabonk desde Steam", "Download Megabonk from Steam"));
+        download = new Button(activity); download.setText(activity.convertsGameFiles()
+            ? t("Descargar Megabonk desde Steam", "Download Megabonk from Steam")
+            : t("Descargar textos y texturas", "Download text and textures"));
         activity.styleButton(download, true); download.setOnClickListener(v -> activity.startSteamDownload());
         panel.addView(download, activity.buttonParams());
         cloud = new CheckBox(activity); cloud.setText(t("Sincronizar partidas con Steam Cloud", "Sync saves with Steam Cloud"));
-        cloud.setTextColor(INK); cloud.setTextSize(13);
-        cloud.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(238, 231, 244)));
+        cloud.setTextColor(INK); activity.bodyType(cloud);
+        cloud.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(243, 242, 231)));
         cloud.setOnCheckedChangeListener((button, on) -> {
             if (on == LauncherSteamAccount.cloudEnabled(activity)) return;
             LauncherSteamAccount.setCloudEnabled(activity, on);
@@ -79,8 +81,11 @@ final class LauncherSteamUi {
         String name = LauncherSteamAccount.displayName(activity);
         boolean signedIn = name != null && LauncherSteamAccount.signedIn(activity);
         String text = signedIn ? t("Steam: sesión iniciada como ", "Steam: signed in as ") + name
-            : t("Opcional: con tu cuenta de Steam, OpenBonk baja el juego y sincroniza tus partidas.",
-                "Optional: with your Steam account, OpenBonk downloads the game and syncs your saves.");
+            : t("Iniciá sesión para descargar de Steam o activar Steam Cloud. Podés jugar sin conexión.",
+                "Sign in to download through Steam or turn on Steam Cloud. Local play works offline.");
+        if (!dataReady && !activity.convertsGameFiles()) text += t(
+            "\nPara jugar, importá los datos Android preparados.",
+            "\nImport prepared Android data to play.");
         if (signedIn && LauncherSteamAccount.cloudEnabled(activity)) {
             java.util.List<String> mods = LauncherModState.enabledProgressMods(activity);
             if (!mods.isEmpty()) text += t("\nSteam Cloud no sube tu progreso mientras estén activados: ",
@@ -233,9 +238,10 @@ final class LauncherSteamUi {
                     ", but this account does not own Megabonk on Steam. You can keep using the game files ZIP."));
             return;
         }
-        if (dataReady) {
-            message(t("Listo. Antes de cada partida, OpenBonk sincroniza tu progreso con Steam Cloud, y lo sube cuando cerrás el juego. Podés desactivarlo en esta sección.",
-                "Done. Before each run OpenBonk syncs your progress with Steam Cloud, and uploads it after you close the game. You can turn this off in this section."));
+        if (dataReady || !activity.convertsGameFiles()) {
+            message(LauncherSteamAccount.cloudEnabled(activity)
+                ? t("Steam Cloud está activado.", "Steam Cloud is enabled.")
+                : t("Podés activar Steam Cloud en la sección Steam.", "You can turn on Steam Cloud in the Steam section."));
             return;
         }
         activity.showDialog(new AlertDialog.Builder(activity).setTitle("Steam")
@@ -280,7 +286,6 @@ final class LauncherSteamUi {
                             action = askConflict(plan);
                             activity.runOnUiThread(progress::show);
                             if (action == null) stop = true;
-                            else if (action == LauncherSteamCloudPlan.Action.UPLOAD) LauncherSteamCloud.backupRemote(activity, steam, plan.remote);
                         } else if (action == LauncherSteamCloudPlan.Action.UPLOAD && plan.uploadPaused()) {
                             action = LauncherSteamCloudPlan.Action.NONE;
                             paused = true;

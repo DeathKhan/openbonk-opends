@@ -47,7 +47,13 @@ public final class BundleCheck {
         File obb = new File(root, "data.obb"), steam = new File(root, "steam.zip"), zip = new File(root, "bundle.zip");
         SplitFileRecovery.Validator obbValidator = f -> { try { return read(f).equals("new obb"); } catch (IOException e) { return false; } };
         SplitFileRecovery.Validator steamValidator = f -> { try { return read(f).equals("new steam"); } catch (IOException e) { return false; } };
+        File progress = new File(root, "progression.json");
+        File stats = new File(root, "stats.json");
+        File queued = new File(root, "megabonk-profile.zip");
         try {
+            write(progress, "current progress");
+            write(stats, "current stats");
+            write(queued, "pending profile");
             for (int mask = 0; mask < 4; mask++)
                 for (int step = 0; step <= 4; step++) interrupted(root, mask, step);
             // After commit, a crash during backup deletion must retain both new files.
@@ -152,6 +158,8 @@ public final class BundleCheck {
             try { LauncherDataBundle.installPrepared(symlink, preparedSteam, obb, steam, obbValidator, steamValidator); throw new AssertionError("accepted symlink"); }
             catch (IOException expected) { require(obbValidator.valid(obb) && steamValidator.valid(steam)); }
             require(symlink.delete());
+            require(read(progress).equals("current progress") && read(stats).equals("current stats")
+                && read(queued).equals("pending profile"));
             System.out.println("PASS: bundle and prepared-pair validation, 20 interruption states, corrupt marker and recovery");
         } finally {
             File[] files = root.listFiles();

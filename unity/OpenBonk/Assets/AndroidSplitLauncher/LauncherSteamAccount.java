@@ -121,7 +121,7 @@ final class LauncherSteamAccount {
     static boolean moddedSinceSync(Context context) { return prefs(context).getBoolean(MODDED, false); }
     static void setModdedSinceSync(Context context, boolean modded) { prefs(context).edit().putBoolean(MODDED, modded).commit(); }
 
-    static boolean cloudEnabled(Context context) { return prefs(context).getBoolean(CLOUD, true); }
+    static boolean cloudEnabled(Context context) { return prefs(context).getBoolean(CLOUD, false); }
     static void setCloudEnabled(Context context, boolean enabled) { prefs(context).edit().putBoolean(CLOUD, enabled).commit(); }
 
     /** SHA-1 digests of the save files at the last sync, or nulls. */

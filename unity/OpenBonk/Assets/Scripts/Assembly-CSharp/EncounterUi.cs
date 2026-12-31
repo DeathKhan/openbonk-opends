@@ -100,6 +100,13 @@ public class EncounterUi : BaseEncounterWindow
 		particles.SetActive(false);
 	}
 
+	internal bool PanelCanAccept(int index, out string reason, out bool decline)
+	{
+		reason = "";
+		decline = offers != null && index == offers.Length;
+		return decline || (offers != null && index >= 0 && index < offers.Length && offers[index].CanAccept(out reason));
+	}
+
 	public override void ChooseOffer(int index)
 	{
 		if (index < offers.Length) offers[index].ApplyEffects();

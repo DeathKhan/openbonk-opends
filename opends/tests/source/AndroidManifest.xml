@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.opends.sourcecheck">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <queries><provider android:authorities="com.droiddeck.launcher.documents"/></queries>
+    <application android:label="OpenDS source test" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="com.megabonk.launcher.SourceProbe" android:exported="true"/>
+    </application>
+</manifest>

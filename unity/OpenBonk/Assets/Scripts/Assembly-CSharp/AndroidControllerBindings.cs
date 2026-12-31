@@ -142,6 +142,29 @@ public static class AndroidControllerBindings
         }
     }
 
+    // Reclaim all defaults, including the secondary shoulder bindings. A
+    // conflicting action may inherit the free old key only once.
+    public static void ResetAction(string action)
+    {
+        string key = Canonical(action);
+        if (key == null) return;
+        Load();
+        int available = Overrides.TryGetValue(key, out int previous) ? previous : -2;
+        Overrides.Remove(key);
+        PlayerPrefs.DeleteKey(Prefix + key);
+        if (available >= 0 && UsesButton(key, available)) available = -2;
+        foreach (string other in Actions)
+        {
+            if (other == key || !Overrides.TryGetValue(other, out int button) ||
+                button < 0 || !UsesButton(key, button)) continue;
+            Overrides[other] = available;
+            PlayerPrefs.SetInt(Prefix + other, available);
+            available = -2;
+        }
+        PlayerPrefs.Save();
+        KeyListener.A_MapChanged?.Invoke();
+    }
+
     public static void Reset()
     {
         Load(); Overrides.Clear();

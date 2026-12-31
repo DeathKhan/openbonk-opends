@@ -1,5 +1,11 @@
 # Android says “invalid package” / «paquete no válido»
 
+**OpenDS testers** should use the ARM64 test APK supplied for their build. The original OpenBonk installer below is a different app. The OpenDS Studio x86-64 APK runs on the Arch emulator. Keep a separate profile export before changing installations.
+
+**Si pruebas OpenDS**, usa el APK ARM64 de tu versión de prueba. El instalador de OpenBonk que se menciona abajo es otra aplicación. Guarda una copia del perfil antes de cambiar de instalación.
+
+## Original OpenBonk
+
 This message comes from Android's installer, before OpenBonk runs. The message
 alone does not identify a cause; changing the game-data ZIP will not repair an
 APK installation failure.

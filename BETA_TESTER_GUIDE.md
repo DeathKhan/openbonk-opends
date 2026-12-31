@@ -1,5 +1,7 @@
 # OpenBonk Beta Tester Guide
 
+> **Using OpenBonk OpenDS?** Follow the [OpenDS setup guide](https://deathkhan.github.io/openbonk-opends/#setup). The instructions below belong to the original OpenBonk beta package. Its APK and Steam sign-in options may differ from your OpenDS build.
+
 > OpenBonk is an unofficial community port in beta. Each tester needs their own compatible Steam copy of Megabonk.
 
 ## What you need

@@ -7,6 +7,7 @@ UnityPy for generation. This is not integrated into the Android launcher.
 import argparse
 from collections import defaultdict
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -16,6 +17,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = 'assets/bin/Data/'
+spec = importlib.util.spec_from_file_location('steam_audio', ROOT / 'tools/experimental-steam-audio.py')
+audio = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audio)
 
 
 def digest(data):
@@ -69,9 +73,10 @@ def generate(args):
                 if not re.fullmatch(re.escape(PREFIX) + r'[0-9a-f]{32}', name) or name + '.resource' not in names:
                     continue
                 clips = [obj.read() for obj in UnityPy.load(zin.read(name)).objects if obj.type.name == 'AudioClip']
-                if len(clips) != 1 or len(index[clips[0].m_Name]) != 1:
+                if len(clips) != 1:
                     raise ValueError('audio mapping is missing or ambiguous')
-                target, original_clip = clips[0], index[clips[0].m_Name][0]
+                target = clips[0]
+                original_clip = audio.individual_clip(index, target)
                 src, dst = original_clip.m_Resource, target.m_Resource
                 payload = zin.read(name + '.resource')
                 if (src.m_Source != 'sharedassets1.resource' or src.m_Offset < 0 or src.m_Size <= 0 or

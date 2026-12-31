@@ -12,12 +12,15 @@ using UnityEngine.UI;
 
 // Optional Android-only overlay. It uses the same gameplay actions as the
 // controller and disappears while the game's own menus receive touch input.
+[DefaultExecutionOrder(-150)]
 internal sealed class AndroidTouchControls : MonoBehaviour
 {
     private GameObject overlay;
     private Sprite circle;
     private bool visible;
     private bool forceTest;
+    private bool gamepadInUse;
+    private int previousButtons;
     private bool appFocused = true;
     private bool appPaused;
     private bool ownsMouseSimulation;
@@ -48,7 +51,13 @@ internal sealed class AndroidTouchControls : MonoBehaviour
         bool canPlay = appFocused && !appPaused && inRun && !GameManager.Instance.cutscene && (!MyTime.paused || AndroidTouchLayoutEditor.Editing) &&
                        UiManager.Instance != null && UiManager.Instance.encounterWindows != null &&
                        !UiManager.Instance.encounterWindows.HasEncounter();
-        bool shouldShow = enabled && canPlay;
+        // Change the visual overlay only. Keep Android receiving touches so the first
+        // finger-down can activate a control before EventSystem processes this frame.
+        int heldButtons = AndroidDeviceInput.ControllerButtons;
+        if (!inRun || Input.touchCount > 0 || AndroidTouchLayoutEditor.Editing) gamepadInUse=false;
+        else if ((heldButtons & ~previousButtons) != 0) gamepadInUse=true;
+        previousButtons=heldButtons;
+        bool shouldShow = enabled && canPlay && !gamepadInUse;
         if (shouldShow && overlay == null) CreateOverlay();
         if (visible != shouldShow)
         {

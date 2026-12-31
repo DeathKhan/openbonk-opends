@@ -32,7 +32,15 @@ namespace OpenDS
         public bool IsFullMapOpen { get; set; }
 
         private readonly NativeArray<byte>[] _ring = new NativeArray<byte>[2];
-        private readonly float[] _ringYaw = new float[2];
+        public struct MapPose {
+            public Vector3 origin, player;
+            public bool overview;
+            public float radius, yaw, facing, coverage;
+        }
+        public Transform facingSource, playerSource;
+        public bool overview;
+        public float viewRadius;
+        private readonly MapPose[] _pose = new MapPose[2];
         private int _ringIndex;
         private int _bufferBytes;
         private bool _pending;
@@ -43,52 +51,119 @@ namespace OpenDS
         private CameraClearFlags _savedMinimapClear;
         private bool _minimapMuted;
 
-        /// <summary>Fires with (rgbaPtr, width, height, synchronizedYawDegrees).</summary>
-        public event Action<IntPtr, int, int, float> OnMapFrameReady;
+        /// <summary>Fires with (rgbaPtr, width, height, poseAtCapture).</summary>
+        public event Action<IntPtr, int, int, MapPose> OnMapFrameReady;
+
+        // Never resize, reposition or enable either of the game's cameras.
+        // Wide views are rendered only at the panel cadence, into a private target.
+        public Camera extraSource;
+        private Camera extra;
+        private RenderTexture surface;
+        private bool failed;
+        private int width, height;
+        public int delivered, skipped, errors;
+        public float latencySeconds;
+        private float requested;
 
         private void OnDisable()
         {
             RestoreCameras();
             DisposeRing();
+            if (extra) { extra.targetTexture = null; Destroy(extra.gameObject); }
+            if (surface) { surface.Release(); Destroy(surface); }
+            extra = null;
+            surface = null;
+            failed = false;
+            _nextTickTime = 0;
+        }
+
+        private RenderTexture Expanded()
+        {
+            if (!extra)
+            {
+                var obj = new GameObject("OpenDS map camera");
+                obj.transform.SetParent(transform, false);
+                extra = obj.AddComponent<Camera>();
+                extra.enabled = false;
+                surface = new RenderTexture(512,512,24,RenderTextureFormat.ARGB32);
+                surface.name = "OpenDS map";
+                if (!surface.Create()) throw new InvalidOperationException("Map texture unavailable");
+            }
+            extra.CopyFrom(extraSource);
+            extra.enabled = false;
+            extra.transform.SetPositionAndRotation(extraSource.transform.position,extraSource.transform.rotation);
+            extra.targetTexture = surface;
+            extra.rect = new Rect(0,0,1,1);
+            extra.allowHDR = extra.allowMSAA = false;
+            extra.aspect = 1;
+            extra.orthographicSize = viewRadius * (overview ? 1 : 3);
+            extra.ResetProjectionMatrix();
+            extra.Render();
+            return surface;
         }
 
         private void Update()
         {
-            if (mapRenderTexture == null || !SystemInfo.supportsAsyncGPUReadback)
-                return;
-
+            if (!SystemInfo.supportsAsyncGPUReadback) return;
             ManageHiddenCameras();
-
-            if (Time.unscaledTime < _nextTickTime)
-                return;
-            _nextTickTime = Time.unscaledTime + (1f / Mathf.Max(1f, refreshHz));
-
-            int w = mapRenderTexture.width;
-            int h = mapRenderTexture.height;
-            int needed = w * h * 4;
-            if (!EnsureRing(needed))
-                return;
-
+            float now = Time.unscaledTime;
+            // Drain every Unity frame. Waiting for another map tick here adds
+            // a whole extra 50–67 ms to normal input-to-map latency.
             if (_pending)
             {
                 _req.Update();
-                if (!_req.done)
-                    return;
-
-                _pending = false;
-                if (!_req.hasError)
+                if (_req.done)
                 {
-                    unsafe
+                    _pending = false;
+                    if (!_req.hasError)
                     {
-                        void* ptr = NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(_ring[_ringIndex]);
-                        OnMapFrameReady?.Invoke((IntPtr)ptr, w, h, _ringYaw[_ringIndex]);
+                        delivered++;
+                        latencySeconds += now - requested;
+                        unsafe
+                        {
+                            void* ptr = NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(_ring[_ringIndex]);
+                            OnMapFrameReady?.Invoke((IntPtr)ptr, width, height, _pose[_ringIndex]);
+                        }
                     }
+                    else errors++;
+                    _ringIndex ^= 1;
                 }
-                _ringIndex ^= 1;
             }
-
-            _ringYaw[_ringIndex] = headingSource != null ? headingSource.eulerAngles.y : 0f;
-            _req = AsyncGPUReadback.RequestIntoNativeArray(ref _ring[_ringIndex], mapRenderTexture, 0, TextureFormat.RGBA32);
+            if (now < _nextTickTime) return;
+            float interval = 1f / Mathf.Max(1f,refreshHz);
+            _nextTickTime += interval;
+            if (_nextTickTime <= now) _nextTickTime = now + interval;
+            if (_pending) { skipped++; return; }
+            var target = mapRenderTexture;
+            float coverage = 1;
+            if (extraSource && !failed)
+            {
+                try
+                {
+                    target = Expanded();
+                    coverage = overview ? 1 : 3;
+                }
+                catch (Exception e)
+                {
+                    failed = true;
+                    errors++;
+                    Debug.LogWarning("OpenDS map camera unavailable: " + e.GetType().Name);
+                }
+            }
+            if (!target || !target.IsCreated()) return;
+            width = target.width;
+            height = target.height;
+            if (width<=0 || height<=0 || width>4096 || height>4096 || !EnsureRing(width*height*4)) return;
+            Vector3 right = headingSource ? headingSource.right : Vector3.right;
+            _pose[_ringIndex] = new MapPose {
+                origin = headingSource ? headingSource.position : Vector3.zero,
+                player = playerSource ? playerSource.position : Vector3.zero,
+                overview = overview, coverage = coverage,
+                yaw = Mathf.Atan2(-right.z, right.x) * Mathf.Rad2Deg,
+                radius = viewRadius * coverage, facing = facingSource ? facingSource.eulerAngles.y : 0f
+            };
+            _req = AsyncGPUReadback.RequestIntoNativeArray(ref _ring[_ringIndex],target,0,TextureFormat.RGBA32);
+            requested = now;
             _pending = true;
         }
 
@@ -140,6 +215,7 @@ namespace OpenDS
 
         private void DisposeRing()
         {
+            if (_pending && !_req.done) _req.WaitForCompletion();
             _pending = false;
             _bufferBytes = 0;
             for (int i = 0; i < _ring.Length; i++)

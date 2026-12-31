@@ -81,6 +81,8 @@ internal sealed class AndroidSplitLauncherBuild : IPostGenerateGradleAndroidProj
         var launcherApplication = launcherDoc.SelectSingleNode("/manifest/application") as XmlElement;
         if (launcherApplication == null) throw new InvalidDataException("Android launcher application missing");
         Set(launcherApplication, "icon", "@drawable/openbonk_icon", android);
+        Set(launcherApplication, "roundIcon", "@drawable/openbonk_icon", android);
+        Set(launcherApplication, "label", "OpenBonk OpenDS", android);
         // Online catalog and user-confirmed package updates.
         // ACCESS_NETWORK_STATE: the Steam Cloud upload job waits for a network connection.
         foreach (string name in new[] { "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.ACCESS_NETWORK_STATE" })

@@ -1,0 +1,748 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#if (UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)) && !UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using Assets.Scripts.Managers;
+using Assets.Scripts.UI.DynamicWindows;
+using Assets.Scripts.UI.Localization;
+using UnityEngine;
+using Assets.Scripts.Actors.Player;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using TMPro;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts._Data.Tomes;
+using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Inventory__Items__Pickups.Progression;
+
+namespace OpenDS
+{
+    // The active scene owns the actions. Only the emitted, still-current token can submit a choice.
+    internal sealed class OpenDsChoices
+    {
+        private enum Kind { Action, Upgrade, Character, Stage, Tier, Utility, Encounter, Locked, CurrentStage, CurrentTier, Start,
+            CurrentCharacter = 11, LockedCharacter = 12, CurrentLockedCharacter = 13, PurchasableCharacter = 14,
+            CurrentPurchasableCharacter = 15, CharacterShop = 16, Hats = 17, ChooseCharacter = 18,
+            Banish = 19, CancelBanish, BanishTarget, CannotBanish, DisabledTool, Buy, CannotBuy,
+            ChestBanish, CharacterBack, ShopBuy, ShopRefund, LockedStage, LockedTier,
+            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked }
+        private struct Choice
+        {
+            internal Button button;
+            internal Kind kind;
+            internal string label;
+            internal int id;
+        }
+        private readonly List<Choice> shown = new List<Choice>();
+        private readonly List<Choice> next = new List<Choice>();
+        private readonly List<Button> children = new List<Button>();
+        private readonly List<RaycastResult> hits = new List<RaycastResult>();
+        private int serial = 4;
+        private Component panel;
+        private static MainMenu main;
+        private static UnlocksFooter unlocks;
+        internal static LeaderboardUiNew Board {
+            get {
+                if (!main || !main.tabMenu || !main.tabMenu.activeInHierarchy || !main.leaderboards ||
+                    !main.leaderboards.activeInHierarchy) return null;
+                return main.leaderboards.GetComponentInChildren<LeaderboardUiNew>();
+            }
+        }
+        private static bool InUnlocks => main && main.tabUnlocks && main.tabUnlocks.activeInHierarchy;
+        private static bool HasParent(Button b, GameObject root) => root && b.transform.IsChildOf(root.transform);
+        private static UnlockContainer GridEntry(Button b)
+        {
+            var my = b.GetComponent<MyButtonUnlock>();
+            var entry = my && my.unlockContainer ? my.unlockContainer : b.GetComponent<UnlockContainer>();
+            if (!entry || !entry.unlockable || entry.fullGameOnly || entry.visualsOnlyNoButton ||
+                (unlocks && entry == unlocks.unlockContainer)) return null;
+            return entry;
+        }
+        private static string UnlockText(UnlockContainer tile, bool selected)
+        {
+            var item=tile.unlockable;
+            string title = item.GetName();
+            if (!selected && !tile.isUnlocked && item is CharacterData hero &&
+                hero.IsBlackedOutInCharacterSelectionScreen()) title="??";
+            string state = !tile.isUnlocked ? "Locked" : tile.isPurchased ? "Owned" :
+                item.GetPrice().ToString("N0") + " silver";
+            if (!selected) return title + "\n" + state;
+            string name = TextOf(unlocks.t_unlockName);
+            string text = TextOf(unlocks.t_unlockDescription);
+            var requirements = unlocks.requirementsContainer;
+            if (text.Length==0 && requirements && requirements.gameObject.activeInHierarchy &&
+                requirements.reqContainers != null) {
+                foreach (var row in requirements.reqContainers) {
+                    if (!row || !row.gameObject.activeInHierarchy) continue;
+                    string requirement=TextOf(row.t_requirement);
+                    if (requirement.Length==0) continue;
+                    string count=row.progress && row.progress.activeInHierarchy ? TextOf(row.t_progress) : "";
+                    if (text.Length>0) text+="\n";
+                    text+=requirement + (count.Length==0 ? "" : "  ("+count+")");
+                }
+            }
+            return (name.Length==0 ? title : name) + "\n" + state + "\n" + text;
+        }
+
+        private EventSystem events;
+        private PointerEventData pointer;
+        internal int[] Tokens { get; private set; } = Array.Empty<int>();
+        // One record per command, in the same revision as its icon and action.
+        // Fields: catalog ID, current level or stack, then shared stat and gear pairs.
+        internal string[] OfferInfo { get; private set; } = Array.Empty<string>();
+        private static string RunContext(MyPlayer player)
+        {
+            var inv=player.inventory;
+            var owned=new List<string>();
+            var available=new List<string>();
+            int weapons=0, tomes=0;
+            foreach(var pair in inv.weaponInventory.weapons) if(pair.Value!=null) {
+                owned.Add("weapon/"+pair.Key); weapons++;
+            }
+            foreach(var pair in inv.tomeInventory.tomeLevels) if(pair.Value>0) {
+                owned.Add("tome/"+pair.Key); tomes++;
+            }
+            foreach(var pair in inv.itemInventory.items) if(pair.Value!=null && pair.Value.amount>0)
+                owned.Add("item/"+pair.Key);
+            foreach(var w in UnlockUtility.GetAvailableWeapons()) if(w) available.Add("weapon/"+w.eWeapon);
+            foreach(var t in UnlockUtility.GetAvailableTomes()) if(t) available.Add("tome/"+t.eTome);
+            return player.character+"\t"+Math.Max(0,InventoryUtility.GetNumAvailableWeaponSlots()-weapons)+
+                "\t"+Math.Max(0,InventoryUtility.GetNumAvailableTomeSlots()-tomes)+"\n"+
+                string.Join(" ",owned)+"\n"+string.Join(" ",available);
+        }
+        private static string ContextFor(Button button,ref string runContext)
+        {
+            if (!button || !button.TryGetComponent<UpgradeButton>(out var offer)) return "";
+            var entry=offer.PanelEntry;
+            if (!entry) return "";
+            var player=MyPlayer.Instance;
+            var inv=player ? player.inventory : null;
+            var data=DataManager.Instance;
+            if (inv==null || !data) return "";
+            var facts=new List<string>();
+            var stats=new HashSet<EStat>();
+            string category;
+            int level=0;
+            if (entry is WeaponData weapon) {
+                category="weapon";
+                if(inv.weaponInventory!=null && inv.weaponInventory.weapons.TryGetValue(weapon.eWeapon,out var held) && held!=null)
+                    level=held.level;
+                // Only the modifiers already rolled by Unity. Never generate an offer here.
+                var mods=level>0 ? offer.PanelModifiers : weapon.upgradeData ? weapon.upgradeData.upgradeModifiers : null;
+                if(mods!=null)foreach(var mod in mods)if(mod!=null)stats.Add(mod.stat);
+            } else if (entry is TomeData tome) {
+                category="tome";
+                if(inv.tomeInventory!=null)inv.tomeInventory.tomeLevels.TryGetValue(tome.eTome,out level);
+                if (SingleStat(tome)) stats.Add(tome.statModifier.stat);
+            } else if (entry is ItemData item) {
+                category="item";
+                if(inv.itemInventory!=null && inv.itemInventory.items.TryGetValue(item.eItem,out var held) && held!=null) {
+                    level=held.amount;
+                    if(held.statModifiers!=null)stats.UnionWith(held.statModifiers.Keys);
+                }
+            } else return "";
+            facts.Add(category+"/"+entry.GetInternalName());
+            facts.Add(level>0 ? level.ToString() : "");
+            // Share one immutable inventory snapshot across the entire roll.
+            if(runContext==null)runContext=RunContext(player);
+            string context="\n"+runContext+"\n"+string.Join(" ",stats);
+            if(stats.Count==0)return string.Join("\t",facts)+context;
+            var seen=new HashSet<string>();
+            void Match(UnlockableBase other,EStat stat) {
+                if(!other || other==entry || !stats.Contains(stat))return;
+                string name=other.GetName();
+                if(string.IsNullOrWhiteSpace(name) || !seen.Add(name))return;
+                var label=LocalizationUtility.GetStatName(stat);
+                if(string.IsNullOrWhiteSpace(label) || label.StartsWith("LOCALIZATION ERROR"))return;
+                facts.Add(label.Replace('\t',' ')); facts.Add(name.Replace('\t',' '));
+            }
+            if(inv.tomeInventory!=null)foreach(var pair in inv.tomeInventory.tomeLevels) {
+                if(pair.Value<=0)continue;
+                var other=data.GetTome(pair.Key);
+                if(SingleStat(other)) Match(other,other.statModifier.stat);
+            }
+            if(inv.weaponInventory!=null)foreach(var pair in inv.weaponInventory.weapons) {
+                if(pair.Value==null)continue;
+                var other=data.GetWeapon(pair.Key);
+                if(!other || !other.upgradeData || other.upgradeData.upgradeModifiers==null)continue;
+                foreach(var mod in other.upgradeData.upgradeModifiers)if(mod!=null)Match(other,mod.stat);
+            }
+            if(inv.itemInventory!=null)foreach(var pair in inv.itemInventory.items) {
+                if(pair.Value==null || pair.Value.amount<=0 || pair.Value.statModifiers==null ||
+                    !data.TryGetItem(pair.Key,out var other))continue;
+                foreach(var stat in pair.Value.statModifiers.Keys)Match(other,stat);
+            }
+            return string.Join("\t",facts)+context;
+        }
+        private static bool SingleStat(TomeData tome) => tome && tome.statModifier!=null &&
+            tome.eTome!=ETome.Chaos && tome.eTome!=ETome.Balance && tome.eTome!=ETome.Gambler && tome.eTome!=ETome.Hoarder;
+
+        internal int[] Colors { get; private set; } = Array.Empty<int>();
+        private static int RarityColor(Button button)
+        {
+            if (!button) return 0;
+            var upgrade = button.GetComponent<UpgradeButton>();
+            var chest = button.GetComponentInParent<ChestWindowUi>();
+            var text = upgrade ? upgrade.t_rarity : chest && chest.b_take && chest.b_take.gameObject == button.gameObject ? chest.t_itemRarity : null;
+            if (!text) return 0;
+            Color32 color = text.color;
+            return unchecked((int)0xff000000) | color.r << 16 | color.g << 8 | color.b;
+        }
+        internal int[] Kinds { get; private set; } = Array.Empty<int>();
+        internal string[] Labels { get; private set; } = Array.Empty<string>();
+        internal string Title { get; private set; } = "";
+
+        internal Texture CharacterIcon(string source, int token)
+        {
+            int index = Array.IndexOf(Tokens, token);
+            if (index < 0 || !panel || (source != "weapon" && source != "passive")) return null;
+            var b = shown[index].button;
+            return b && b.isActiveAndEnabled ? OpenDsHeroes.Icon(b.GetComponent<MyButtonCharacter>(), source) : null;
+        }
+
+        internal Texture Icon(int token)
+        {
+            int index=Array.IndexOf(Tokens,token);
+            if(index<0 || !panel)return null;
+            var b=shown[index].button;
+            if(!b || !b.isActiveAndEnabled)return null;
+            var food=b.GetComponentInParent<MicrowaveItemButton>();
+            if(food && food.PanelItem)return food.PanelItem.icon;
+            var upgrade=b.GetComponent<UpgradeButton>();
+            if(upgrade && upgrade.icon)return upgrade.icon.texture;
+            if (InUnlocks) {
+                var tile = GridEntry(b);
+                if (tile) return tile.isUnlocked ? tile.unlockable.GetIcon() : null;
+            }
+            var character=b.GetComponent<MyButtonCharacter>();
+            if(character)return OpenDsHeroes.Icon(character, "hero");
+            var entry=b.GetComponent<MapEntry>();
+            if(entry && entry.mapData)return entry.mapData.GetIcon();
+            var chest=b.GetComponentInParent<ChestWindowUi>();
+            if(chest && chest.itemData)return chest.itemData.GetIcon();
+            var product=b.GetComponent<MyButtonShop>();
+            if(product && product.shopContainer && product.shopContainer.data)return product.shopContainer.data.GetIcon();
+            var picture=b.GetComponentInChildren<RawImage>();
+            return picture ? picture.texture : null;
+        }
+        internal string ContextInfo {
+            get {
+                if (panel is DWindowPrompt prompt) return TextOf(prompt.t_content);
+                if (panel is DWindow notice) return TextOf(notice.t_content);
+                var map=panel as MapSelectionUi;
+                if(!map || map.runConfig==null || !map.runConfig.mapData)return "";
+                return "Stages   "+(map.runConfig.mapTierIndex+1)+"      "+map.runConfig.GetFormattedSilverMultiplier()+"x Silver gain";
+            }
+        }
+        private bool Accessible(Button b)
+        {
+            if (!b || !b.isActiveAndEnabled || !b.IsInteractable() || !EventSystem.current) return false;
+            Canvas canvas = b.GetComponentInParent<Canvas>();
+            if (!canvas) return false;
+            var rect = (RectTransform)b.transform;
+            if (events != EventSystem.current || pointer == null) {
+                events = EventSystem.current; pointer = new PointerEventData(events);
+            }
+            pointer.Reset();
+            pointer.position = RectTransformUtility.WorldToScreenPoint(
+                canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera,
+                rect.TransformPoint(rect.rect.center));
+            hits.Clear();
+            events.RaycastAll(pointer, hits);
+            return hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Button>() == b;
+        }
+
+        private static string TextOf(TMP_Text text) =>
+            text && text.isActiveAndEnabled ? text.GetParsedText().Trim() : "";
+        private static string Fallback(Button b)
+        {
+            string text = TextOf(b.GetComponentInChildren<TMP_Text>());
+            if (text.Length != 0) return text;
+            var plain = b.GetComponentInChildren<Text>();
+            return plain ? plain.text.Trim() : "";
+        }
+        private static string ToolLabel(string name, MyButtonOffersUtility tool, LevelupScreen level,
+            Kind action, out Kind kind)
+        {
+            kind = Kind.DisabledTool;
+            var bag = MyPlayer.Instance ? MyPlayer.Instance.inventory : null;
+            if (!level || bag == null) return name;
+            bool skip = tool == level.b_skip, roll = tool == level.b_refresh;
+            int count = skip ? OpenBonkOfferTools.Available(bag.skips) :
+                roll ? OpenBonkOfferTools.Available(bag.refreshes) : level.GetBanishes();
+            int price = level.GetShopToolPrice(skip ? bag.skipsUsed : roll ? bag.refreshesUsed : level.GetBanishesUsed());
+            if (OpenDsFlow.CanUseTool(count, price, bag.gold,
+                tool.disbaledOverlay && tool.disbaledOverlay.activeInHierarchy)) kind = action;
+            return name + "\n" + count + " left" + (price > 0 && count > 0 ? " · " + price.ToString("N0") + " gold" : "");
+        }
+        internal string RewardInfo {
+            get {
+                if(panel is EncounterUi encounter)return TextOf(encounter.t_description);
+                if(panel is MicrowaveUi)return "Copy one item. Lose a random different item of the same rarity.";
+                return "";
+            }
+        }
+        private static string MicrowaveLabel(Button b, out Kind kind)
+        {
+            var food=b.GetComponentInParent<MicrowaveItemButton>();
+            if(!food) { kind=Kind.LeaveReward; return Fallback(b); }
+            kind=Kind.MicrowaveLocked;
+            var item=food.PanelItem;
+            var machine=InteractableMicrowave.currentlyInteracting;
+            var inv=MyPlayer.Instance ? MyPlayer.Instance.inventory : null;
+            if(!item || !machine || inv==null || inv.itemInventory==null)return "";
+            int count=inv.itemInventory.GetAmount(item.eItem);
+            int cost=machine.GetPrice();
+            string why=machine.isCooking || machine.usesLeft<=0 || count<=0 || item.rarity!=machine.rarity ? "Unavailable" :
+                item.maxAmount>0 && count>=item.maxAmount ? "At limit" :
+                inv.itemInventory.GetUniqueItemsInRarity(machine.rarity)<2 ? "Need another item" :
+                inv.gold<cost ? "Not enough gold" : "";
+            if(why=="")kind=Kind.Microwave;
+            return item.GetName()+"    ×"+count+"    "+(why=="" ? cost+" gold" : why);
+        }
+        private static string Describe(Button b, out Kind kind)
+        {
+            kind = Kind.Action;
+            // Ranking entries and the friends/global switch belong to the
+            // leaderboard on the upper display, even when it loads after Play.
+            if (b.GetComponentInParent<LeaderboardUiNew>() || b.GetComponentInParent<LeaderboardEntryUi>()) return "";
+            // Several return buttons are just an X sprite. Bind the game's actual
+            // enabled button by its UnityEvent, including in translated menus.
+            if (main && b.onClick != null && !b.GetComponentInParent<CharacterMenu>()) {
+                for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++) {
+                    if (b.onClick.GetPersistentTarget(i) == main &&
+                        b.onClick.GetPersistentMethodName(i) == nameof(MainMenu.GoToMenu) &&
+                        b.onClick.GetPersistentListenerState(i) != UnityEngine.Events.UnityEventCallState.Off) {
+                        kind = Kind.MenuBack;
+                        return "Back";
+                    }
+                }
+            }
+            if (main && main.tabMenu && main.tabMenu.activeInHierarchy) {
+                // Only the launcher action gets a label. Keep the language names in the picker.
+                if (b.GetComponent<LanguageButtonMenu>())
+                    return LocalizationUtility.GetLocalizedString("SettingsUi", "LANGUAGE", "Language").ToUpperInvariant();
+                if (main.btnPlay && main.btnPlay.GetButton()==b) { kind=Kind.Play;return Fallback(b); }
+                if (HasParent(b, main.btnQuests)) { kind=Kind.Quests;return Fallback(b); }
+            }
+            if (InUnlocks && HasParent(b,main.tabUnlocks)) {
+                var tile=GridEntry(b);
+                if (tile) {
+                    bool selected = unlocks && unlocks.PanelSelection==tile;
+                    kind=selected ? Kind.FocusedUnlock : Kind.UnlockEntry;
+                    return UnlockText(tile,selected);
+                }
+                var tab=b.GetComponent<MyButtonTabs>();
+                if (tab) {
+                    var tabs=b.GetComponentInParent<ButtonNavigationSelectionOnly>();
+                    kind=tabs && tabs.current>=0 && tabs.GetSelectedButton()==b ? Kind.FocusedUnlockTab : Kind.UnlockTab;
+                    return Fallback(b);
+                }
+                if (unlocks && unlocks.buyButton && unlocks.buyButton.GetButton()==b) {
+                    var selected=unlocks.PanelSelection;
+                    if (!selected || !selected.unlockable || !selected.isUnlocked || selected.isPurchased ||
+                        !unlocks.buyContainer || !unlocks.buyContainer.activeInHierarchy) return "";
+                    var data=selected.unlockable;
+                    kind=data.CanBuy() ? Kind.UnlockBuy : Kind.Locked;
+                    return "Buy "+data.GetName()+"    "+data.GetPrice().ToString("N0")+" silver";
+                }
+            }
+            var character = b.GetComponent<MyButtonCharacter>();
+            var select = b.GetComponentInParent<CharacterMenu>();
+            if (character) {
+                string label = OpenDsHeroes.Describe(character, select, out bool focused, out bool unlocked, out bool purchased);
+                kind = purchased ? (focused ? Kind.CurrentCharacter : Kind.Character)
+                    : unlocked ? (focused ? Kind.CurrentPurchasableCharacter : Kind.PurchasableCharacter)
+                    : (focused ? Kind.CurrentLockedCharacter : Kind.LockedCharacter);
+                return label;
+            }
+            if (select && select.b_confirm && select.b_confirm.GetButton() == b) {
+                kind = Kind.ChooseCharacter;
+                return OpenDsHeroes.ActionLabel(select, false);
+            }
+            if (select && select.b_purchase && select.b_purchase.GetButton() == b) {
+                kind = Kind.CharacterShop;
+                return OpenDsHeroes.ActionLabel(select, true);
+            }
+            if (select && select.b_back && select.b_back.GetButton() == b) {
+                kind = Kind.CharacterBack;
+                return "Back";
+            }
+            if (select && select.b_hats && select.b_hats.GetButton() == b) {
+                kind = Kind.Hats;
+                return OpenDsHeroes.HatLabel(select);
+            }
+            var stage = b.GetComponentInParent<MapSelectionUi>();
+            var entry = b.GetComponent<MapEntry>();
+            if (entry && entry.mapData) {
+                bool active = stage && stage.runConfig != null ? stage.runConfig.mapData == entry.mapData :
+                    entry.buttonScript && entry.buttonScript.isSelected;
+                bool locked = (entry.locked && entry.locked.activeInHierarchy) || (entry.buttonScript && !entry.buttonScript.canSelect);
+                kind = active ? Kind.CurrentStage : locked ? Kind.LockedStage : Kind.Stage;
+                string name = entry.mapData.eMap.ToString();
+                return kind == Kind.LockedStage ? name + "\n" + TextOf(entry.t_description) : name;
+            }
+            var tier = b.GetComponent<SelectionGroupToggleSingleButtonTier>();
+            if (tier) {
+                bool active = stage && stage.runConfig != null && stage.tierSelectionGroup ?
+                    stage.tierSelectionGroup.GetButton(stage.runConfig.mapTierIndex) == tier : tier.isSelected;
+                kind = active ? Kind.CurrentTier : tier.canSelect ? Kind.Tier : Kind.LockedTier;
+                return "Tier " + ((active && stage && stage.runConfig != null ?
+                    stage.runConfig.mapTierIndex : tier.transform.GetSiblingIndex())+1);
+            }
+            var offer = b.GetComponent<UpgradeButton>();
+            if (offer) {
+                bool armed = offer.upgradePicker && offer.upgradePicker.banishMode;
+                if (armed) kind = offer.PanelCanBanish && offer.PanelCanAfford ? Kind.BanishTarget : Kind.CannotBanish;
+                else if (!offer.PanelCanAfford) kind = Kind.CannotBuy;
+                else kind = offer.PanelPrice > 0 ? Kind.Buy : Kind.Upgrade;
+                string title = TextOf(offer.t_name);
+                if (title.Length==0) return "";
+                string value = offer.PanelPrice > 0 ? offer.PanelPrice.ToString("N0") + " gold" : TextOf(offer.t_level);
+                return (title + "  " + value + "  " + TextOf(offer.t_rarity)).Trim() +
+                    "\n" + TextOf(offer.t_description);
+            }
+            var level = b.GetComponentInParent<LevelupScreen>();
+            var tool = b.GetComponent<MyButtonOffersUtility>();
+            if (tool && level) {
+                string name = tool==level.b_refresh ? "Refresh" : tool==level.b_skip ? "Skip" :
+                    tool==level.b_banish ? "Banish" : "";
+                if (name=="") return "";
+                if (tool == level.b_banish && level.upgradePicker && level.upgradePicker.banishMode) {
+                    kind = Kind.CancelBanish;
+                    return "Cancel";
+                }
+                return ToolLabel(name, tool, level, tool == level.b_banish ? Kind.Banish : Kind.Utility, out kind);
+            }
+            if(b.GetComponentInParent<MicrowaveUi>())return MicrowaveLabel(b,out kind);
+            var decision = b.GetComponentInParent<EncounterButton>();
+            if (decision) {
+                var owner=b.GetComponentInParent<EncounterUi>();
+                if(!owner)return "";
+                bool accepted=owner.PanelCanAccept(decision.index,out string why,out bool decline);
+                kind=decline ? Kind.Decline : accepted ? Kind.Encounter : Kind.EncounterLocked;
+                string rarity=decision.rarityContainer && decision.rarityContainer.activeInHierarchy ? TextOf(decision.t_rarity) : "";
+                return (rarity+"\n"+TextOf(decision.t_description)+(accepted ? "" : "\n"+why)).Trim();
+            }
+            var shop = b.GetComponentInParent<ShopWindow>();
+            if (shop) {
+                var product = b.GetComponent<MyButtonShop>();
+                if (product && product.shopContainer && product.shopContainer.data) {
+                    var item = product.shopContainer.data;
+                    return item.GetName() + "    Lv " + item.GetLevel() + (item.IsMaxLevel() ? "   Max" : "    " + item.GetPrice());
+                }
+                var selected = shop.currentContainer ? shop.currentContainer.data : null;
+                if (selected && shop.btnBuy && shop.btnBuy.gameObject == b.gameObject) {
+                    kind = !selected.CanBuy() || selected.IsMaxLevel() ? Kind.Locked : Kind.ShopBuy;
+                    return "Buy " + selected.GetName() + "    " + selected.GetPrice();
+                }
+                if (selected && shop.btnRefund && shop.btnRefund.gameObject == b.gameObject) {
+                    kind = !selected.CanRefund() ? Kind.Locked : Kind.ShopRefund;
+                    return "Refund " + selected.GetName() + "    " + selected.GetRefundPrice();
+                }
+            }
+            if (stage && stage.btnConfirm && stage.btnConfirm.gameObject==b.gameObject) { kind=Kind.Start; return "Start run"; }
+            var chest = b.GetComponentInParent<ChestWindowUi>();
+            if (chest) {
+                if (chest.b_open && chest.b_open.gameObject==b.gameObject) { kind=Kind.ChestOpen; return "Open chest"; }
+                if (chest.b_take && chest.b_take.gameObject==b.gameObject) {
+                    if (!chest.itemData || TextOf(chest.t_itemName).Length==0) return "";
+                    kind=Kind.ChestTake;
+                    return "Take " + TextOf(chest.t_itemName) + "   " + TextOf(chest.t_itemRarity) + "\n" + TextOf(chest.t_itemDesc);
+                }
+                if (tool && tool == chest.b_banish) {
+                    return chest.itemData ? ToolLabel("Banish", tool, chest.levelupScreen, Kind.ChestBanish, out kind) : "";
+                }
+                if (chest.b_leave && chest.b_leave.gameObject==b.gameObject) { kind=Kind.ChestLeave; return "Leave"; }
+            }
+            var toggle = b.GetComponent<SelectionGroupToggleSingleButton>();
+            if (toggle && !toggle.canSelect) kind=Kind.Locked;
+            return Fallback(b);
+        }
+
+        private static Component ActivePanel()
+        {
+            if (AlwaysUi.Instance && AlwaysUi.Instance.dynamicWindows && AlwaysUi.Instance.dynamicWindows.HasWindows())
+            {
+                var parent=AlwaysUi.Instance.dynamicWindows.contentParent;
+                if (!parent || parent.childCount == 0) return null;
+                return parent.GetChild(parent.childCount-1).GetComponent<DWindowBase>();
+            }
+            var ui = UiManager.Instance;
+            if (ui) {
+                if (ui.pause && ui.pause.isActiveAndEnabled) return ui.pause;
+                var encounters = ui.encounterWindows;
+                if (encounters && encounters.ActiveForPanel) return encounters.ActiveForPanel;
+                if (GameManager.Instance && GameManager.Instance.isGameOver && ui.deathScreen &&
+                    ui.deathScreen.isActiveAndEnabled) return ui.deathScreen;
+            }
+            if (MapController.IsMainMenu()) {
+                if (!main) main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+                if (InUnlocks) {
+                    if (!unlocks || !unlocks.isActiveAndEnabled)
+                        unlocks=main.tabUnlocks.GetComponentInChildren<UnlocksFooter>();
+                    return main.tabUnlocks.transform;
+                }
+            }
+            var chosen = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+            if (chosen && chosen.activeInHierarchy) {
+                var stage=chosen.GetComponentInParent<MapSelectionUi>();
+                if(stage)return stage;
+                var character=chosen.GetComponentInParent<CharacterMenu>();
+                if(character)return character;
+                var reward = chosen.GetComponentInParent<LevelupScreen>();
+                if (reward) return reward;
+                var encounter = chosen.GetComponentInParent<EncounterUi>();
+                if (encounter) return encounter;
+                var chest = chosen.GetComponentInParent<ChestWindowUi>();
+                if (chest) return chest;
+                var shop = chosen.GetComponentInParent<ShopWindow>();
+                if (shop) return shop;
+                var pause = chosen.GetComponentInParent<PauseUi>();
+                if (pause) return pause;
+            }
+            if (WindowManager.activeWindow && WindowManager.activeWindow.gameObject.activeInHierarchy)
+                return WindowManager.activeWindow;
+            if (MapController.IsMainMenu()) return UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+            if (ui && ui.pause && ui.pause.isActiveAndEnabled) return ui.pause;
+            return null;
+        }
+
+        private static string Heading(Component root)
+        {
+            if (root is DWindowBase) return "Confirm";
+            if (root is MicrowaveUi) return "Microwave";
+            if (root is DeathScreen) return "Run ended";
+            if (root is CharacterMenu) return "Character";
+            if (root is MapSelectionUi) return "Stage and tier";
+            if (root is LevelupScreen level) return TextOf(level.t_title) == "" ? "Level up" : TextOf(level.t_title);
+            if (root is ChestWindowUi chest) return chest.itemData && chest.b_take && chest.b_take.isActiveAndEnabled
+                ? ("Chest  " + TextOf(chest.t_itemName)).Trim() : "Chest";
+            if (root is EncounterUi encounter) return TextOf(encounter.t_name) == "" ? "Choose" : TextOf(encounter.t_name);
+            if (root is PauseUi) return "Paused";
+            if (root is ShopWindow) return "Shop";
+            if (InUnlocks && root==main.tabUnlocks.transform) return "Unlocks";
+            if (main) {
+                if (main.quests && main.quests.activeInHierarchy) return "Quests";
+                if (main.settings && main.settings.activeInHierarchy) return "Settings";
+                if (main.credits && main.credits.activeInHierarchy) return "Credits";
+                if (main.tabShop && main.tabShop.activeInHierarchy) return "Shop";
+                if (main.tabMenu && main.tabMenu.activeInHierarchy) return "Megabonk";
+            }
+            return "Choose";
+        }
+        internal void Clear()
+        {
+            if (!panel && shown.Count==0 && Title=="") return;
+            panel=null; shown.Clear(); next.Clear(); children.Clear();
+            OfferInfo=Array.Empty<string>(); Colors=Array.Empty<int>(); Tokens=Array.Empty<int>(); Kinds=Array.Empty<int>(); Labels=Array.Empty<string>(); Title="";
+        }
+        internal void Refresh()
+        {
+            var root = ButtonManager.enabled ? ActivePanel() : null;
+            if (!root) { Clear(); return; }
+            children.Clear();
+            root.GetComponentsInChildren(false, children);
+            next.Clear();
+            foreach (Button b in children) {
+                // Scrolling a large grid can put tiles outside the upper viewport.
+                // Browsing those tiles only changes focus. Purchases always need a live hit.
+                bool browse = InUnlocks && root == main.tabUnlocks.transform && GridEntry(b);
+                bool reachable = browse ? b.isActiveAndEnabled :
+                    (root is MicrowaveUi && b.GetComponentInParent<MicrowaveItemButton>()) ?
+                    b.isActiveAndEnabled && b.IsInteractable() : Accessible(b);
+                if (!reachable && !(root is MapSelectionUi)) continue;
+                string text = Describe(b,out Kind kind);
+                if (!reachable && kind != Kind.CurrentStage && kind != Kind.CurrentTier &&
+                    kind != Kind.LockedStage && kind != Kind.LockedTier) continue;
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                next.Add(new Choice { button=b, label=text, kind=kind });
+            }
+            next.Sort((a,b) => {
+                int y = b.button.transform.position.y.CompareTo(a.button.transform.position.y);
+                return y!=0 ? y : a.button.transform.position.x.CompareTo(b.button.transform.position.x);
+            });
+            string title=next.Count==0 && !(root is ChestWindowUi) ? "" : Heading(root);
+            // A local detail action shares the current title revision. It is never a Unity submit target.
+            if(title=="Megabonk" && Board && next.Exists(c=>c.kind==Kind.Play))
+                next.Add(new Choice { label="Leaderboard",kind=Kind.Leaderboard });
+            if(root is DWindowBase && panel!=root) {
+                // Every prompt owns an independent set of actions, even if its labels are identical.
+                shown.Clear();
+            }
+            bool changed=root!=panel || Title!=title || next.Count!=shown.Count;
+            for (int i=0;!changed && i<shown.Count;i++)
+                changed = shown[i].button!=next[i].button || shown[i].kind!=next[i].kind || shown[i].label!=next[i].label;
+            if (!changed) return;
+            panel=root; Title=title;
+            shown.Clear();
+            string runContext=null;
+            OfferInfo=new string[next.Count]; Colors=new int[next.Count]; Labels=new string[next.Count]; Tokens=new int[next.Count]; Kinds=new int[next.Count];
+            for(int i=0;i<next.Count;i++) {
+                Choice c=next[i];
+                if (serial==int.MaxValue) serial=4;
+                c.id=++serial; shown.Add(c); Tokens[i]=c.id; Labels[i]=c.label; Kinds[i]=(int)c.kind; Colors[i]=RarityColor(c.button);
+                try { OfferInfo[i]=ContextFor(c.button,ref runContext); }
+                catch(Exception err) {
+                    // Optional context must never prevent a playable choice from reaching the panel.
+                    OfferInfo[i]="";
+                    Debug.LogWarning("OpenDS offer context: "+err.Message);
+                }
+            }
+        }
+        // A partial snapshot (e.g. the half-second input delay when offers open)
+        // must never be allowed to replace the playable Unity window.
+        internal bool HasDecision => panel is MicrowaveUi || panel is EncounterUi;
+        internal Component PresentedDecision(int revision)
+        {
+            if(!HasDecision || !panel || revision==0 || Tokens.Length<2 || Tokens[0]!=revision ||
+                panel!=ActivePanel() || children.Count!=shown.Count)return null;
+            foreach(var button in children)
+                if(!button || !button.isActiveAndEnabled || !button.IsInteractable())return null;
+            return panel;
+        }
+        internal LevelupScreen PresentedLevel(int revision)
+        {
+            if (revision == 0 || Tokens.Length == 0 || Tokens[0] != revision ||
+                !(panel is LevelupScreen level) || !level || !level.window || !level.window.activeInHierarchy ||
+                !level.upgradePicker || !level.t_title || !level.upgradeInventoryUi ||
+                !UiManager.Instance || !UiManager.Instance.encounterWindows ||
+                UiManager.Instance.encounterWindows.ActiveForPanel != level || ActivePanel() != level) return null;
+            var picker = level.upgradePicker;
+            if (picker.buttons == null) return null;
+            int count = 0;
+            foreach (var offer in picker.buttons) {
+                if (!offer || !offer.gameObject.activeInHierarchy) continue;
+                if (++count > 4) return null;
+                var button = offer.GetButton();
+                bool matched = false;
+                foreach (var c in shown) if (c.button == button && button && button.IsInteractable()) {
+                    matched = (c.kind == Kind.BanishTarget || c.kind == Kind.CannotBanish) == picker.banishMode;
+                    break;
+                }
+                if (!matched) return null;
+            }
+            return count > 0 ? level : null;
+        }
+        // The window opens before ButtonManager permits selection. Only reserve
+        // its visuals here. PresentedLevel still validates every actionable row.
+        internal static LevelupScreen OpeningLevel()
+        {
+            var ui = UiManager.Instance;
+            if (!ui || !ui.encounterWindows ||
+                !(ui.encounterWindows.ActiveForPanel is LevelupScreen level) ||
+                !level || !level.window || !level.window.activeInHierarchy ||
+                !level.upgradePicker || level.upgradePicker.buttons == null ||
+                !level.t_title || !level.upgradeInventoryUi || ActivePanel() != level) return null;
+            return level;
+        }
+        internal bool HasLevel => panel is LevelupScreen && panel;
+        internal ChestWindowUi CurrentChest => panel as ChestWindowUi;
+        private bool Covered(MyButton control, Kind expected)
+        {
+            if (!control || !control.gameObject.activeInHierarchy) return true;
+            var button = control.GetButton();
+            foreach (var row in shown) if (row.button == button && button && button.IsInteractable() &&
+                (row.kind == expected || (expected == Kind.ChestBanish && row.kind == Kind.DisabledTool))) return true;
+            return false;
+        }
+
+        internal ChestWindowUi PresentedChest(int token)
+        {
+            if (!ButtonManager.enabled || token == 0 || Tokens.Length == 0 || Tokens[0] != token ||
+                !(panel is ChestWindowUi chest) || !chest || ActivePanel() != chest) return null;
+            if (!Covered(chest.b_open, Kind.ChestOpen) || !Covered(chest.b_take, Kind.ChestTake) ||
+                !Covered(chest.b_banish, Kind.ChestBanish) || !Covered(chest.b_leave, Kind.ChestLeave)) return null;
+            return chest;
+        }
+        private bool IsTitle => main && Title=="Megabonk" && main.tabMenu && main.tabMenu.activeInHierarchy;
+        internal bool HasSetup => panel && (IsTitle || panel is CharacterMenu || (InUnlocks && panel == main.tabUnlocks.transform));
+        internal bool PresentSetup(int token, OpenDsSetupMask mask)
+        {
+            if (token == 0 || !ButtonManager.enabled || !panel || ActivePanel() != panel) return false;
+            int index = Array.IndexOf(Tokens, token);
+            if (index < 0) return false;
+            Choice selected = shown[index];
+            Button button = selected.button;
+            if (!button || !button.isActiveAndEnabled) return false;
+            if (IsTitle && selected.kind==Kind.Play) {
+                bool hasBoard=shown.Count>0 && shown[shown.Count-1].kind==Kind.Leaderboard;
+                int count=shown.Count-(hasBoard?1:0);
+                for(int i=0;i<count;i++){
+                    var b=shown[i].button;
+                    if(!b || !b.isActiveAndEnabled || !b.IsInteractable())return false;
+                }
+                for(int i=0;i<count;i++)mask.TitleButton(i,shown[i].button);
+                mask.TitleReady(count,hasBoard ? main.leaderboards.transform : null);
+                return true;
+            }
+            if (panel is CharacterMenu menu) {
+                var focused = OpenDsHeroes.Focused(menu);
+                if (!focused || focused.gameObject != button.gameObject) return false;
+                return mask.Character(menu);
+            }
+            if (selected.kind != Kind.FocusedUnlock || !InUnlocks || !unlocks ||
+                !unlocks.isActiveAndEnabled || !unlocks.PanelSelection ||
+                unlocks.PanelSelection != GridEntry(button)) return false;
+            return mask.Unlock(unlocks);
+        }
+
+        internal void Invoke(int token)
+        {
+            if (!ButtonManager.enabled || !panel || ActivePanel()!=panel) return;
+            // An unchanged button can point at a different reward after a
+            // reroll. Revalidate the complete published snapshot before use.
+            Refresh();
+            int i=Array.IndexOf(Tokens,token);
+            if (i<0) return;
+            Choice choice=shown[i];
+            if(choice.kind==Kind.Leaderboard)return;
+            Button b=choice.button;
+            if (choice.kind==Kind.UnlockEntry || choice.kind==Kind.FocusedUnlock) {
+                if (!InUnlocks || !b || !b.isActiveAndEnabled || !GridEntry(b) ||
+                    Describe(b,out Kind row)!=choice.label || row!=choice.kind) return;
+                var control = b.GetComponent<MyButton>();
+                if (control) ButtonManager.ForceHoverButton(control);
+                else EventSystem.current.SetSelectedGameObject(b.gameObject);
+                return;
+            }
+            if (choice.kind==Kind.MicrowaveLocked || choice.kind==Kind.EncounterLocked)return;
+            if(choice.kind==Kind.Microwave) {
+                if(!b || !b.isActiveAndEnabled || !b.IsInteractable() ||
+                    MicrowaveLabel(b,out Kind status)!=choice.label || status!=Kind.Microwave)return;
+                var item=b.GetComponentInParent<MicrowaveItemButton>();
+                Clear(); item.SelectUpgrade(); return;
+            }
+            if (choice.kind==Kind.Locked || choice.kind==Kind.LockedStage || choice.kind==Kind.LockedTier ||
+                choice.kind==Kind.CannotBanish || choice.kind==Kind.DisabledTool ||
+                choice.kind==Kind.CannotBuy || !Accessible(b) || Describe(b,out Kind kind)!=choice.label || kind!=choice.kind) return;
+            if(panel is EncounterUi owner && (kind==Kind.Encounter || kind==Kind.Decline)) {
+                int index=b.GetComponentInParent<EncounterButton>().index;
+                Clear(); owner.ChooseOffer(index);return;
+            }
+            if(panel is MicrowaveUi microwave && kind==Kind.LeaveReward){Clear();microwave.CloseScreen();return;}
+            if(panel is DeathScreen death && death.b_continue && b.gameObject==death.b_continue.gameObject) {
+                Clear();death.ShowStats();return;
+            }
+            var level = panel as LevelupScreen;
+            var chest = panel as ChestWindowUi;
+            if (kind == Kind.BanishTarget) {
+                if (!level || !level.b_banish || !level.b_banish.isActiveAndEnabled) return;
+                ToolLabel("Banish", level.b_banish, level, Kind.Banish, out Kind canSpend);
+                if (canSpend != Kind.Banish) return;
+            }
+            Clear();
+            if (kind==Kind.UnlockBuy && unlocks) { unlocks.TryBuyUnlockable(); return; }
+            if (level && kind==Kind.CancelBanish) { level.upgradePicker.StopBanishMode(); return; }
+            if (level && kind==Kind.Banish) { level.StartBanish(); return; }
+            if (chest && kind==Kind.ChestBanish) { chest.BanishButton(); return; }
+            var offer = b.GetComponent<UpgradeButton>();
+            if (offer) { offer.SelectUpgrade(); return; }
+            var character=b.GetComponent<MyButtonCharacter>();
+            if (character) ButtonManager.ForceHoverButton(character);
+            else b.OnSubmit(new BaseEventData(EventSystem.current));
+        }
+    }
+}
+#endif

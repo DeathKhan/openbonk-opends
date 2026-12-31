@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenDS replay review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1340px;padding:18px clamp(12px,3vw,44px);background:#111819;color:#f0f5ed;color-scheme:dark;font:16px/1.45 system-ui,sans-serif}
+h1,h2,p,figure{margin:0 0 9px}h1{font-size:24px}h2{font-size:21px}p,small{color:#bbc9c7}
+nav,.steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px}nav{justify-content:space-between;border-block:1px solid #405453;padding:12px 0;margin:16px 0}
+select,button{background:#233332;border:1px solid #4f6864;color:inherit;border-radius:5px;min-height:40px;padding:5px 11px;font:inherit;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#ffcd70}button:disabled{opacity:.46;cursor:default}output{min-width:76px;text-align:center}
+#result{color:#ffcd70}#error{padding:10px;border-left:4px solid #e97a72;background:#412a28;color:#ffdfda;overflow-wrap:anywhere}
+#screens,figcaption{display:grid;grid-template-columns:1fr 1fr}figure{margin-top:14px}figcaption{margin-bottom:6px}
+.panel{overflow:hidden;aspect-ratio:4/3}img{width:200%;display:block}.panel+ .panel img{transform:translateX(-50%)}
+summary{cursor:pointer;padding:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#d2e0de;font-size:14px}strong{color:#f0f5ed}
+@media(max-width:640px){#screens{grid-template-columns:1fr;gap:14px}figcaption{display:none}.panel:before{content:attr(aria-label);display:block;padding-bottom:4px}.panel{aspect-ratio:auto}select{width:100%}}
+</style>
+<main>
+<h1>OpenDS replay review</h1>
+<p>These are simulated game events. The reference renders the supplied state. Android input and submitted commands come from OpenDS. Neither panel runs Unity or spends real currency.</p>
+<nav aria-label="Review steps">
+<select id="jump" aria-label="Flow and step"></select>
+<div class="steps"><button id="previous">Previous</button><output id="position"></output><button id="next">Next</button></div>
+</nav>
+<section aria-live="polite">
+<h2 id="action"></h2><p id="error" hidden></p>
+<p id="result"></p><p id="transition"></p><p id="command"></p>
+</section>
+<figure id="capture"><figcaption><strong>OpenBonkDS reference</strong><strong>OpenDS</strong></figcaption>
+<div id="screens"><div class="panel" aria-label="OpenBonkDS reference"><img alt="Reference panel"></div><div class="panel" aria-label="OpenDS"><img alt="OpenDS panel"></div></div></figure>
+<p id="missing" hidden>No image was recorded for this step.</p>
+<details><summary>Input targets and recorded states</summary><pre id="trace"></pre></details>
+</main>
+<script type="application/json" id="events">EVENTS_JSON</script>
+<script>
+const el=id=>document.getElementById(id), events=JSON.parse(el('events').textContent);
+const failed=events.filter(e=>e.error).length;
+let index=0;
+const scene=s=>s.scene.toLowerCase()||(['map','route','run','gear','history'][s.page]||'menu');
+const gesture=a=>a==='@replace'?'Change offers during a press':a==='@repeat'?'Tap the former Open position again':a.startsWith('#')?'Press '+a.slice(1).replaceAll('_',' '):a.startsWith('!')?'Tap disabled '+a.slice(1):'Tap '+a;
+events.forEach((e,i)=>el('jump').add(new Option((e.error?'Failed · ':'')+e.flow+' · '+e.step+' · '+gesture(e.action),i)));
+function show(i) {
+  index=Math.max(0,Math.min(events.length-1,i));
+  const e=events[index], a=e.after, b=e.before, count=a.count-b.count;
+  el('jump').selectedIndex=index;
+  el('position').textContent=(index+1)+' / '+events.length;
+  el('previous').disabled=index===0;
+  el('next').disabled=index===events.length-1;
+  el('action').textContent=gesture(e.action);
+  el('error').hidden=!e.error;
+  el('error').textContent=e.error||'';
+  el('result').textContent=(e.error?'Failed':'Passed')+' · '+failed+' failed across '+events.length+' recorded steps';
+  el('transition').textContent='OpenDS '+scene(b)+' → '+scene(a)+' · Reference mode '+b.reference+' → '+a.reference;
+  el('command').textContent=(count===0?'No command submitted':count+' submitted · last kind '+a.kind+' · token '+a.token)+' · '+(a.drawnOffer?'Choice controls acknowledged':a.drawnSetup?'Details acknowledged':'No upper-screen handoff requested');
+  el('capture').hidden=!e.image;
+  el('missing').hidden=!!e.image;
+  for(const img of document.images)if(e.image)img.src=e.image;else img.removeAttribute('src');
+  el('trace').textContent=JSON.stringify(e,null,2);
+}
+el('jump').onchange=()=>show(el('jump').selectedIndex);
+el('previous').onclick=()=>show(index-1);
+el('next').onclick=()=>show(index+1);
+document.onkeydown=e=>{
+  if(e.target.tagName==='SELECT')return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(index+(e.key==='ArrowRight'?1:-1));
+};
+show(Math.max(0,events.findIndex(e=>e.error)));
+</script>
+</html>

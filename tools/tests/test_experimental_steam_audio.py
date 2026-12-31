@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import struct
+from types import SimpleNamespace
 import unittest
 
 
@@ -11,6 +12,26 @@ SPEC.loader.exec_module(MODULE)
 
 
 class SteamAudioTest(unittest.TestCase):
+    def test_individual_clip_export_order(self):
+        def clip(name, length=1.0, source='sharedassets1.resource'):
+            values = {field: 1 for field in MODULE.FIELDS}
+            values.update(m_Length=length, m_Name=name, m_Resource=SimpleNamespace(m_Source=source))
+            return SimpleNamespace(**values)
+
+        for name in ('Hit1', 'Hit2'):
+            target = clip(name + '_0')
+            original = clip(name)
+            self.assertIs(MODULE.individual_clip({name: [original]}, target), original)
+            exact = clip(target.m_Name)
+            self.assertIs(MODULE.individual_clip({name: [original], target.m_Name: [exact]}, target), exact)
+            for bad in ({name: [original, original]}, {name: [clip(name, length=2)]},
+                        {name: [clip(name, source='sharedassets2.resource')]},
+                        {name: [original], target.m_Name: [clip(target.m_Name, length=2)]}):
+                with self.assertRaises(ValueError):
+                    MODULE.individual_clip(bad, target)
+        with self.assertRaises(ValueError):
+            MODULE.individual_clip({'Hit3': [clip('Hit3')]}, clip('Hit3_0'))
+
     def test_patch_size_changes_only_expected_field(self):
         body = b'header' + struct.pack('<Q', 32) + b'tail'
         raw = b'prefix' + body + b'suffix'

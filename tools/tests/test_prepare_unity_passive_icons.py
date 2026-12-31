@@ -49,6 +49,25 @@ class PassiveIconsTest(unittest.TestCase):
             self.assertIn(b'  other: retained', actual)
         self.run_main('--check'); self.run_main()
 
+    def test_reversed_export_uses_verified_guid_even_with_mixed_order(self):
+        folder = self.project / 'Assets/Texture2D'
+        a, b = folder / 'Bullseye.png', folder / 'Bullseye_0.png'
+        first, second = a.read_bytes(), b.read_bytes()
+        a.write_bytes(second)
+        b.write_bytes(first)
+        passive = self.project / 'Assets/MonoBehaviour/Bullseye.asset'
+        expected = passive.read_bytes()
+        passive.write_bytes(expected.replace(b'1' * 32, b'2' * 32))
+        self.run_main('--backup', str(self.backup))
+        self.assertEqual(passive.read_bytes(), expected)
+        self.run_main('--check')
+
+    def test_rejects_duplicate_known_image(self):
+        folder = self.project / 'Assets/Texture2D'
+        (folder / 'Bullseye_0.png').write_bytes((folder / 'Bullseye.png').read_bytes())
+        with self.assertRaises(SystemExit): self.run_main('--backup', str(self.backup))
+        self.assertFalse(self.backup.exists())
+
     def test_unexpected_texture_or_reference_rejects_all_changes(self):
         assets = self.project / 'Assets/MonoBehaviour'
         before = {p.name: p.read_bytes() for p in assets.iterdir()}

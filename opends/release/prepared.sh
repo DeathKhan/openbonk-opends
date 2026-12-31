@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Package a compiled ARM64 Unity export in an isolated Gradle project.
+# No signing, upload, game import or device access.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/../.."
+src=$(realpath -e "${1:?compiled ARM64 Gradle project required}")
+out=$(realpath -m "${2:?new output directory required}")
+code=${3:?version code required}
+version=${4:?version name required}
+[[ $code =~ ^[1-9][0-9]{0,9}$ && $code -le 2100000000 && $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]] || exit 2
+[[ "$out/" != "$src/"* && ! -e $out ]] || { echo 'Use a new directory outside the source project.' >&2; exit 2; }
+main=unityLibrary/src/main
+test -s "$src/$main/jniLibs/arm64-v8a/libil2cpp.so"
+test -s "$src/$main/java/com/megabonk/launcher/SplitExpectedData.java"
+android=${OPENDS_UNITY_ANDROID:-$HOME/.local/share/opends-build/unity/Editor/Data/PlaybackEngines/AndroidPlayer}
+build_tools=${OPENDS_BUILD_TOOLS:-${ANDROID_HOME:-$HOME/Android/sdk}/build-tools/36.0.0}
+export JAVA_HOME="${OPENDS_GRADLE_JDK:-$HOME/Android/jdk-17}"
+[[ -x "$JAVA_HOME/bin/java" ]] || { echo 'Set OPENDS_GRADLE_JDK to a JDK 17 installation.' >&2; exit 2; }
+export PATH="$JAVA_HOME/bin:$PATH"
+project="$out/gradle"
+mkdir -p "$project"
+rsync -a --exclude='build/' --exclude=.gradle/ --exclude=.cxx/ --exclude=symbols/ \
+    --exclude="/$main/Il2CppOutputProject/" --exclude="/$main/jniStaticLibs/" \
+    --exclude="/$main/assets/openbonk-diagnostic/" --exclude="/$main/assets/opends/game/" \
+    --exclude="/$main/java/com/openbonk/dataprep/" --exclude='LauncherDiagnosticGenerator.java' \
+    --exclude='libopenbonk_texture.so' "$src/" "$project/"
+# The prepared importer uses the Storage Access Framework and app storage.
+sed -i '\|<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />|d' "$project/$main/AndroidManifest.xml"
+for path in unity/OpenBonk/Assets/AndroidSplitLauncher/*.java; do
+    [[ $path == */SplitExpectedData.java ]] || cp "$path" "$project/$main/java/com/megabonk/launcher/"
+done
+bash opends/stage.sh "$out/Assets"
+cp "$out/Assets/Plugins/Android/opends.aar" "$project/unityLibrary/libs/"
+python3 - "$project/launcher/build.gradle" "$code" "$version" <<'PY'
+from pathlib import Path
+import re
+import sys
+path = Path(sys.argv[1])
+s = path.read_text()
+for key, value in (("applicationId", '"dev.opends.megabonk"'), ("namespace", '"dev.opends.megabonk"'),
+                   ("versionName", '"'+sys.argv[3]+'"'), ("versionCode", sys.argv[2])):
+    s, n = re.subn(r'^(\s*'+key+r')\s+\S+\s*$', lambda m:m[1]+" "+value, s, flags=re.M)
+    if n!=1:
+        raise ValueError("Unexpected Gradle configuration for "+key)
+s = re.sub(r"(?m)^[ \t]*signingConfig signingConfigs.debug[ \t]*$", "", s)
+if "signingConfig " in s:
+    raise ValueError("Unexpected Gradle signing configuration")
+path.write_text(s)
+PY
+(
+    cd "$project"
+    java -classpath "$android/Tools/gradle/lib/gradle-launcher-7.6.jar" org.gradle.launcher.GradleMain \
+        --offline --no-daemon :launcher:assembleRelease -x :unityLibrary:BuildIl2CppTask
+)
+apk="$out/OpenBonk-OpenDS-unsigned.apk"
+python3 opends/release/clean_paths.py "$project/launcher/build/outputs/apk/release/launcher-release-unsigned.apk" "$out/clean-raw.apk"
+"$build_tools/zipalign" -P 16 4 "$out/clean-raw.apk" "$apk"
+python3 opends/release/check.py --unsigned "$apk"
+echo "Unsigned prepared-data test build at $apk"

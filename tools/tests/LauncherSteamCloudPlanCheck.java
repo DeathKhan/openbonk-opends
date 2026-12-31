@@ -31,6 +31,11 @@ public final class LauncherSteamCloudPlanCheck {
             LauncherSteamCloudPlan.decide(of(A), of(A, B), of(A, B));
             throw new AssertionError("mismatched lengths accepted");
         } catch (IllegalArgumentException expected) { }
-        System.out.println("PASS: Steam Cloud sync decisions");
+        if (!LauncherSteamCloudPlan.stillCurrent(42,42,of(A,B),of(A,B),of(B,C),of(B,C)) ||
+            LauncherSteamCloudPlan.stillCurrent(42,43,of(A,B),of(A,B),of(B,C),of(B,C)) ||
+            LauncherSteamCloudPlan.stillCurrent(42,42,of(A,B),of(A,C),of(B,C),of(B,C)) ||
+            LauncherSteamCloudPlan.stillCurrent(42,42,of(A,B),of(A,B),of(B,C),of(B,A)))
+            throw new AssertionError("stale sync decision");
+        System.out.println("PASS: Steam Cloud sync decisions and identity guard");
     }
 }

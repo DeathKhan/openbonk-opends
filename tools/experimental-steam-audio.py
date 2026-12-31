@@ -18,6 +18,22 @@ FIELDS = ('m_Length', 'm_Channels', 'm_Frequency', 'm_BitsPerSample', 'm_LoadTyp
           'm_CompressionFormat', 'm_SubsoundIndex')
 
 
+def individual_clip(index, target):
+    """Match the exported clip within sharedassets1, even if the other group kept its name."""
+    candidates = index.get(target.m_Name, ())
+    if not candidates and target.m_Name in ('Hit1_0', 'Hit2_0'):
+        # AssetRipper resolves the two same-name pairs in either export order.
+        candidates = index.get(target.m_Name[:-2], ())
+    if len(candidates) != 1:
+        raise ValueError('Steam clip name is absent or ambiguous')
+    clip = candidates[0]
+    if clip.m_Resource.m_Source != 'sharedassets1.resource':
+        raise ValueError('Steam audio clip belongs to a different resource')
+    if any(getattr(clip, key, None) != getattr(target, key, None) for key in FIELDS):
+        raise ValueError('Steam and Android audio metadata differ')
+    return clip
+
+
 def patch_size(raw, object_start, body, old_size, new_size):
     if new_size <= 0 or raw[object_start:object_start + len(body)] != body or len(body) < 12:
         raise ValueError('invalid audio object')
@@ -76,12 +92,7 @@ def run(args):
                     raise ValueError('expected one audio clip per resource')
                 obj = objects[0]
                 target = obj.read()
-                candidates = index[target.m_Name]
-                if len(candidates) != 1:
-                    raise ValueError('Steam clip name is absent or ambiguous')
-                clip = candidates[0]
-                if any(getattr(clip, key, None) != getattr(target, key, None) for key in FIELDS):
-                    raise ValueError('Steam and Android audio metadata differ')
+                clip = individual_clip(index, target)
                 src, dst = clip.m_Resource, target.m_Resource
                 current = zin.read(name + '.resource')
                 if (src.m_Source != 'sharedassets1.resource' or src.m_Offset < 0 or src.m_Size <= 0 or

@@ -36,6 +36,12 @@ public abstract class BetterSetting : MonoBehaviour
 
 	protected object _settingValue;
 
+	// The second display reads the same widget binding as the stock menu.
+	internal string PanelKey => _settingName;
+	internal CFSettings PanelConfig => cfSettings;
+	internal object PanelValue => _settingValue;
+	internal string[] PanelOptions => options;
+
 	private CFSettings cfSettings;
 
 	private HashSet<string> hiddenSettings = new HashSet<string> { "pege_mode", "unlock_all", "debug_enemy_scaling", "quick_reset_time" };
