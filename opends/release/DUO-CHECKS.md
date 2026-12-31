@@ -22,6 +22,17 @@ Character select was sampled for about 19 seconds per trial. Each Forest sample 
 
 Terrain and enemy spawns varied even with the same character and stage. These short runs measure early gameplay at this brightness. Sustained combat and streaming need separate measurements.
 
+#### First-time preparation from DroidDeck
+
+Both personal installers prepared the same Windows Steam installation through Android’s folder picker on the unplugged Duo. Each started with empty OpenDS data. Timing began at folder approval and ended when the Android data file and accompanying Steam ZIP were committed, before pressing Play. Both checksums matched the output expected for that converter, and both launchers enabled Play. The updated installer ran first.
+
+| Installer | Time | Mean device power | Battery energy |
+| --- | ---: | ---: | ---: |
+| Previous | 3 min 14 s | 1.84 W | 0.099 Wh |
+| Updated | 4 min 05 s | 1.80 W | 0.123 Wh |
+
+Battery temperature at the start and end of the conversions was 28 °C. Android reported thermal status 0 at each endpoint. These are single measurements of setup on this handheld.
+
 ## Alpha 12
 
 30 December 2026 · Pocket Duo Lite Plus
