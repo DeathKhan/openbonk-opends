@@ -41,11 +41,12 @@ public final class SteamLocalizationObb {
         if(parent==null||!Files.isDirectory(parent)||Files.exists(target,LinkOption.NOFOLLOW_LINKS)||!steam.isFile()||steam.length()<=0||steam.length()>MAX_OBB||!planFile.isFile())throw new IOException("invalid files");
         byte[] data=read(new FileInputStream(planFile),planFile.length(),MAX_PLAN);
         if(trustedHash==null||!trustedHash.matches("[0-9a-f]{64}")||!hex(sha().digest(data)).equals(trustedHash))throw new IOException("plan checksum differs");
-        Map<String,Row> rows=new HashMap<>(); String templateHash; SteamEnginePrograms programs=null;
+        Map<String,Row> rows=new HashMap<>(); String templateHash; SteamEnginePrograms programs=null; JSONObject sceneRecipe=null;
         try{
             JSONObject plan=new JSONObject(new String(data,"UTF-8"));
             if(plan.getInt("schema")!=1||!plan.getString("kind").equals("experimental-localization-cab-obb"))throw new IOException("unsupported plan");
             if(plan.has("engine_programs")) programs=new SteamEnginePrograms(plan.getJSONObject("engine_programs"),programFiles);
+            if(plan.has("scene_fields")) sceneRecipe=plan.getJSONObject("scene_fields");
             String platform=plan.getString("platform"),folder=platform.equals("linux")?"StandaloneLinux64":platform.equals("windows")?"StandaloneWindows64":null;
             if(folder==null)throw new IOException("invalid platform");templateHash=plan.getString("template_sha256");
             if(!templateHash.matches("[0-9a-f]{64}"))throw new IOException("invalid template checksum");
@@ -72,6 +73,7 @@ public final class SteamLocalizationObb {
                 }
             }
             if(found.size()!=rows.size())throw new IOException("missing Steam localization bundle");
+            SteamSceneFields scenes=sceneRecipe==null ? null : new SteamSceneFields(sceneRecipe,sources,root);
             names.clear();Set<String> restored=new HashSet<>();long total=0;
             try(ZipOutputStream out=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))){
                 it=input.entries();while(it.hasMoreElements()){
@@ -82,6 +84,8 @@ public final class SteamLocalizationObb {
                         byte[] old=read(input.getInputStream(e),size,MAX_BUNDLE);ZipEntry src=found.get(row.source);
                         byte[] original=read(sources.getInputStream(src),src.getSize(),MAX_BUNDLE);
                         patched=SteamLocalizationCab.restore(old,original,row.plan,row.planHash);restored.add(name);
+                    }else if(scenes!=null && scenes.has(name)){
+                        patched=scenes.restore(name,read(input.getInputStream(e),size,MAX_BUNDLE));
                     }else if(programs!=null && programs.has(name)){
                         patched=programs.restore(name,read(input.getInputStream(e),size,MAX_BUNDLE));
                     }
@@ -93,6 +97,7 @@ public final class SteamLocalizationObb {
                     out.closeEntry();
                 }
             }
+            if(scenes!=null) scenes.finish();
             if(programs!=null) programs.finish();
             if(!restored.equals(rows.keySet()))throw new IOException("missing template bundle");
             Files.move(temp,target);committed=true;

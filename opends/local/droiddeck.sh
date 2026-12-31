@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 usage() {
-    echo "Usage: $0 PREPARED_GRADLE CONVERTER_GRADLE NEW_DIRECTORY [--test] [--equivalent-data PREVIOUS_OBB CONVERTED_OBB] [--unity-programs BUNDLES CONVERTED_OBB]" >&2
+    echo "Usage: $0 PREPARED_GRADLE CONVERTER_GRADLE NEW_DIRECTORY [--test] [--equivalent-data PREVIOUS_OBB CONVERTED_OBB] [--unity-programs BUNDLES CONVERTED_OBB] [--steam-scenes CONVERTED_OBB CONVERTER_ROOT]" >&2
     exit 2
 }
 [[ $# -ge 3 ]] || usage
@@ -15,6 +15,7 @@ shift 3
 test_package=false
 contract_args=()
 engine_args=()
+scene_args=()
 while (( $# )); do
     case $1 in
         --test) test_package=true; shift ;;
@@ -24,6 +25,9 @@ while (( $# )); do
         --unity-programs)
             [[ $# -ge 3 && ${#engine_args[@]} -eq 0 ]] || usage
             engine_args=("$(realpath -e "$2")" "$(realpath -e "$3")"); shift 3 ;;
+        --steam-scenes)
+            [[ $# -ge 3 && ${#scene_args[@]} -eq 0 ]] || usage
+            scene_args=("$(realpath -e "$2")" "$(realpath -e "$3")"); shift 3 ;;
         *) usage ;;
     esac
 done
@@ -46,6 +50,17 @@ data=$converter/assets/openbonk-diagnostic
 [[ -s "$data/generated-audio-template.openbonk" && ( ! -f "$data/dual-platform" || -s "$data/windows/generated-audio-template.openbonk" ) ]] || {
     echo 'The local converter is missing its game data template.' >&2; exit 1;
 }
+if (( ${#scene_args[@]} == 0 )) && [[ -f "$data/localization-plan.json" ]]; then
+    case $converter_project in
+        */dual-launcher/gradle) export_root=${converter_project%/dual-launcher/gradle} ;;
+        */research/launcher/gradle) export_root=${converter_project%/research/launcher/gradle} ;;
+        *) export_root= ;;
+    esac
+    if [[ -n $export_root && -f "$export_root/research/canonical/final.obb" && -f "$export_root/research/steam.zip" &&
+            ( ! -f "$data/dual-platform" || -f "$export_root/windows-research/steam.zip" ) ]]; then
+        scene_args=("$export_root/research/canonical/final.obb" "$export_root")
+    fi
+fi
 project="$out/gradle"
 mkdir -p "$project"
 rsync -a --exclude='build/' --exclude=.gradle/ --exclude=.cxx/ --exclude=symbols/ \
@@ -54,11 +69,16 @@ for part in "${parts[@]}"; do
     mkdir -p "$(dirname "$project/$main/$part")"
     cp -a "$converter/$part" "$project/$main/$part"
 done
-if (( ${#engine_args[@]} )); then
+if (( ${#engine_args[@]} || ${#scene_args[@]} )); then
     engine=analysis/data-conversion/android
-    cp "$engine/SteamEnginePrograms.java" "$engine/SteamLocalizationObb.java" "$project/$main/java/com/openbonk/dataprep/"
+    cp "$engine/SteamEnginePrograms.java" "$engine/SteamSceneFields.java" "$engine/SteamLocalizationObb.java" "$project/$main/java/com/openbonk/dataprep/"
     cp "$engine/LauncherDiagnosticGenerator.java" "$project/$main/java/$java/"
+fi
+if (( ${#engine_args[@]} )); then
     "${OPENDS_PYTHON:-python3}" opends/local/engine_programs.py "$project/$main/assets/openbonk-diagnostic" "${engine_args[@]}" "$converter/$expected"
+fi
+if (( ${#scene_args[@]} )); then
+    "${OPENDS_PYTHON:-python3}" opends/local/scene_fields.py "$project/$main/assets/openbonk-diagnostic" "${scene_args[@]}" "$converter/$expected"
 fi
 for file in unity/OpenBonk/Assets/AndroidSplitLauncher/*.java; do
     [[ $file == */SplitExpectedData.java ]] || cp "$file" "$project/$main/java/$java/"

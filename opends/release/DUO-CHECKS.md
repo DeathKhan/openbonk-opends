@@ -8,6 +8,16 @@ The 373,763,465-byte Android data file had SHA-256 `3cbee7fdd4c73dcaf088bad26d51
 
 Installing the new APK over an existing personal install also enabled Play with the previous Android data. The compiled game code and its metadata matched the previous personal build. Manual prepared-data and ZIP imports remain available. The public Alpha 12 download still uses the prepared-data setup described below.
 
+### Reading scenes from the installed game
+
+A fresh personal test build read 758,162 bytes of native component fields from three scenes in the player's game. These span 48,519 ranges per Steam platform and include zero-valued fields and alignment. The complete Linux and Windows conversions on Arch each produced the 373,763,465-byte Android file with the SHA-256 above.
+
+On the muted Duo, **Install from DroidDeck** opened the existing Windows game folder. Starting from empty app data, the converted file and its companion ZIP were ready 246.5 seconds after folder approval. Play opened the title, character picker and stage picker. A fresh Fox profile entered Green Forest on top with the map below.
+
+The test APK still contained 97,125 nonzero bytes in inline texture payloads and 100,803 in animation sample arrays in its Windows conversion data. These counts exclude shaders, the compiled game in `libil2cpp.so` and the player's `global-metadata.dat`. The public APK content check rejected the private conversion data.
+
+Using the desktop scenes directly with the Android player also failed before the title. Of 548 managed component types referenced by the Windows data, 504 had a matching serialized layout in the Android player. Three were missing, 16 had no comparable layout in the Android scenes, and 25 had a different layout. The tested converter keeps the Android layouts and obtains compatible field values from the installed game.
+
 ### Battery use on the Pocket Duo
 
 The Pocket Duo Lite Plus ran on battery with both displays at the same low backlight setting, audio muted and screen sharing off. Each trial started from the same Fox profile. A test installation used the public Alpha 12 player or one of the two personal builds with its matching game data. The trials ran in one order and then in reverse. Android reported thermal status 0 throughout.

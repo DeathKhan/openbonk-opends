@@ -52,6 +52,8 @@ opends/local/droiddeck.sh "$prepared/gradle" "$player" "$personal" \
 
 The Unity step builds the post-processing programs from package 3.4.0 in an empty project. The packager checks the resulting binaries against the Android player's shader objects and stores each match once.
 
+The packager also finds the original Steam inputs and Android scenes in a standard converter export. If you keep these in separate directories, pass `--steam-scenes "$converted_data" "$converter"` to the same command. At installation, OpenDS takes matching scene fields from the player's chosen game folder. It preserves the Android version of any field that changed in the port.
+
 **Updating an earlier personal build.** If the earlier player used different Android data, pass its prepared Gradle directory as the first argument to `droiddeck.sh` and add `--equivalent-data "$previous_final_obb" "$converted_data"`. The builder compares each retained entry, including the decompressed Unity localization data, and checks the Android catalog before accepting removal of desktop duplicates. It preserves the earlier checksum so existing installations and manual imports still work. A changed game asset requires a matching player build.
 
 Sign the APK with your Android keystore. An in-place update requires the same signing key as the installed app. To install beside the public APK, add `--test` to `droiddeck.sh` and use a separate output directory. That installation has its own saves, game data and folder permissions.
@@ -65,7 +67,7 @@ signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
 On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
 
-The converter reads translated values by table and entry ID from the selected Steam installation, including tables that Unity renamed between exports. It keeps Android edits when a source value differs. The personal APK still includes partially filled Unity data for other resources. Keep this build in your own library. The [Pocket Duo install test](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026) records the tested Steam inputs and Android output.
+The converter reads translated values by table and entry ID from the selected Steam installation, including tables that Unity renamed between exports. The personal APK still carries some inline game textures and animation samples. Its native player also contains compiled game code and metadata. The public Alpha 12 download uses the prepared-data installation. [Pocket Duo install test](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026)
 
 ## Scope of the December 30 audit
 

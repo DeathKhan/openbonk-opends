@@ -47,7 +47,8 @@ def sources():
     launcher = ROOT / 'unity/OpenBonk/Assets/AndroidSplitLauncher'
     return (sorted(p for p in data.glob('*.java') if not p.name.startswith('Arm')) +
             [fixture / 'android/content/Context.java', fixture / 'android/content/res/AssetManager.java',
-             fixture / 'com/megabonk/launcher/DualResearchIntegrationCheck.java'] +
+             fixture / 'com/megabonk/launcher/DualResearchIntegrationCheck.java',
+             ROOT / 'tools/unityfs-check/com/openbonk/dataprep/SceneFieldsCheck.java'] +
             [launcher / name for name in ('LauncherPreparedSteamImport.java', 'SplitFileRecovery.java', 'LauncherDataBundle.java')])
 
 
@@ -89,8 +90,10 @@ def main():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as source, target.open('xb') as output: shutil.copyfileobj(source, output, 1024 * 1024)
         subprocess.run(command + [str(javac), '--release', '8', '-cp', str(a.json_jar), '-d', str(classes), *map(str, src)], check=True)
+        classpath = os.pathsep.join((str(classes), str(a.json_jar)))
+        subprocess.run(command + [str(java), '-cp', classpath, 'com.openbonk.dataprep.SceneFieldsCheck'], check=True)
         subprocess.run(command + [str(java), '-Djava.library.path=' + str(a.host_library.parent),
-                       '-cp', os.pathsep.join((str(classes), str(a.json_jar))),
+                       '-cp', classpath,
                        'com.megabonk.launcher.DualResearchIntegrationCheck', str(assets), str(root / 'cache'),
                        str(a.linux_zip), str(a.windows_zip), str(a.expected_obb)], check=True)
     print('Temporary verification files removed; interactive behavior was not tested.')

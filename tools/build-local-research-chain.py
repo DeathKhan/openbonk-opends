@@ -170,7 +170,7 @@ def commands(a):
     classes = ['SteamPlannedMeshes.java', 'SteamPlannedTextures.java', 'SteamPackedAudio.java', 'SteamGeneratedAudio.java',
                'SteamPlannedObjectsCheck.java', 'SteamPlannedAnimationsCheck.java', 'SteamPlannedCubemapsCheck.java',
                'SteamPlannedMeshesCheck.java', 'SteamPlannedTexturesCheck.java', 'SteamPartialRgbaCheck.java', 'SteamPackedAudioCheck.java', 'SteamGeneratedAudioCheck.java']
-    if localization: classes += ['SteamUnityFs.java', 'SteamLocalizationCab.java', 'SteamEnginePrograms.java', 'SteamLocalizationObb.java']
+    if localization: classes += ['SteamUnityFs.java', 'SteamLocalizationCab.java', 'SteamEnginePrograms.java', 'SteamSceneFields.java', 'SteamLocalizationObb.java']
     steps.append(('compile preparation checks', [*prefix, str(jdk / 'bin/javac'), '--release', '8', '-cp', str(a.json_jar), '-d', str(out / 'classes'),
                   str(FIXTURES / 'SteamConvertedTextures.java'), str(FIXTURES / 'SteamCubemapResources.java'), *[str(JAVA / name) for name in classes], *([str(TOOLS / 'unityfs-check/com/openbonk/dataprep/LocalizationObbCheck.java')] if localization else [])]))
     obj = results / 'after-objects.obb'; anim = results / 'after-animation.obb'; cube = results / 'after-cubemap.obb'
