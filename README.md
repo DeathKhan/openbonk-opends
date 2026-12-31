@@ -2,9 +2,9 @@
 
 Play Megabonk on the upper screen and use the lower touchscreen for your map, route and equipment. OpenDS is a dual-screen Android edition of [OpenBonk](https://github.com/martin2844/OpenBonk).
 
-[**Download Alpha 3 for ARM64**](https://github.com/DeathKhan/openbonk-opends/releases/tag/alpha-0.1.0-3). This build requires a compatible prepared Android OBB or `OpenBonk-data.zip`. Direct DroidDeck conversion is unavailable in this APK. You’ll need your own compatible Steam copy of Megabonk. Two-screen play needs an Android device that lets apps use both displays independently.
+[**Download Alpha 3 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/alpha-0.1.0-3/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/alpha-0.1.0-3) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
 
-[Explore five scenes](https://deathkhan.github.io/openbonk-opends/) · [Follow releases](https://github.com/DeathKhan/openbonk-opends/releases) · [Report an issue](https://github.com/DeathKhan/openbonk-opends/issues)
+**Before you download** — Alpha 3 runs on ARM64 Android and needs a compatible Android OBB or `OpenBonk-data.zip` prepared from your own copy of Megabonk. A Steam or DroidDeck installation alone won’t work. DualKit is optional.
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>
@@ -13,32 +13,34 @@ Play Megabonk on the upper screen and use the lower touchscreen for your map, ro
 
 *Both screens captured together during a Forest run in OpenDS on a Retroid Pocket Duo Lite Plus.*
 
-## Bring your copy of Megabonk
+## Start playing
 
-Open the launcher’s **Game** tab. Your game data and save profile are separate. You can import your own files without signing in to Steam in OpenDS.
+1. Install the APK and open **Game → Import prepared Android data**.
+2. Pick your OBB or `OpenBonk-data.zip` in Android’s file picker. Leave the ZIP compressed.
+3. Wait for **Game files: ready** and press **Play**. You can play offline without signing in.
 
-**Which option do you see?** If you see **Find in DroidDeck** or **Choose game folder**, the launcher can prepare the game on your handheld. If you see **Queue Megabonk ZIP**, use **Import prepared Android data** with a compatible `OpenBonk-data.zip` or OBB. Queuing a Steam ZIP adds text and textures but won’t enable **Play** on its own.
+<img src="docs/shots/alpha3-game.png" width="720" alt="Alpha 3 Game tab after importing a compatible OBB">
 
-<img src="docs/shots/game-ready.png" width="720" alt="Game tab on the Duo after a DroidDeck import, with Play and both manual setup options visible">
+**Queue Megabonk ZIP** supplies text and textures. It cannot prepare a playable installation by itself. Direct DroidDeck import is available only in builds with a converter. [Check file requirements and setup options](https://deathkhan.github.io/openbonk-opends/install/opends.html).
 
-Use **LT** and **RT** to switch tabs in the launcher. [Controls](docs/shots/controls.png) sets up touch and gamepad input. [Settings](docs/shots/settings.png) changes the lower screen, aspect ratio and resolution.
+Coming from the preview? [Back up your save profile](#keep-your-progress) before switching installations.
 
-### Already installed in DroidDeck
+## Return to both screens
 
-Use these steps if your launcher offers **Find in DroidDeck**.
+If another app takes the lower display, your map or upgrade choices move up. With [DualKit 0.1.35](https://github.com/DeathKhan/DualKit/releases/tag/v0.1.35), swipe up on the lower display and tap the **OpenBonk OpenDS** name or icon labeled **Restore both screens**. The other app stays open in the background. **Move down** moves the whole game instead.
 
-1. Finish downloading Megabonk in DroidDeck. Close the game before importing.
-2. In OpenDS, choose **Find in DroidDeck**. Check that Android is showing **Megabonk_Data**, then tap **Use this folder** and **Allow**. [See the Android folder prompt](docs/shots/droiddeck-folder.png).
-3. Keep the launcher open while it checks the files and prepares the game. When the data is ready, choose **Play**.
+<img src="docs/shots/restore-panel.png" width="420" alt="Restore both screens under the OpenBonk OpenDS name in the DualKit switcher">
 
-There’s no export step. After the first approval, **Use DroidDeck install** prepares the files again if needed. OpenDS keeps its own prepared copy and reads the original files without changing them. If the folder is unavailable, you can reconnect it or install manually.
+Without DualKit, return the lower display to Home. If the map stays above, choose **Use lower screen** in the game menu. **Settings → Single screen** keeps the lower display free.
 
-### Install manually
+## Compare upgrades
 
-- **Megabonk game files ZIP** opens Android’s file picker. For this option, open your Steam library and choose **Manage → Browse local files**. Zip the entire `Megabonk_Data` folder and copy the ZIP to your handheld. Open the ZIP to check that the folder itself appears at the top level. An existing compatible export works too. For files over 1 GiB, see [how to make a smaller ZIP](https://deathkhan.github.io/openbonk-opends/install/opends.html#smaller-zip).
-- **Import prepared Android data** accepts a compatible `OpenBonk-data.zip` or Android OBB. Choose this option if the game data has already been converted.
+Inventory and stats stay above while the choices open below. Press the D-pad and **A** or tap an offer. **Inspect** lets you check your gear without losing the choices.
 
-If you copied the uncompressed folder instead, select **Choose game folder** when available and grant access to `Megabonk_Data`. The manual options stay available when DroidDeck is installed. You can switch game sources without changing profiles. A newly updated Steam copy may need support in a future OpenDS build.
+<p align="center">
+  <img src="docs/shots/upgrade-top.png" width="600" alt="Inventory and stats flanking the Forest run"><br>
+  <img src="docs/shots/upgrade-bottom.png" width="408" alt="Shield Tome, Firestaff and Size Tome compared on the lower display">
+</p>
 
 ## Choose a build
 
@@ -76,20 +78,18 @@ Open **Builds** on the title or pause screen. Pick one of ten presets and select
 
 [Route planner](docs/shots/route-preview.png) · [Run stats](docs/shots/run-preview.png) · [Gear](docs/shots/gear-preview.png)
 
-**Auto** uses a recognized built-in panel. A compatible DualKit version can signal when the keyboard, trackpad or another app needs it. DualKit is optional. If the map stays above after you close the other app, choose **Use lower screen** in the game menu or press **Select + Y**. Choose **Single screen** in Settings to keep the lower display free, or select a specific display manually. If a menu isn’t available below, use its original controls above.
-
 ## Keep your progress
 
 Close the game and choose **Game → Save profile → Export profile** in the launcher. Keep the ZIP outside the app.
 
-- **Updating the same installation?** Use **Updates → Check for updates**. If Android refuses the update, keep the current app installed and check that the new APK belongs to the same build channel.
+- **Updating the same installation?** Install the [Alpha 3 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/alpha-0.1.0-3/OpenBonk-OpenDS.apk) manually. The stable update feed does not offer this prerelease. If Android refuses the update, keep the current app installed and check that the new APK belongs to the same build channel.
 - **Switching installations?** Export any existing destination profile first. Choose **Import profile ZIP** in the new launcher. Import replaces that account’s progress on the next launch. Check your unlocks before removing the earlier installation.
 
 Steam Cloud is optional and starts off for new profiles. Granting access to a game folder does not connect a Steam account. Automatic save sharing through DroidDeck is unverified. Keep a separate backup when switching devices.
 
 ## Compatibility and support
 
-The OpenDS preview reached Forest on a Retroid Pocket Duo Lite Plus. See the [Arch checks](opends/studio/ARCH-CHECKS.md) for the latest settings, encounters and screen handoff tests. A complete handheld playthrough and other dual-screen models still need verification. If something fails, send the app version, handheld model, install method and error message. Keep your saves, game files and account details private.
+We tested Alpha 3 on a Retroid Pocket Duo Lite Plus. The [Duo test record](opends/release/DUO-CHECKS.md) covers installation, gameplay, performance and restoring the panel. See the [Arch checks](opends/studio/ARCH-CHECKS.md) for the latest settings, encounters and screen handoff tests. A complete handheld playthrough and other dual-screen models still need verification. If something fails, send the app version, handheld model, install method and error message. Keep your saves, game files and account details private.
 
 [OpenDS Studio on Arch](opends/studio/README.md) · [Developer guide](opends/README.md) · [Feature comparison](opends/PARITY.md) · [Test results and release checklist](opends/VERIFICATION.md) · [OpenDS license](opends/LICENSE)
 

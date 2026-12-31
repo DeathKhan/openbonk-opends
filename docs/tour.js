@@ -1,7 +1,7 @@
 const scenes = [
   {id:'run',name:'Map',caption:'Follow your route without covering the fight.',top:'A Forest run on the upper display',bottom:'A route to a shrine 48 metres away, then a chest and a waypoint'},
   {id:'route',name:'Route',caption:'Plan up to six stops as you explore.',top:'A fight continues in the Forest',bottom:'Route planner with controls for stops and markers'},
-  {id:'forest-live',name:'Combat',preview:true,caption:'Watch enemies close in on the map.',top:'Fox shooting fireballs in Forest',bottom:'Enemy dots around the blue player arrow, with chest markers and zoom controls'},
+  {id:'upgrade',name:'Upgrades',caption:'Compare three offers below while your gear and stats stay above.',top:'Fox in Forest with inventory on the left and stats on the right',bottom:'Shield Tome, Firestaff and Size Tome with their stat changes'},
   {id:'panel',name:'Panel',preview:true,caption:'Adjust zoom, orientation and performance.',top:'Forest backdrop while settings are open',bottom:'Panel settings with Quality, heading up and automatic boss zoom selected'},
   {id:'stage',name:'Stage',caption:'Choose a stage and tier before you start.',top:'Stage details and preview',bottom:'Stage selection and Start run controls'}
 ];

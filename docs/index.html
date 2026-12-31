@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101716">
-  <meta name="description" content="Preview Megabonk on dual-screen Android handhelds. Explore both screens, use a DroidDeck installation or bring your own game files.">
+  <meta name="description" content="Download OpenBonk OpenDS Alpha 3 for ARM64 Android. See the map and upgrade choices on the lower screen and learn which game files you need.">
   <meta property="og:title" content="OpenBonk OpenDS">
   <meta property="og:description" content="A second screen for your Megabonk map, route and upgrades.">
   <meta property="og:image" content="https://deathkhan.github.io/openbonk-opends/shots/dual-forest.png">
@@ -24,14 +24,14 @@
     <div class="intro">
       <h1>OpenBonk <span>OpenDS</span></h1>
       <div class="summary">
-        <p>Play Megabonk up top. Plan your next stop on the touchscreen below.</p>
-        <p class="requirement">Requires your own Steam copy and a compatible Android handheld.</p>
+        <p>Play Megabonk up top. Map your route and pick upgrades below.</p>
+        <p class="requirement">Tested on the Retroid Pocket Duo Lite Plus.</p>
       </div>
     </div>
     <div class="availability">
-      <a class="primary" href="#setup">Setup guide</a>
-      <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/alpha-0.1.0-3">Download Alpha 3</a>
-      <p>Alpha 3 requires prepared Android game data. <span class="mobile">Requires your own Steam copy.</span></p>
+      <a class="primary" href="https://github.com/DeathKhan/openbonk-opends/releases/download/alpha-0.1.0-3/OpenBonk-OpenDS.apk">Download Alpha 3 APK</a>
+      <a href="#setup">Setup guide</a>
+      <p>ARM64 Android · 47 MiB<br>Requires your own copy of Megabonk and a prepared OBB or OpenBonk-data.zip.</p>
     </div>
     <div class="tour" role="group" aria-label="Preview a scene" hidden></div>
     <figure id="screens">
@@ -45,31 +45,22 @@
     </figure>
   </section>
   <section class="chapter wrap" id="setup">
-    <h2>Bring your game files</h2>
-    <p class="lead">Check the Game tab first. If it offers a game folder or DroidDeck, OpenDS can prepare your files on the handheld. If you see <strong>Queue Megabonk ZIP</strong>, import prepared Android data first.</p>
+    <h2>Start your first run</h2>
+    <p class="lead">You’ll need a compatible Android OBB or <strong>OpenBonk-data.zip</strong> made from your copy of Megabonk. Keep the file compressed.</p>
     <div class="setup">
       <div>
         <details open>
-          <summary>Already installed in DroidDeck</summary>
-          <p>Use these steps if the launcher offers <strong>Find in DroidDeck</strong>.</p>
+          <summary>Install Alpha 3</summary>
           <ol>
-            <li>Finish downloading Megabonk in DroidDeck.</li>
-            <li>In OpenDS, open the <strong>Game</strong> tab and choose <strong>Find in DroidDeck</strong>.</li>
-            <li>When Android shows <strong>Megabonk_Data</strong>, tap <strong>Use this folder</strong> and allow access. OpenDS checks the files and prepares the game.</li>
-            <li>Once the files are ready, press <strong>Play</strong>. To prepare them again, choose <strong>Use DroidDeck install</strong>.</li>
+            <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/alpha-0.1.0-3/OpenBonk-OpenDS.apk">OpenDS APK</a> and open the <strong>Game</strong> tab.</li>
+            <li>Choose <strong>Import prepared Android data</strong> and select your OBB or ZIP in Android’s file picker.</li>
+            <li>Wait for <strong>Game files: ready</strong>, then press <strong>Play</strong>. You can play offline without signing in.</li>
           </ol>
-          <p>Android asks once for folder access. OpenDS keeps a separate prepared copy. <a href="install/opends.html#folder">See the folder prompt</a> or use the manual option below.</p>
+          <p><a href="install/opends.html">File requirements and troubleshooting</a> · <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/alpha-0.1.0-3">Release notes and checksum</a></p>
         </details>
         <details>
-          <summary>Install manually</summary>
-          <p>For a compatible OpenBonk-data.zip or OBB, choose <strong>Import prepared Android data</strong>. If the only Steam ZIP option is <strong>Queue Megabonk ZIP</strong>, it adds text and textures after you import Android data.</p>
-          <p>For <strong>Megabonk game files ZIP</strong>, follow these steps.</p>
-          <ol>
-            <li>In Steam, open Megabonk’s <strong>Manage → Browse local files</strong>.</li>
-            <li>Zip the whole <strong>Megabonk_Data</strong> folder. It should be the first folder inside the ZIP. Copy it to your handheld.</li>
-            <li>In <strong>Game</strong>, select <strong>Megabonk game files ZIP</strong>. Choose the file and keep OpenDS open until it’s ready.</li>
-          </ol>
-          <p><a href="install/opends.html">See file requirements</a> and how to make a smaller ZIP.</p>
+          <summary>Only have Steam or DroidDeck files?</summary>
+          <p>Alpha 3 can’t convert a Steam installation directly. <strong>Queue Megabonk ZIP</strong> adds text and textures to prepared data. A ZIP of the Steam folder alone won’t start the game.</p>
         </details>
         <details>
           <summary>Keep your progress</summary>
@@ -78,9 +69,23 @@
         </details>
       </div>
       <figure class="setupShot">
-        <a class="screen" href="shots/game-ready.png"><img loading="lazy" src="shots/game-ready.png" width="1920" height="1080" alt="Game tab with a ready DroidDeck install, Play and two manual setup options"></a>
-        <figcaption id="setupCaption">Game tab after a DroidDeck import. LT and RT switch tabs.</figcaption>
+        <a class="screen" href="shots/alpha3-game.png"><img loading="lazy" src="shots/alpha3-game.png" width="1920" height="1080" alt="Alpha 3 Game tab showing Import prepared Android data and the enabled Play button"></a>
+        <figcaption id="setupCaption">Alpha 3 after importing an OBB. LT and RT switch tabs.</figcaption>
       </figure>
+    </div>
+  </section>
+  <section class="chapter wrap" id="dualkit">
+    <h2>Bring the game back to both screens</h2>
+    <div class="guide">
+      <div>
+        <p>Open another app below and your map or upgrade choices move up. With <a href="https://github.com/DeathKhan/DualKit/releases/tag/v0.1.35">DualKit 0.1.35</a>, you can return to the same choices without closing the other app.</p>
+        <ol>
+          <li>Swipe up from the bottom edge of the lower display.</li>
+          <li>Tap the <strong>OpenBonk OpenDS</strong> name or icon where it says <strong>Restore both screens</strong>. The other app stays in the background.</li>
+        </ol>
+        <p><strong>Move down</strong> moves the whole game instead. Without DualKit, return the lower display to Home and choose <strong>Use lower screen</strong> in the game menu if needed.</p>
+      </div>
+      <figure><a class="screen" href="shots/restore-panel.png"><img src="shots/restore-panel.png" loading="lazy" width="1280" height="960" alt="DualKit switcher showing Restore both screens under OpenBonk OpenDS and Move down on the right"></a></figure>
     </div>
   </section>
   <section class="chapter wrap" id="controls">
@@ -92,7 +97,7 @@
         <dt>Plan a route</dt><dd>Tap a landmark or hold a spot to add a waypoint. Open <strong>Route</strong> to manage up to six stops. Choose <strong>Shortest route</strong> or tap a stop to put it first.</dd>
         <dt>Pick an upgrade</dt><dd>Choose a preset in <strong>Builds</strong> and select <strong>Use build</strong>. During a level-up, <strong>Show comparison</strong> adds stat changes and build notes to every offer. <strong>Hide comparison</strong> removes both. <strong>Inspect</strong> lets you check gear, stats and banished items before you pick.</dd>
         <dt>Revisit a run</dt><dd>Open <strong>History</strong> to see a timeline or compare a pinned run. Choose <strong>Save build</strong> to use its gear as a plan for next time.</dd>
-        <dt>Share the display</dt><dd>Choose <strong>Single screen</strong> in Settings to leave the other panel free. A compatible DualKit version can return the map automatically. If it stays above, select <strong>Use lower screen</strong> in the game menu. DualKit is optional.</dd>
+        <dt>Keep the lower display free</dt><dd>Choose <strong>Single screen</strong> in Settings. Switch back to <strong>Auto</strong> to use both displays again.</dd>
       </dl>
       <figure><a class="screen" href="shots/map-preview.png"><img loading="lazy" src="shots/map-preview.png" alt="Live route from the player to a shrine, a chest and a waypoint" width="1280" height="960"></a>
         <figcaption>A three-stop route in Forest.
