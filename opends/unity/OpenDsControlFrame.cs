@@ -10,6 +10,33 @@ namespace OpenDS
     internal sealed class OpenDsControlFrame : MaskableGraphic
     {
         internal bool cornersOnly;
+        private static readonly Color32 Lit = new Color32(255,244,201,255);
+        private static readonly Color32 Dim = new Color32(179,171,141,255);
+#if UNITY_ANDROID
+        private float nextMotionCheck;
+        private bool motionEnabled = true;
+#endif
+
+        private void Update()
+        {
+            if (!cornersOnly) return;
+            float now = Time.unscaledTime;
+#if UNITY_ANDROID
+            if (now >= nextMotionCheck) {
+                nextMotionCheck = now + 1f;
+                using (var animator = new AndroidJavaClass("android.animation.ValueAnimator"))
+                    motionEnabled = animator.CallStatic<bool>("areAnimatorsEnabled");
+            }
+            if (!motionEnabled) {
+                color = Lit;
+                return;
+            }
+#endif
+            // This mesh supplies its own vertex colours. Animate those colours
+            // independently of changes to the selected item or its detail panel.
+            float phase = .5f + .5f * Mathf.Cos(now * (2f * Mathf.PI / 1.8f));
+            color = Color32.Lerp(Dim, Lit, phase);
+        }
 
         private void Strip(VertexHelper mesh, float x0, float y0, float x1, float y1)
         {

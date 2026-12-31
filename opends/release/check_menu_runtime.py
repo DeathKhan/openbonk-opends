@@ -6,11 +6,12 @@ import sys
 
 
 def check(metadata):
-    required = (b"CanShowInMenu", b"MenuTitle", b"MenuSubtitle", b"IsUndiscoveredInMenus", b"MaskedIcon", b"Silhouette", b"ShopRows", b"OpenShop")
+    required = (b"CanShowInMenu", b"MenuTitle", b"MenuSubtitle", b"IsUndiscoveredInMenus", b"MaskedIcon", b"Silhouette", b"ShopRows", b"OpenShop",
+                b"get_ActiveUnlocks", b"OpenUnlocks", b"SetPickerOwnsFocus")
     missing = [name.decode() for name in required if name + b"\0" not in metadata]
     if missing:
-        raise ValueError("Rebuild the Unity player from this checkout for the shop, quests and locked artwork. "
-                         "Missing methods: " + ", ".join(missing))
+        raise ValueError("Rebuild the Unity player from this checkout for the current menu and controller support. "
+                         "Missing runtime symbols: " + ", ".join(missing))
 
 
 if __name__ == "__main__":

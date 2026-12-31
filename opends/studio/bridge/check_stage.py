@@ -25,7 +25,7 @@ def open_character():
         elif state["scene"] == "Character" and "hero/Fox" in controls and state["drawnSetup"]:
             return
         elif state["scene"] == "Megabonk" and time.monotonic()-last_click > .7:
-            play = next((b for b in state["buttons"] if b["enabled"] and b["label"] == "PLAY"), None)
+            play = next((b for b in state["buttons"] if b["enabled"] and b["label"].casefold() == "play"), None)
             if play and state["drawnSetup"]:
                 flow.perform(flow.normalized(play["label"]),state)
                 last_click = time.monotonic()
@@ -49,6 +49,8 @@ def layout(duo=True):
     width, height, active, divider = map(int, next(row[1:] for row in lines if row[0] == "layout"))
     if bool(active) != duo or (duo and abs(divider/width - .44) > .015) or (not duo and divider != 0):
         raise RuntimeError(f"Unexpected native menu or camera viewport {width, height, active, divider}")
+    if duo and ["native-cursor", "0"] not in lines:
+        raise RuntimeError("The native cursor is still drawing over the upper picker")
     bounds = {}
     for row in lines:
         if row[0] != "bounds": continue
@@ -85,6 +87,7 @@ def main():
     focus_is("hat")
     upper_control("hero/Calcium")
     support("Character", ("Locked",))
+    layout()
     upper_control("hero/Fox")
     tap("Choose Fox")
     state = support("Stage and tier", ("Forest", "Tier 1", "No records"))

@@ -27,7 +27,7 @@ namespace OpenDS
             CurrentPurchasableCharacter = 15, CharacterShop = 16, Hats = 17, ChooseCharacter = 18,
             Banish = 19, CancelBanish, BanishTarget, CannotBanish, DisabledTool, Buy, CannotBuy,
             ChestBanish, CharacterBack, ShopBuy, ShopRefund, LockedStage, LockedTier,
-            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, ShopEntry=70, OpenShop=72, SetupDetails=79, SetupDetailsWithArt=80,
+            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, ShopEntry=70, OpenShop=72, OpenUnlocks, SetupDetails=79, SetupDetailsWithArt=80,
             PauseResume, PauseMap, PauseSettings, PauseRestart, PauseExit, PauseMapBack, PauseAccept, PauseCancel }
         private struct Choice
         {
@@ -53,6 +53,7 @@ namespace OpenDS
             }
         }
         private static bool InUnlocks => main && main.tabUnlocks && main.tabUnlocks.activeInHierarchy;
+        internal static GameObject ActiveUnlocks => InUnlocks ? main.tabUnlocks : null;
         private static ShopWindow shopWindow;
         internal static ShopWindow ActiveShop {
             get {
@@ -398,6 +399,7 @@ namespace OpenDS
                     return LocalizationUtility.GetLocalizedString("SettingsUi", "LANGUAGE", "Language").ToUpperInvariant();
                 if (main.btnPlay && main.btnPlay.GetButton()==b) { kind=Kind.Play;return Fallback(b); }
                 if (HasParent(b, main.btnShop)) { kind=Kind.OpenShop;return Fallback(b); }
+                if (HasParent(b, main.btnUnlocks)) { kind=Kind.OpenUnlocks;return Fallback(b); }
                 if (HasParent(b, main.btnQuests)) { kind=Kind.Quests;return Fallback(b); }
             }
             if (InUnlocks && HasParent(b,main.tabUnlocks)) {
@@ -875,7 +877,7 @@ namespace OpenDS
         internal bool HasSetupDetails => UpperOwnsSetup(panel);
         internal bool KeepingDetails(OpenDsSetupMask mask) =>
             HasSetupDetails && mask.Details.Owner == panel && ActivePanel() == panel;
-        internal bool HasSetup => panel && (HasSetupDetails || IsTitle || (InUnlocks && panel == main.tabUnlocks.transform));
+        internal bool HasSetup => panel && (HasSetupDetails || IsTitle);
         internal bool PresentSetup(int token, OpenDsSetupMask mask)
         {
             if (token == 0 || !ButtonManager.enabled || !panel || ActivePanel() != panel) return false;
@@ -902,10 +904,7 @@ namespace OpenDS
                 mask.TitleReady(count,hasBoard ? main.leaderboards.transform : null);
                 return true;
             }
-            if (selected.kind != Kind.FocusedUnlock || !InUnlocks || !unlocks ||
-                !unlocks.isActiveAndEnabled || !unlocks.PanelSelection ||
-                unlocks.PanelSelection != GridEntry(button)) return false;
-            return mask.Unlock(unlocks);
+            return false;
         }
 
         internal void Invoke(int token)

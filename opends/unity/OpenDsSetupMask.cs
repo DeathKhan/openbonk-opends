@@ -11,7 +11,7 @@ namespace OpenDS
     {
         private CanvasGroup group;
         private readonly List<ToolTipsText> tips = new List<ToolTipsText>();
-        private bool originalRaycasts, owned;
+        private bool originalRaycasts;
         private float originalAlpha;
         private LayoutElement layout;
         private bool createdLayout, ignored;
@@ -24,8 +24,7 @@ namespace OpenDS
             if (!group || group.transform != target) {
                 Restore();
                 group = target.GetComponent<CanvasGroup>();
-                owned = !group;
-                if (owned) group = target.gameObject.AddComponent<CanvasGroup>();
+                if (!group) group = target.gameObject.AddComponent<CanvasGroup>();
                 if (!group) return;
                 if (collapse) {
                     layout = target.GetComponent<LayoutElement>();
@@ -64,7 +63,8 @@ namespace OpenDS
             if (group) {
                 group.alpha = originalAlpha;
                 group.blocksRaycasts = originalRaycasts;
-                if (owned) Object.Destroy(group);
+                // Another menu can claim the same cursor in this frame.
+                // A neutral group can be reused; a pending Destroy cannot.
             }
             foreach (var tip in tips) if (tip) tip.enabled = true;
             tips.Clear();
@@ -132,8 +132,8 @@ namespace OpenDS
         }
     }
 
-    // Move only text that has an acknowledged lower-screen counterpart.
-    // Keep the grid, cosmetics, prices and all real submit controls in Unity.
+    // The upper picker keeps its real submit controls while the lower screen
+    // shows details. The title can hand all its controls to the lower screen.
     internal sealed class OpenDsSetupMask
     {
         internal bool HasTitle {get;private set;}
@@ -142,8 +142,6 @@ namespace OpenDS
             RestoreTitle();
             return Details.Present(window);
         }
-        private readonly OpenDsPanelLayer description = new OpenDsPanelLayer();
-        private readonly OpenDsPanelLayer requirements = new OpenDsPanelLayer();
         private readonly List<OpenDsPanelLayer> menu = new List<OpenDsPanelLayer>();
         private readonly OpenDsPanelLayer cursor = new OpenDsPanelLayer();
         internal void TitleButton(int index, Button target) {
@@ -181,20 +179,9 @@ namespace OpenDS
             standings.Restore();
         }
 
-        internal bool Unlock(UnlocksFooter footer)
-        {
-            Details.Restore();
-            RestoreTitle();
-            description.Hide(footer.t_unlockDescription ? footer.t_unlockDescription.transform : null);
-            requirements.Hide(footer.requirementsContainer ? footer.requirementsContainer.transform : null);
-            return true;
-        }
-
         internal void Restore()
         {
             Details.Restore();
-            description.Restore();
-            requirements.Restore();
             RestoreTitle();
         }
     }

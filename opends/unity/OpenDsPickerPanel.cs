@@ -21,9 +21,6 @@ namespace OpenDS
         private readonly List<Action> undo = new List<Action>();
         private readonly List<Action> updates = new List<Action>();
         private RectTransform focusBox;
-        private OpenDsControlFrame focusGraphic;
-        private float focusStarted, nextMotionCheck;
-        private bool motionEnabled=true;
         private RectTransform focusedRect;
         private RectTransform focusedFrame;
         private ScrollRect focusedScroll;
@@ -249,10 +246,16 @@ namespace OpenDS
                 sceneCamera.rect = Rect.MinMaxRect(start, originalViewport.yMin, originalViewport.xMax, originalViewport.yMax);
             }
         }
+        private SelectionArrow nativeCursor;
+        private void UseNativeCursor(SelectionArrow cursor)
+        {
+            if (nativeCursor == cursor) return;
+            if (nativeCursor) nativeCursor.SetPickerOwnsFocus(false);
+            nativeCursor = cursor;
+            if (nativeCursor) nativeCursor.SetPickerOwnsFocus(true);
+        }
         internal void AddFocusCorners()
         {
-            var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
-            if (cursor) Mask(cursor.rectTransform);
             foreach (var button in Root.GetComponentsInChildren<Button>(true)) {
                 if (button.transition!=Selectable.Transition.ColorTint) continue;
                 var original=button.colors;
@@ -262,20 +265,23 @@ namespace OpenDS
                 RestoreWith(() => {if (button) button.colors=original;});
             }
             focusBox = Make(Root, "Gamepad focus");
-            focusGraphic=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
+            // Keep changes to the cursor mesh out of the portrait grid's batch.
+            focusBox.gameObject.AddComponent<Canvas>();
+            var focusGraphic=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
             focusGraphic.raycastTarget=false; focusGraphic.cornersOnly=true;
             focusGraphic.color=new Color32(255,244,201,255);
         }
         private void Focus()
         {
             if (!focusBox) return;
+            UseNativeCursor(AlwaysUi.Instance && AlwaysUi.Instance.selectionArrow
+                ? AlwaysUi.Instance.selectionArrow : SelectionArrow.Instance);
             var target = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
             var rect = target ? target.transform as RectTransform : null;
             bool visible = rect && target.activeInHierarchy && rect.IsChildOf(Root);
             if (visible) {
                 if (focusedRect != rect) {
                     focusedRect=rect;
-                    focusStarted=Time.unscaledTime;
                     focusedScroll=rect.GetComponentInParent<ScrollRect>();
                     focusedFrame=rect.Find("OpenDS button/Button border") as RectTransform;
                     if(!focusedFrame && spriteBorder) {
@@ -311,16 +317,6 @@ namespace OpenDS
                 }
             }
             if (focusBox.gameObject.activeSelf != visible) focusBox.gameObject.SetActive(visible);
-            if(!visible)return;
-#if UNITY_ANDROID
-            if(Time.unscaledTime>=nextMotionCheck) {
-                nextMotionCheck=Time.unscaledTime+1f;
-                using(var animator=new AndroidJavaClass("android.animation.ValueAnimator"))
-                    motionEnabled=animator.CallStatic<bool>("areAnimatorsEnabled");
-            }
-#endif
-            float alpha=motionEnabled ? .85f+.15f*Mathf.Cos((Time.unscaledTime-focusStarted)*2f*Mathf.PI/1.8f) : 1f;
-            focusGraphic.canvasRenderer.SetAlpha(alpha);
         }
         internal void Tick()
         {
@@ -330,6 +326,7 @@ namespace OpenDS
         }
         internal void Restore()
         {
+            UseNativeCursor(null);
             if (sceneCamera) sceneCamera.rect = originalViewport;
             for (int i = undo.Count-1; i >= 0; i--) undo[i]();
             if (Root) {Root.gameObject.SetActive(false); UnityEngine.Object.Destroy(Root.gameObject);}

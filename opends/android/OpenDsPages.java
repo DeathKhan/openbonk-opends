@@ -103,7 +103,7 @@ final class OpenDsPages extends LinearLayout {
         if(!acceptsPanelInput())return false;
         if (browsingPause && page==MAP && (key==96 || key==97)) return true;
         if(browsingPause && page!=MAP && (key==96 || key==97 || (key>=19 && key<=22)))return true;
-        if(("Language".equals(scene) || "Quests".equals(scene) || "Shop".equals(scene)) && drawnSetup!=0)
+        if(lowerMenu() && drawnSetup!=0)
             return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
         if(request==0 && showingMenu() && "Paused".equals(scene) && !quick && key==100)return true;
         if(settingsOpen())return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
@@ -153,7 +153,7 @@ final class OpenDsPages extends LinearLayout {
     private boolean titleMenuOpen;
     private int titleChoiceKind=-1;
     private String titleChoiceLabel="";
-    private boolean returningFromShop;
+    private int returningToEntry=-1;
     private String[] homeIds={}, homeLabels;
     private OpenDsQuest homeQuest;
 
@@ -358,13 +358,15 @@ final class OpenDsPages extends LinearLayout {
         if (!show) render();
         else {targets.clear();offerIndices.clear();offerTools=null;routeLabels.clear();pendingIcons.clear();iconRequests.clear();rows.removeAllViews();}
     }
+    private boolean lowerMenu() {
+        return "Language".equals(scene) || "Quests".equals(scene) || "Shop".equals(scene) || "Unlocks".equals(scene);
+    }
     private void render() {
         // The preceding frame stays on screen during a local page change.
         // Publishing zero here looks like an explicit return to Game UI.
         // Keep only the already drawn revision, never acknowledge new inputs.
         int owner="Megabonk".equals(scene)?currentOf(32):
-                ("Language".equals(scene) || "Quests".equals(scene) || "Shop".equals(scene) ||
-                 (settingsOpen() && !stockSettings && !quick))?0:pauseOwner();
+                (lowerMenu() || (settingsOpen() && !stockSettings && !quick))?0:pauseOwner();
         if(owner<0 || owner>=commands.length || drawnSetup!=commands[owner])drawnSetup=0;
         setupToken=0;setupDetail=null;
         int focus=cursor==null || upperOwnsSetup() ? -1 : targets.indexOf(cursor);
@@ -1064,7 +1066,7 @@ final class OpenDsPages extends LinearLayout {
         if("Megabonk".equals(scene) && titleMenuOpen) {
             titleChoiceKind=kinds[i];titleChoiceLabel=names[i];
         }
-        if("Shop".equals(scene) && kinds[i]==OpenDsShop.BACK)returningFromShop=true;
+        if(kinds[i]==OpenDsOffers.MENU_BACK)returningToEntry=OpenDsOffers.titleEntry(scene);
         if(confirmation.submit(kinds[i],commands[i]))listener.onChoice(commands[i]);
         else {
             if("Shop".equals(scene))cursor=null;
@@ -1657,6 +1659,7 @@ final class OpenDsPages extends LinearLayout {
             String state=data.length<2?"":data[1];
             String label=state.isEmpty() || state.equals("Owned") ? data[0] : data[0]+"\n"+state;
             Button tile=compactButton(gridLine,label,choiceTap(i),NORMAL);
+            tile.setTag(i);
             tile.setSelected(selected==i);
             if(selected==i)selectedEntry=tile;
             tile.getLayoutParams().height=dp(50);
@@ -1678,8 +1681,7 @@ final class OpenDsPages extends LinearLayout {
             LinearLayout description=side(detail,1);
             text(description,data[0]+(data.length>1?" · "+data[1]:""),23,GOLD);
             if(data.length>2 && !data[2].isEmpty())text(description,data[2],19,TEXT);
-            setupDetail=detail;setupToken=commands[selected];
-        } else if(entries.isEmpty())center(rows,"Select an item on the upper screen.",21,MUTED);
+        } else if(entries.isEmpty())center(rows,"No items in this category.",21,MUTED);
         gap(rows);
         LinearLayout action=row();
         for(int i=0;i<kinds.length;i++) {
@@ -1687,6 +1689,10 @@ final class OpenDsPages extends LinearLayout {
             choice(action,i,kinds[i]==OpenDsOffers.UNLOCK_BUY?ACTION:NAV);
         }
         if(action.getChildCount()==0)rows.removeView(action);
+        // Tabs, entries and Back form one menu, even before an item is focused.
+        if(tabs.getChildCount()>0 && currentOf(OpenDsOffers.MENU_BACK)>=0) {
+            setupDetail=rows;setupToken=commands[0];
+        }
         if(selectedEntry!=null)highlight(selectedEntry);
         else if(activeTab!=null)highlight(activeTab);
     }
@@ -2164,7 +2170,7 @@ final class OpenDsPages extends LinearLayout {
     }
     private void openTitleMenu(boolean open) {
         titleMenuOpen=open;homeQuest=null;ticket=0;cursor=null;
-        titleChoiceKind=-1;titleChoiceLabel="";returningFromShop=false;
+        titleChoiceKind=-1;titleChoiceLabel="";returningToEntry=-1;
         scroller.scrollTo(0,0);render();
     }
     private void openAllQuests() {
@@ -2421,7 +2427,13 @@ final class OpenDsPages extends LinearLayout {
         if(best!=null) {
             if("Shop".equals(scene) && best.getTag() instanceof Integer && (Integer)best.getTag()!=shopItem)
                 selectProduct((Integer)best.getTag());
-            else highlight(best);
+            else {
+                highlight(best);
+                if ("Unlocks".equals(scene) && best.getTag() instanceof Integer) {
+                    int entry=(Integer)best.getTag();
+                    if (kinds[entry]==34) choose(entry);
+                }
+            }
         }
         return true;
     }
@@ -2474,8 +2486,8 @@ final class OpenDsPages extends LinearLayout {
             if (key==96 && currentOf(OpenDsOffers.PAUSE_MAP)>=0) {openUpperMap();return true;}
         }
         if (key==android.view.KeyEvent.KEYCODE_BUTTON_B && request==0 && showingMenu()) {
-            if("Shop".equals(scene)) {
-                if(confirmation.cancel())render();else choose(currentOf(OpenDsShop.BACK));
+            if("Shop".equals(scene) || "Unlocks".equals(scene)) {
+                if(confirmation.cancel())render();else choose(currentOf(OpenDsOffers.MENU_BACK));
                 return true;
             }
             if("Quests".equals(scene)){questBack();return true;}
@@ -2567,10 +2579,11 @@ final class OpenDsPages extends LinearLayout {
         boolean changed=!scene.equals(title) || reportRecord!=result;
         reportRecord=result;
         if(changed){
-            if("Megabonk".equals(title) && (returningFromShop || "Shop".equals(scene))) {
-                titleMenuOpen=true;titleChoiceKind=OpenDsShop.OPEN;titleChoiceLabel="";returningFromShop=false;
+            int returnKind=returningToEntry>=0 ? returningToEntry : OpenDsOffers.titleEntry(scene);
+            if("Megabonk".equals(title) && returnKind>=0) {
+                titleMenuOpen=true;titleChoiceKind=returnKind;titleChoiceLabel="";returningToEntry=-1;
             }
-            if("Character".equals(title) || "Loading…".equals(title))returningFromShop=false;
+            if("Character".equals(title) || "Loading…".equals(title))returningToEntry=-1;
             shopItem=0;
             languagePage=-1;
             homeQuest=null;

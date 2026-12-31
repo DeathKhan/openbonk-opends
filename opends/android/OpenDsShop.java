@@ -6,7 +6,7 @@ import java.util.List;
 
 /** Each product owns the transactions that follow it in the same Unity snapshot. */
 final class OpenDsShop {
-    static final int ENTRY=70, OPEN=72, BACK=39;
+    static final int ENTRY=70, OPEN=72, BACK=OpenDsOffers.MENU_BACK;
     static final class Item {
         final int index;
         final String name, level, description, price;

@@ -51,9 +51,8 @@ if [[ ! -f "$studio/seed" || $(<"$studio/seed") != "$seed" ]]; then
 fi
 tmp=$(mktemp -d "$studio/.stage.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-rewards=Scripts/Assembly-CSharp/Assets/Scripts/UI/InGame/Rewards
-game_scripts=(unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,CharacterMenu,MapSelectionUi,MapGenerationController}.cs)
-managed=$(digest opends/unity "${game_scripts[@]}" "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs unity/OpenBonk/Assets/AndroidSplitLauncher unity/il2cpp-patches tools/refresh-preserved-runtime.py)
+. opends/studio/game-scripts.sh
+managed=$(digest opends/unity "${game_scripts[@]}" unity/OpenBonk/Assets/AndroidSplitLauncher unity/il2cpp-patches tools/refresh-preserved-runtime.py)
 native=$(digest opends/native/{build.sh,opends_blit.c,survey.c,opends.h,window_border.cpp} third_party/etcpak-0.9.15.tar.gz native/lua/{build.sh,megabonk_lua.c,lua-5.4.9.tar.gz} tools/{build-android-texture-library,build-etc2-quality-jni}.py)
 java=$(digest opends/panel_art.py opends/android opends/interop opends/stage.sh docs/fonts)
 build="$managed $native $java $seed"
@@ -74,8 +73,7 @@ if [[ ! -f "$studio/native.stamp" || $(<"$studio/native.stamp") != "$native" ]];
 fi
 if [[ ! -f "$studio/managed.stamp" || $(<"$studio/managed.stamp") != "$managed" || ${1:-} == --rebuild ]]; then
     echo 'Exporting Unity player and compiling x86-64 IL2CPP'
-    cp "${game_scripts[@]}" "$workspace/Assets/Scripts/Assembly-CSharp/"
-    cp "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs "$workspace/Assets/$rewards/"
+    stage_game_scripts "$workspace/Assets"
     for file in opends/unity/*.cs; do
         dest="$workspace/Assets/OpenDS"
         if [[ "$(basename "$file")" == OpenDsController.cs ]]; then dest="$dest/Readback"; fi

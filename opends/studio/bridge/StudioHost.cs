@@ -132,6 +132,9 @@ namespace OpenDS {
             foreach (Transform child in root.transform)
                 if (child.name == "OpenDS run setup" && child.gameObject.activeInHierarchy) split = true;
             output.AppendLine(string.Join("\t","layout",Screen.width,Screen.height,split?1:0,Mathf.RoundToInt(viewport.xMin*Screen.width)));
+            var arrow = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
+            if (arrow && arrow.renderer)
+                output.AppendLine("native-cursor\t" + (arrow.renderer.isActiveAndEnabled ? "1" : "0"));
             foreach (var button in root.GetComponentsInChildren<Button>(false)) {
                 string key = null;
                 var map = button.GetComponent<MapEntry>();

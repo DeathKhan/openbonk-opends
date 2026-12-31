@@ -90,6 +90,15 @@ namespace OpenDS
         private int chestPhase;
         private float chestDeadline;
 
+        private void InspectControls(bool inspecting)
+        {
+            offers.Inspect(inspecting);
+            setup.Inspect(inspecting);
+            titleScene.Inspect(inspecting);
+            pauseMenu.Inspect(inspecting);
+            options.Inspect(inspecting);
+        }
+
         private void LateUpdate()
         {
             PresentWindows();
@@ -371,9 +380,9 @@ namespace OpenDS
             }
             else if (command > 3 && hasChoices)
             {
-                offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true); pauseMenu.Inspect(true);
+                InspectControls(true);
                 try { choices.Invoke(command); }
-                finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); pauseMenu.Inspect(false); }
+                finally { InspectControls(false); }
                 nextPage = 0;
             }
             if (Time.unscaledTime >= nextPage || hasChoices != previousChoices)
@@ -381,9 +390,9 @@ namespace OpenDS
                 previousChoices = hasChoices;
                 nextPage = Time.unscaledTime + (choices.HasSetupDetails ? .05f : hasChoices ? .25f : .75f);
                 if (hasChoices) {
-                    offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true); pauseMenu.Inspect(true);
+                    InspectControls(true);
                     try { choices.Refresh(); }
-                    finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); pauseMenu.Inspect(false); }
+                    finally { InspectControls(false); }
                 }
                 else choices.Clear();
                 // Utilities become interactive before the cards. Do not publish a

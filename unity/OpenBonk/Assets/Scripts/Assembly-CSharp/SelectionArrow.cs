@@ -8,6 +8,8 @@ public class SelectionArrow : MonoBehaviour
 
 	private RectTransform selectedRect;
 
+	private bool pickerOwnsFocus;
+
 	public Image renderer;
 
 	public RectTransform mask;
@@ -102,7 +104,13 @@ public class SelectionArrow : MonoBehaviour
 
 	private void CheckVisibility()
 	{
-		if (renderer != null) renderer.enabled = selectedRect != null;
+		if (renderer != null) renderer.enabled = selectedRect != null && !pickerOwnsFocus;
+	}
+
+	public void SetPickerOwnsFocus(bool value)
+	{
+		pickerOwnsFocus = value;
+		CheckVisibility();
 	}
 
 	public void Refresh()
