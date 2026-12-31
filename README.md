@@ -44,6 +44,8 @@ If another app takes the lower display, your map or upgrade choices move up. Wit
 
 <img src="docs/shots/restore-panel.png" width="420" alt="Restore both screens under the OpenBonk OpenDS name in the DualKit switcher">
 
+In the development build with DualKit 0.1.36, the switcher has a dedicated button next to **OpenBonk OpenDS**. Choose **Use top only** to free the lower display or **Use both screens** to restore the companion. This changes the current game session. The next launch uses your saved display setting.
+
 Without DualKit, return the lower display to Home. If the map stays above, choose **Use lower screen** in the game menu. **Settings → Single screen** keeps the lower display free.
 
 ## Compare upgrades

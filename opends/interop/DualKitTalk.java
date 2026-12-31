@@ -29,26 +29,52 @@ public final class DualKitTalk implements AutoCloseable {
     /** WAITING includes a connected host that has not yet verified the foreground app. */
     public enum State { UNAVAILABLE, WAITING, HIDDEN, VISIBLE }
 
+    /** The app's display preference for the current activity, including while its panel is covered. */
+    public enum CompanionMode {
+        UNAVAILABLE(0), TOP_ONLY(1), BOTH_SCREENS(2);
+        final int id;
+        CompanionMode(int id) { this.id = id; }
+    }
+
     public interface Listener {
         void onAction(Action action);
         /** Only VISIBLE supplies an occupied display ID. All other states report -1. */
         default void onPanel(State state, int displayId) {}
+        /** Apply the selected mode and report it back with setCompanionMode. */
+        default void onCompanionModeRequested(CompanionMode mode, int displayId) {}
     }
 
     private static final String SERVICE = "org.dualkit.action.PANEL_V1";
-    private static final int REGISTER = 1, UNREGISTER = 2, PANEL = 3, CLICK = 4;
+    private static final int REGISTER = 1, UNREGISTER = 2, PANEL = 3, CLICK = 4, REQUEST_MODE = 5;
     private final Activity activity;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Action first, second;
     private boolean companion;
+    private CompanionMode mode = CompanionMode.UNAVAILABLE;
+    private int companionDisplay = -1;
 
     /** Allow an explicit switcher tap to return the lower display to this activity. */
     public void setCompanionPanel(boolean enabled) {
+        setCompanion(enabled, CompanionMode.UNAVAILABLE, -1);
+    }
+
+    /** Offer top-only and two-screen layouts in the switcher for this secondary display. */
+    public void setCompanionMode(CompanionMode mode, int displayId) {
+        Objects.requireNonNull(mode);
+        if (mode != CompanionMode.UNAVAILABLE && displayId < 1)
+            throw new IllegalArgumentException("Choose a secondary display");
+        setCompanion(mode == CompanionMode.BOTH_SCREENS, mode,
+                mode == CompanionMode.UNAVAILABLE ? -1 : displayId);
+    }
+
+    private void setCompanion(boolean enabled, CompanionMode next, int screen) {
         checkMain();
         if (closed) throw new IllegalStateException("Talk is closed");
-        if (companion == enabled) return;
+        if (companion == enabled && mode == next && companionDisplay == screen) return;
         companion = enabled;
+        mode = next;
+        companionDisplay = screen;
         if (connection != null) connection.send(REGISTER);
     }
     private Connection connection;
@@ -157,10 +183,13 @@ public final class DualKitTalk implements AutoCloseable {
                 if (connection != this || remote != channel || !active) return true;
                 if (msg.what == PANEL && (msg.arg1 == -1 || msg.arg1 > 0)) {
                     publish(msg.arg1 > 0 ? State.VISIBLE : State.HIDDEN, msg.arg1);
-                } else if (msg.what == CLICK && state == State.VISIBLE
-                        && activity.hasWindowFocus() && !activity.isFinishing() && !activity.isDestroyed()
-                        && activity.getSystemService(PowerManager.class).isInteractive()
-                        && !activity.getSystemService(KeyguardManager.class).isKeyguardLocked()) {
+                } else if (msg.what == REQUEST_MODE && mode != CompanionMode.UNAVAILABLE
+                        && companionDisplay == msg.arg2 && interactive()) {
+                    if (msg.arg1 == CompanionMode.TOP_ONLY.id)
+                        listener.onCompanionModeRequested(CompanionMode.TOP_ONLY, msg.arg2);
+                    else if (msg.arg1 == CompanionMode.BOTH_SCREENS.id)
+                        listener.onCompanionModeRequested(CompanionMode.BOTH_SCREENS, msg.arg2);
+                } else if (msg.what == CLICK && state == State.VISIBLE && activity.hasWindowFocus() && interactive()) {
                     if (first != null && msg.arg1 == first.id) listener.onAction(first);
                     else if (second != null && msg.arg1 == second.id) listener.onAction(second);
                 }
@@ -174,6 +203,10 @@ public final class DualKitTalk implements AutoCloseable {
             Message msg = Message.obtain(null, type, first == null ? 0 : first.id, second == null ? 0 : second.id);
             // Legacy hosts ignore unknown slot IDs. Only layout listeners opt in.
             if (type == REGISTER && companion && first == null && second == null) msg.arg2 = -1;
+            if (type == REGISTER && mode != CompanionMode.UNAVAILABLE) {
+                msg.getData().putInt("companionMode", mode.id);
+                msg.getData().putInt("companionDisplay", companionDisplay);
+            }
             msg.replyTo = reply;
             try { remote.send(msg); }
             catch (RemoteException dead) { onServiceDisconnected(null); }
@@ -191,6 +224,12 @@ public final class DualKitTalk implements AutoCloseable {
             release();
             publish(State.UNAVAILABLE, -1);
         }
+    }
+
+    private boolean interactive() {
+        return !activity.isFinishing() && !activity.isDestroyed()
+                && activity.getSystemService(PowerManager.class).isInteractive()
+                && !activity.getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
 
     private void release() {

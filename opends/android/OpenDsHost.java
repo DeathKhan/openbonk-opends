@@ -48,6 +48,8 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
     }
     private final OpenDsPadState pads = new OpenDsPadState();
     private final boolean launchPanel;
+    private final String panelSelection;
+    private boolean panelEnabled;
     public boolean canStartPanel() { return launchPanel; }
 
     private final android.content.SharedPreferences preferences;
@@ -56,8 +58,10 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         game = activity;
         history = new OpenDsHistory(activity);
         screens = game.getSystemService(DisplayManager.class);
-        Display candidate=OpenDsDisplayFinder.findSecondaryDisplay(game,game.getIntent().getStringExtra("opends_display"));
-        launchPanel=candidate!=null && candidate.getDisplayId()!=game.getWindowManager().getDefaultDisplay().getDisplayId();
+        String selection=game.getIntent().getStringExtra("opends_display");
+        panelEnabled=!"single".equals(selection);
+        panelSelection=panelEnabled?selection:"auto";
+        launchPanel=panelEnabled && companionDisplay()!=null;
         gameFont=OpenDsGameFont.load(activity);
         if (Build.VERSION.SDK_INT >= 29) observePanel();
     }
@@ -80,7 +84,7 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
 
     private boolean mayRequestReturn() {
         return focus.canRequest(foreground, playing, waiting, reserved>=0)
-                && !"single".equals(game.getIntent().getStringExtra("opends_display"))
+                && panelEnabled
                 && !game.isFinishing() && !game.isDestroyed();
     }
     private void requestReturn() {
@@ -89,8 +93,7 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         reconcile();
     }
     private void updateReturnButton() {
-        boolean show = menuOpen && mayRequestReturn() &&
-                OpenDsDisplayFinder.findSecondaryDisplay(game,game.getIntent().getStringExtra("opends_display"))!=null;
+        boolean show = menuOpen && mayRequestReturn() && companionDisplay()!=null;
         if (show && returnButton==null) {
             android.widget.Button button=new android.widget.Button(game);
             button.setAllCaps(false);button.setText("Use lower screen");
@@ -111,6 +114,15 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
     private void observePanel() {
         talk = DualKitTalk.attach(game, new DualKitTalk.Listener() {
             @Override public void onAction(DualKitTalk.Action action) {}
+            @Override public void onCompanionModeRequested(DualKitTalk.CompanionMode mode, int id) {
+                if (!foreground || !playing) return;
+                Display target=companionDisplay();
+                if (target==null || target.getDisplayId()!=id) return;
+                panelEnabled=mode==DualKitTalk.CompanionMode.BOTH_SCREENS;
+                ui.removeCallbacks(checkFocus);
+                if (panelEnabled) focus.released();
+                reconcile();
+            }
             @Override public void onPanel(DualKitTalk.State state, int id) {
                 ui.removeCallbacks(fallback);
                 if (reserved>=0 && state==DualKitTalk.State.HIDDEN) {
@@ -152,8 +164,6 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
     public void setPlaying(boolean value) {
         ui.post(() -> {
             playing = value;
-            if (talk != null && !game.isDestroyed())
-                talk.setCompanionPanel(value && !"single".equals(game.getIntent().getStringExtra("opends_display")));
             reconcile();
         });
     }
@@ -162,12 +172,22 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         return active && playing && !waiting && panel > 0 && panel != occupied && panel != gameId;
     }
 
+    private Display companionDisplay() {
+        Display target=OpenDsDisplayFinder.findSecondaryDisplay(game,panelSelection);
+        return target!=null && target.getDisplayId()!=game.getWindowManager().getDefaultDisplay().getDisplayId()
+                ? target : null;
+    }
+
     private void reconcile() {
         updateReturnButton();
-        if (focus.held()) {dismiss();return;}
-        Display target = foreground && playing ? OpenDsDisplayFinder.findSecondaryDisplay(game, game.getIntent().getStringExtra("opends_display")) : null;
+        Display target = foreground && playing && !game.isFinishing() && !game.isDestroyed() ? companionDisplay() : null;
+        if (talk!=null && !game.isDestroyed()) {
+            DualKitTalk.CompanionMode mode = target==null ? DualKitTalk.CompanionMode.UNAVAILABLE
+                    : panelEnabled ? DualKitTalk.CompanionMode.BOTH_SCREENS : DualKitTalk.CompanionMode.TOP_ONLY;
+            talk.setCompanionMode(mode,target==null?-1:target.getDisplayId());
+        }
         int current = game.getWindowManager().getDefaultDisplay().getDisplayId();
-        if (target == null || game.isFinishing() || game.isDestroyed()
+        if (!panelEnabled || focus.held() || target == null
                 || !canPresent(foreground, playing, waiting, target.getDisplayId(), reserved, current)) {
             dismiss();
             return;

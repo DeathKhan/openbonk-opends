@@ -36,7 +36,7 @@ namespace OpenDS
             var page = into ? into : panel.Page;
             if (back) {
                 panel.Borrow(back.transform, page, .05f, .025f, .31f, .108f);
-                panel.Style(back, english ? "Back" : "‹");
+                panel.Style(back, english ? "Back" : "‹", centered: true);
             }
             if (!primary) return;
             var label = Caption(TextIn(primary), action);

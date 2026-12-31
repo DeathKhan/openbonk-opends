@@ -86,3 +86,12 @@ The installed signed build matched SHA-256 `66f81ef34621c5769072b0b556869b94df48
 The Duo showed three aligned map cards, tiers, music and the Back, Challenges and Start row below. The upper display kept Fox in the scene with the selected map's description and records. Desert's locked preview showed the game's actual requirement and replaced Start with Back to Forest. Back returned to the native character screen. Starting Forest removed both preview panels and restored gameplay and the lower map. The lower screen did not offer Challenges on this save because the game had not unlocked them. Challenge selection and removal were tested separately on the disposable Arch profile.
 
 The final signed Alpha 11 APK has SHA-256 `80df2da57ea5719f62f253e525dce34989006f1b58bc7bc1314c344378926871`. It uses the same Bonk Duo certificate and reuses the existing prepared data. These checks cover this menu flow. They do not establish full-run performance or flash-free transitions throughout the game.
+
+## DualKit display controls on the Retroid Pocket Duo Lite Plus
+
+Tested DualKit 0.1.36 with OpenDS `0.1.0-alpha.13.dualkit`. Both APKs were signed and installed over the previous versions.
+
+- Started with **Auto** and selected **Use top only** on the OpenDS switcher row. Forest kept its tier and switched to its full upper-screen controls. **Use both screens** restored the stage details below.
+- Started with **Single screen** and used **Use both screens** on the title screen. The lower menu appeared in the same game activity. Switched back to top only, brought Clock forward below, and selected Sir Oofie above. **Use both screens** restored Sir Oofie’s weapon and passive below. The game task stayed the same and Clock’s stopwatch remained in recents.
+- Confirmed the switcher override lasted for the session. The launcher still had **Single screen** selected after exit. Restored **Auto**, relaunched, opened Clock below, and tapped the game name to bring the title menu back.
+- Measured the Back label on both the Character and Stage pickers at x = 150.5 on the 1920-pixel-wide upper display. The button center was x = 151.5. Tapping the center on each picker returned to the previous menu.

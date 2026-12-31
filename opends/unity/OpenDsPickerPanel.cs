@@ -209,7 +209,7 @@ namespace OpenDS
                 border.raycastTarget = false;
                 border.color = Border;
             }
-            var label = Label(face, name, primary || centered ? .04f : .06f, .02f, .94f, .98f, 35, Ink, primary || centered);
+            var label = Label(face, name, .06f, .02f, .94f, .98f, 35, Ink, primary || centered);
             bool enabled = true;
             Follow(() => {
                 if (!button || !label) return;
