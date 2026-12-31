@@ -117,7 +117,7 @@ public class QuestsWindowNew : Window
 		int index = 0;
 		foreach (MyAchievement achievement in achievements)
 		{
-			if (!achievement.IsVisible()) continue;
+			if (!achievement.CanShowInMenu()) continue;
 			if (index >= questButtons.Count)
 				questButtons.Add(Instantiate(questPrefab, questPrefab.transform.parent).GetComponent<MyButtonQuest>());
 			questButtons[index].gameObject.SetActive(true);
@@ -129,7 +129,7 @@ public class QuestsWindowNew : Window
 	{
 		tabsEnums = new List<EAchievementType>();
 		foreach (EAchievementType type in Enum.GetValues(typeof(EAchievementType)))
-			if (DataManager.Instance.unsortedAchievements.Exists(a => a.achievementType == type && a.isEnabled && a.IsVisible())) tabsEnums.Add(type);
+			if (DataManager.Instance.unsortedAchievements.Exists(a => a.achievementType == type && a.CanShowInMenu())) tabsEnums.Add(type);
 		tabsEnums.Sort((a, b) => GetAchievementTypeIndex((int)a).CompareTo(GetAchievementTypeIndex((int)b)));
 		for (int i = 0; i < tabsEnums.Count; i++)
 		{

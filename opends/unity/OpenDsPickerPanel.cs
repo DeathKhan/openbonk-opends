@@ -21,8 +21,13 @@ namespace OpenDS
         private readonly List<Action> undo = new List<Action>();
         private readonly List<Action> updates = new List<Action>();
         private RectTransform focusBox;
+        private OpenDsControlFrame focusGraphic;
+        private float focusStarted, nextMotionCheck;
+        private bool motionEnabled=true;
         private RectTransform focusedRect;
+        private RectTransform focusedFrame;
         private ScrollRect focusedScroll;
+        private readonly List<Image> focusImages=new List<Image>();
         private readonly Vector3[] corners = new Vector3[4];
         private Rect safe;
         private Vector2Int resolution;
@@ -257,9 +262,9 @@ namespace OpenDS
                 RestoreWith(() => {if (button) button.colors=original;});
             }
             focusBox = Make(Root, "Gamepad focus");
-            var corners=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
-            corners.raycastTarget=false; corners.cornersOnly=true;
-            corners.color=new Color32(255,244,201,255);
+            focusGraphic=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
+            focusGraphic.raycastTarget=false; focusGraphic.cornersOnly=true;
+            focusGraphic.color=new Color32(255,244,201,255);
         }
         private void Focus()
         {
@@ -268,10 +273,28 @@ namespace OpenDS
             var rect = target ? target.transform as RectTransform : null;
             bool visible = rect && target.activeInHierarchy && rect.IsChildOf(Root);
             if (visible) {
-                rect.GetWorldCorners(corners);
+                if (focusedRect != rect) {
+                    focusedRect=rect;
+                    focusStarted=Time.unscaledTime;
+                    focusedScroll=rect.GetComponentInParent<ScrollRect>();
+                    focusedFrame=rect.Find("OpenDS button/Button border") as RectTransform;
+                    if(!focusedFrame && spriteBorder) {
+                        rect.GetComponentsInChildren(false,focusImages);
+                        foreach(var img in focusImages) {
+                            if(!img.enabled || img.sprite!=spriteBorder)continue;
+                            var size=img.rectTransform.rect.size;
+                            if(size.x>=rect.rect.width*.8f && size.y>=rect.rect.height*.8f){focusedFrame=img.rectTransform;break;}
+                        }
+                        focusImages.Clear();
+                    }
+                }
+                (focusedFrame ? focusedFrame : rect).GetWorldCorners(corners);
                 var min = Root.InverseTransformPoint(corners[0]);
                 var max = Root.InverseTransformPoint(corners[2]);
-                if (focusedRect != rect) {focusedRect=rect; focusedScroll=rect.GetComponentInParent<ScrollRect>();}
+                // Corner mesh strokes grow inward. Expand past the actual
+                // frame by the stroke width plus a clear gap on every side.
+                float outside=focusedFrame?8f:5.5f;
+                min.x-=outside;min.y-=outside;max.x+=outside;max.y+=outside;
                 var scroll = focusedScroll;
                 if (scroll && scroll.content && rect.IsChildOf(scroll.content)) {
                     var clip = scroll.viewport ? scroll.viewport : (RectTransform)scroll.transform;
@@ -288,6 +311,16 @@ namespace OpenDS
                 }
             }
             if (focusBox.gameObject.activeSelf != visible) focusBox.gameObject.SetActive(visible);
+            if(!visible)return;
+#if UNITY_ANDROID
+            if(Time.unscaledTime>=nextMotionCheck) {
+                nextMotionCheck=Time.unscaledTime+1f;
+                using(var animator=new AndroidJavaClass("android.animation.ValueAnimator"))
+                    motionEnabled=animator.CallStatic<bool>("areAnimatorsEnabled");
+            }
+#endif
+            float alpha=motionEnabled ? .85f+.15f*Mathf.Cos((Time.unscaledTime-focusStarted)*2f*Mathf.PI/1.8f) : 1f;
+            focusGraphic.canvasRenderer.SetAlpha(alpha);
         }
         internal void Tick()
         {

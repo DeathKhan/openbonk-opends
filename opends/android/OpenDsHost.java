@@ -63,6 +63,21 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         panelSelection=panelEnabled?selection:"auto";
         launchPanel=panelEnabled && companionDisplay()!=null;
         gameFont=OpenDsGameFont.load(activity);
+        if (screens != null && companionDisplay() != null) {
+            android.content.Context app = activity.getApplicationContext();
+            new Thread(() -> OpenDsPanelTextures.load(app, (name, image) -> ui.post(() -> {
+                if (game.isDestroyed()) return;
+                if ("MinimapBorder".equals(name)) {
+                    if (border == null) {
+                        border = image;
+                        if (map != null) map.setBorder(image);
+                    }
+                } else if (!skinArt.containsKey(name)) {
+                    skinArt.put(name, image);
+                    if (map != null) map.setSkinArt(name, image);
+                }
+            })), "OpenDS panel textures").start();
+        }
         if (Build.VERSION.SDK_INT >= 29) observePanel();
     }
 

@@ -76,8 +76,9 @@ public class UnlockContainer : MonoBehaviour, ISelectHandler, IEventSystemHandle
 		isUnlocked = !fullGameOnly && MyAchievements.IsUnlocked(unlockable, out requirementsString);
 		if (fullGameOnly) requirementsString = string.Empty;
 		if (fullReleaseOnly != null) fullReleaseOnly.gameObject.SetActive(fullGameOnly);
+		bool concealed = fullGameOnly || (!isUnlocked && unlockable.IsUndiscoveredInMenus());
 		if (icon != null) icon.texture = fullGameOnly ? t_unknown : unlockable.GetIcon();
-		if (backgroundUnlocked != null) backgroundUnlocked.color = GetBackgroundColor(unlockable);
+		if (backgroundUnlocked != null) backgroundUnlocked.color = concealed ? defaultBackgroundColor : GetBackgroundColor(unlockable);
 		isPurchased = unlockable != null && SaveManager.Instance?.progression != null && MyAchievements.IsPurchased(unlockable);
 		if (notPurchasedOverlay != null) notPurchasedOverlay.SetActive(isUnlocked && !isPurchased);
 		if (t_price != null) t_price.text = unlockable == null ? string.Empty : $"<sprite name=silver> {unlockable.GetPrice()}";

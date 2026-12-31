@@ -1,5 +1,6 @@
 using System;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,7 +42,9 @@ public class MyButtonCharacter : MyButton
 
 	private void OnEnable()
 	{
-		if (data != null && t_name != null) t_name.text = data.GetName();
+		if (data != null && t_name != null)
+			t_name.text = SaveManager.Instance != null && SaveManager.Instance.progression != null &&
+				(MyAchievements.IsUnlocked(data, out _) || !data.IsBlackedOutInCharacterSelectionScreen()) ? data.GetName() : "??";
 	}
 
 	private void OnDestroy()
@@ -67,6 +70,7 @@ public class MyButtonCharacter : MyButton
 			return;
 		}
 		characterData = data;
+		if (unavailableOverlay != null) unavailableOverlay.SetActive(false);
 		if (t_name != null) t_name.text = data.GetName();
 		if (i_icon != null) i_icon.texture = data.GetIcon();
 		if (star != null && SaveManager.Instance != null && SaveManager.Instance.progression != null)

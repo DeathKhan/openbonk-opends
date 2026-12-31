@@ -44,13 +44,14 @@ namespace OpenDS
             if (ui && ui.dynamicWindows && ui.dynamicWindows.HasWindows()) { Release();return; }
             var language=OpenDsChoices.Language;
             var quests=OpenDsChoices.QuestWindow;
+            var shop=OpenDsChoices.ActiveShop;
             var s=Settings.Instance;
             bool settings=s && s.isActiveAndEnabled && !(s.resolutionWindow && s.resolutionWindow.activeInHierarchy);
-            if (!language && !quests && !settings) {Release();return;}
+            if (!language && !quests && !shop && !settings) {Release();return;}
             if (!host.Call<bool>("isPresenting")) {Release();return;}
             if (language && !main && MapController.IsMainMenu()) main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
-            var target=language ? ui.languageWindow.transform : quests ? quests.transform : s.transform;
-            int token=language || quests ? (choices.Title==(language ? "Language":"Quests") && choices.Tokens.Length>0 ? choices.Tokens[0] : 0)
+            var target=language ? ui.languageWindow.transform : quests ? quests.transform : shop ? OpenDsChoices.TitleMenu.tabShop.transform : s.transform;
+            int token=language || quests || shop ? (choices.Title==(language ? "Language":quests ? "Quests":"Shop") && choices.Tokens.Length>0 ? choices.Tokens[0] : 0)
                 : owner==s && ids.Length>0 ? ids[0] : 0;
             if (!handoff.Reserve(target.GetInstanceID(),token,host.Call<int>("drawnSetup"),Time.unscaledTime)) {
                 layer.Restore();cursor.Restore();backdrop.Restore();return;

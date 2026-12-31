@@ -129,6 +129,15 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Achievements
 			return isHidden && !IsUnlocked();
 		}
 
+		public bool CanShowInMenu() => IsVisible() &&
+			!(unlockable is CharacterData hero && hero.IsBlackedOutInCharacterSelectionScreen());
+
+		public string MenuTitle(bool complete) => complete || unlockable == null
+			? GetDisplayName() : GetUnlockRequirement();
+
+		public string MenuSubtitle(bool complete) => complete || unlockable == null
+			? GetUnlockRequirement() : unlockable.GetUnlockableTypeDisplayString();
+
 		private void OnValidate()
 		{
 		}

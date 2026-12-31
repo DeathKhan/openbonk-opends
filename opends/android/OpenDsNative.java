@@ -10,6 +10,8 @@ public final class OpenDsNative {
 
     private OpenDsNative() {}
 
+    static native int[] decodePanelTexture(byte[] etc2, int side);
+
     /**
      * Vertically flips RGBA8888 pixels at native pointer srcPtr into bitmap with opaque alpha.
      * Returns 0 on success.

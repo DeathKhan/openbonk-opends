@@ -66,6 +66,13 @@ namespace Assets.Scripts.Saves___Serialization.Progression.Achievements
 
 		public abstract MyAchievement GetUnlockRequirement();
 
+		public bool IsUndiscoveredInMenus()
+		{
+			if (this is CharacterData hero && hero.IsBlackedOutInCharacterSelectionScreen()) return true;
+			var requirement = GetUnlockRequirement();
+			return requirement != null && !requirement.IsVisible();
+		}
+
 		public abstract UnlockableBase GetUnlockableRequirement();
 
 		public abstract string GetUnlockableTypeDisplayString();

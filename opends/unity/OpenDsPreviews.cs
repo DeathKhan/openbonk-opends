@@ -35,8 +35,11 @@ namespace OpenDS
             if(string.IsNullOrEmpty(key)) {next=Time.unscaledTime+.05f;return false;}
             try {
                 Texture icon;
-                if(key.StartsWith("choice/",StringComparison.Ordinal)) {
-                    if(!int.TryParse(key.Substring(7),out int token)) return true;
+                bool masked=key.StartsWith("quest/",StringComparison.Ordinal);
+                bool silhouette=key.StartsWith("silhouette/",StringComparison.Ordinal);
+                if(silhouette || key.StartsWith("choice/",StringComparison.Ordinal)) {
+                    if(!int.TryParse(key.Substring(key.IndexOf('/')+1),out int token)) return true;
+                    masked=silhouette || choices.MaskedIcon(token);
                     icon=choices.Icon(token);
                 } else if (key.StartsWith("weaponpreview/",StringComparison.Ordinal) ||
                            key.StartsWith("passivepreview/",StringComparison.Ordinal)) {
@@ -44,7 +47,7 @@ namespace OpenDS
                     icon=choices.CharacterIcon(key[0]=='w' ? "weapon" : "passive",hero);
                 } else icon=details.Icon(key);
                 if (icon && art.TryGetValue(icon.GetInstanceID(),out var cached)) {
-                    host.Call("publishIcon",key,cached);
+                    Send(host,key,cached,masked);
                     return true;
                 }
                 if (icon) {
@@ -52,13 +55,18 @@ namespace OpenDS
                     Read(icon, pixels => {
                         if (pixels==null || closed) return;
                         Remember(id,pixels);
-                        host.Call("publishIcon",key,pixels);
+                        Send(host,key,pixels,masked);
                     });
                 }
             } catch (Exception ex) {
                 Debug.LogWarning("OpenDS preview unavailable: "+ex.GetType().Name);
             }
             return true;
+        }
+
+        private static void Send(PanelHost host,string key,int[] pixels,bool masked)
+        {
+            host.Call("publishIcon",key,masked ? OpenDsQuestVisibility.Silhouette(pixels,Side) : pixels);
         }
 
         // During the game's input cooldown we already have the textures, but
@@ -123,14 +131,14 @@ namespace OpenDS
                 for (int i=0;i<choices.Tokens.Length;i++) {
                     if (!choices.HeroGear(i)) continue;
                     int token=choices.Tokens[i];
-                    Add("choice/"+token,choices.Icon(token));
+                    Add(choices.IconKey(token),choices.Icon(token));
                     Add("weaponpreview/"+token,choices.CharacterIcon("weapon",token));
                     Add("passivepreview/"+token,choices.CharacterIcon("passive",token));
                 }
                 for (int i=0;i<choices.Tokens.Length && batch.Count<48;i++) {
                     if (choices.HeroGear(i) || !choices.Preview(i)) continue;
                     int token=choices.Tokens[i];
-                    Add("choice/"+token,choices.Icon(token));
+                    Add(choices.IconKey(token),choices.Icon(token));
                 }
             }
             bool waiting=false;
@@ -143,7 +151,7 @@ namespace OpenDS
             if (waiting && Time.realtimeSinceStartup < deadline) return false;
             foreach (var pair in batch)
                 if (pair.Value && art.TryGetValue(pair.Value.GetInstanceID(),out var pixels))
-                    host.Call("publishIcon",pair.Key,pixels);
+                    Send(host,pair.Key,pixels,pair.Key.StartsWith("silhouette/",StringComparison.Ordinal));
             batch.Clear();
             sent=first;
             return true;

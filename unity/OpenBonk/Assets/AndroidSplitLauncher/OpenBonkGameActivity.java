@@ -276,6 +276,7 @@ public final class OpenBonkGameActivity extends UnityPlayerGameActivity {
     }
 
     @Override protected String updateUnityCommandLineArguments(String commandLine) {
+        commandLine = dev.opends.OpenDsPlayerArguments.forDevice(Build.MANUFACTURER, Build.MODEL, commandLine);
         // The Redmi 12C (aether) was verified with Unity's Vulkan graphics jobs.
         if (!"Xiaomi".equalsIgnoreCase(Build.MANUFACTURER) || !"aether".equals(Build.DEVICE)
                 || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)) {

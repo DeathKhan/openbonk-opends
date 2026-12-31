@@ -48,7 +48,11 @@ opends/local/droiddeck.sh "$prepared/gradle" "$player" "$personal" \
     --unity-programs "$engine/bundles" "$converted_data"
 ```
 
-`--duo-rendering` selects threaded rendering and supplies worker counts of three foreground and two background workers when the export has no counts configured. This matches the Pocket Duo Lite Plus build. Omit the flag to keep another handheld's Unity render settings.
+`--duo-rendering` selects threaded rendering, supplies worker counts of three foreground and two background workers when the export has no counts configured, and sets the Unity mixer to 48 kHz with 512-sample blocks. The launcher recognizes the Retroid Pocket Duo Lite Plus at startup and gives Unity's main thread cores 3–7 and its graphics and job workers cores 3–6. Explicit Unity startup affinity arguments take precedence.
+
+Both packaging paths check the compiled minimap, ARM64 blitter, Unity settings and launcher arguments in the finished Duo-profiled APK. To repeat the check on a signed download, run `python3 opends/release/check_duo_profile.py path/to/installer.apk`.
+
+The quest dashboard and locked portraits also need the matching compiled Unity player. The prepared and DroidDeck packagers check the export for the quest visibility and silhouette methods before staging the Android menu.
 
 The Unity step builds the post-processing programs from package 3.4.0 in an empty project. The packager checks the resulting binaries against the Android player's shader objects and stores each match once.
 

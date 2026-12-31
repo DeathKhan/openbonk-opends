@@ -29,6 +29,7 @@ public static class AchievementUnlockPortCheck
             var table = ScriptableObject.CreateInstance<StringTable>();
             table.SharedData = ScriptableObject.CreateInstance<SharedTableData>(); table.SharedData.TableCollectionName = name; table.LocaleIdentifier = locale.Identifier;
             var entry = table.AddEntry("DESCRIPTION", "Defeat {value} frogs"); entry.IsSmart = true;
+            table.AddEntry("REWARD", "Quest reward sentinel");
             return Addressables.ResourceManager.CreateCompletedOperation(table as T, null);
         }
     }
@@ -39,6 +40,7 @@ public static class AchievementUnlockPortCheck
         var root = new GameObject("achievement check"); root.SetActive(false);
         var eggPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/GameObject/QuestEggBlue.prefab");
         var achievement = UnityEngine.Object.Instantiate(eggPrefab.GetComponentInChildren<InteractableEgg>(true).unlockAchievement);
+        achievement.localizedName = new LocalizedString("QuestTest","REWARD"); achievement.useIterations = false;
         achievement.localizedDescription = new LocalizedString("QuestTest", "DESCRIPTION"); achievement.targetValue = 3; achievement.statName = ""; achievement.serializedLocalizationKeys = new List<LocalizationKey>();
         var item = ScriptableObject.CreateInstance<ItemData>(); item.eItem = EItem.CryptKey;
         SaveManager oldSave = SaveManager.Instance; DataManager oldData = DataManager.Instance;
@@ -77,9 +79,20 @@ public static class AchievementUnlockPortCheck
             var dict = (Dictionary<string, MyAchievement>)typeof(DataManager).GetField("achievementsData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(data);
             dict.Add(achievement.internalName, achievement); achievement.SetUnlockable(item);
             achievement.isHidden = true;
-            Require(!achievement.IsVisible() && achievement.IsHiddenInMenus(), "hidden quest is concealed before unlock");
+            Require(!achievement.IsVisible() && achievement.IsHiddenInMenus() && !achievement.CanShowInMenu(), "hidden quest is concealed before unlock");
             achievement.isHidden = false;
             Require(achievement.IsVisible(), "enabled general quest is visible");
+            Require(achievement.CanShowInMenu() && achievement.MenuTitle(false)==achievement.GetUnlockRequirement() &&
+                achievement.MenuTitle(false)!="Quest reward sentinel" && achievement.MenuSubtitle(false)==item.GetUnlockableTypeDisplayString(),
+                "unfinished unlock shares its objective and category");
+            var hiddenHero = ScriptableObject.CreateInstance<CharacterData>();
+            hiddenHero.numQuestsRequiredForVisibilityInCharacterSelection = int.MaxValue;
+            achievement.SetUnlockable(hiddenHero);
+            Require(achievement.IsVisible() && !achievement.CanShowInMenu() && hiddenHero.IsUndiscoveredInMenus(),
+                "undiscovered character stays concealed in quest and unlock menus");
+            achievement.SetUnlockable(item);
+            UnityEngine.Object.DestroyImmediate(hiddenHero);
+            CheckPanelSilhouettes();
             achievement.isEnabled = false; Require(!achievement.IsVisible(), "disabled quest is concealed"); achievement.isEnabled = true;
             var map = ScriptableObject.CreateInstance<MapData>(); map.isEnabled = true;
             var challenge = ScriptableObject.CreateInstance<ChallengeData>(); challenge.isEnabled = true; challenge.achievementType = EAchievementType.Challenges; challenge.map = map.eMap; challenge.tier = 2;
@@ -177,6 +190,8 @@ public static class AchievementUnlockPortCheck
             Require(save.Load(oldSteamId, false, out string loadError, out string loadPath), "game load succeeds: " + loadError + " at " + loadPath);
             Require(save.progression.achievements.Contains(achievement.internalName) && save.progression.newUnlockables.Contains(item.GetInternalName()) && save.progression.hasNewQuestDone, "game load restores achievement");
             Require(achievement.IsCompleted() && !achievement.IsClaimed() && save.progression.HasUnclaimedQuests(), "unclaimed completed quest visible");
+            Require(achievement.CanShowInMenu() && achievement.MenuTitle(true)=="Quest reward sentinel" &&
+                achievement.MenuSubtitle(true)==achievement.GetUnlockRequirement(), "completed reward is revealed");
             foreach (var pair in new[] { (EAchievementDifficulty.Easy, 1), (EAchievementDifficulty.Medium, 2), (EAchievementDifficulty.Hard, 4), (EAchievementDifficulty.Cooked, 8) }) { achievement.difficulty = pair.Item1; Require(achievement.GetSilverReward() == pair.Item2, "silver reward for " + pair.Item1); }
             int claimEvents = 0; Action<MyAchievement> claimed = value => claimEvents++; ProgressionSaveFile.A_AchievementClaimed += claimed;
             questButton.Set(achievement); Require(questButton.claimOverlay.activeSelf, "original button shows claim overlay");
@@ -192,6 +207,20 @@ public static class AchievementUnlockPortCheck
             Debug.Log("AchievementUnlockPortCheck passed");
         }
         finally { if (hadSteamId) PlayerPrefs.SetString(steamIdKey, previousSteamId); else PlayerPrefs.DeleteKey(steamIdKey); steamIdField.SetValue(null, oldSteamId); pathField.SetValue(null, oldPath); SaveManager.loaded = oldLoaded; typeof(SaveManager).GetProperty("Instance").GetSetMethod(true).Invoke(null, new object[] { oldSave }); DataManager.Instance = oldData; UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(achievement); UnityEngine.Object.DestroyImmediate(item); LocalizationSettings.Instance = null; UnityEngine.Object.DestroyImmediate(settings); UnityEngine.Object.DestroyImmediate(locale); if (Directory.Exists(tempPath)) Directory.Delete(tempPath, true); }
+    }
+    static void CheckPanelSilhouettes()
+    {
+        // The base game can also run this check without the optional OpenDS panel.
+        var panel = typeof(MyAchievement).Assembly.GetType("OpenDS.OpenDsQuestVisibility");
+        if (panel == null) return;
+        var convert = panel.GetMethod("Silhouette", BindingFlags.NonPublic | BindingFlags.Static);
+        int[] Mask(int[] pixels) => (int[])convert.Invoke(null,new object[]{pixels,3});
+        int[] first = Mask(new[]{0,0,0,0,unchecked((int)0xffff0000),0,0,0,0});
+        int[] recolored = Mask(new[]{0,0,0,0,unchecked((int)0xff00aaff),0,0,0,0});
+        int[] second = Mask(new[]{0,0,0,unchecked((int)0xff00aaff),unchecked((int)0xff00aaff),0,0,0,0});
+        Require(System.Linq.Enumerable.SequenceEqual(first,recolored), "locked portraits discard all source colors");
+        Require(!System.Linq.Enumerable.SequenceEqual(first,second) && first[0]==0 && first[4]!=0,
+            "each undiscovered slot preserves its own outline");
     }
     static void Require(bool value, string message) { if (!value) throw new Exception("AchievementUnlockPortCheck failed: " + message); }
 }
