@@ -9,7 +9,7 @@ This guide is for developers on Linux x86-64. It builds OpenBonk from this check
 
 ## Prerequisites
 
-For this fork, run `bash opends/stage.sh` before the Unity export. See [OpenDS build inputs](../opends/README.md#build-the-android-and-unity-inputs).
+The OpenDS integration needs the Android SDK and NDK before you stage the project. [OpenDS build inputs](../opends/README.md#build-from-source)
 
 - Git, Python 3.13 with `venv`, a C++17 compiler, `tar`, and substantial free disk space for Unity and intermediate files. Allow at least 35 GB for a dual-platform build; local tests recovered space during the run by removing verified intermediate Gradle exports. The output must be on a filesystem that permits executing generated scripts; a `noexec` mount caused Gradle's Android build to fail in a local test.
 - [Unity 2023.2.22f1](https://unity.com/releases/editor/archive) with Android Build Support, its SDK, NDK and OpenJDK. Activate Unity in Unity Hub before building.
@@ -26,11 +26,14 @@ When the build creates a Steam ZIP, its initial check verifies the required game
 Clone the repository and create the pinned conversion environment:
 
 ```sh
-git clone https://github.com/martin2844/OpenBonk.git
-cd OpenBonk
+git clone https://github.com/DeathKhan/openbonk-opends.git
+cd openbonk-opends
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r tools/requirements-conversion.txt
+bash opends/stage.sh
 ```
+
+To use the published Alpha 13 source, add `--branch droiddeck-installer-alpha.13` to the clone command. If you downloaded the source archive, run the Python and staging commands from its extracted root. For an APK with **Install from DroidDeck**, continue with the [personal installer build](../opends/release/README.md#personal-droiddeck-installer).
 
 To check the included Python tools before a long build, run:
 

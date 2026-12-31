@@ -6,8 +6,10 @@ This edition accepts a compatible prepared Android OBB or OpenBonk-data.zip. A q
 
 Start with a trusted, freshly compiled ARM64 Gradle export containing the launcher and matching SplitExpectedData. The script reuses its IL2CPP and metadata, so rebuild the Unity player after changing C# or game data. Keep both trees outside the checkout. Use a new output directory and the [developer prerequisites](../README.md), rsync, offline Gradle dependencies, JDK 17 and Android build-tools 36. Set OPENDS_GRADLE_JDK, OPENDS_UNITY_ANDROID and OPENDS_BUILD_TOOLS to override local tool paths.
 
+Set `compiled_gradle` to the compiled OpenDS player export and `prepared` to a new output directory. The example uses version code 13. The packaging check requires a version code above the one in the Android update feed.
+
 ```sh
-bash opends/release/prepared.sh "$compiled_gradle" "$new_directory" 1 0.1.0-alpha.1
+bash opends/release/prepared.sh "$compiled_gradle" "$prepared" 13 0.1.0-alpha.13.droiddeck
 python3 opends/release/test_check.py
 python3 opends/tests/release.py
 ```
@@ -24,27 +26,40 @@ The signed check requires a single matching signer, the production ID, a version
 
 ## Personal DroidDeck installer
 
-Build the converter from your copy of Megabonk using the [developer prerequisites and supported Steam version](../../docs/BUILD_QUICKSTART.md). The following preset reads localization tables, textures, meshes and animations from the selected game files at install time. It uses the existing Android player conversion rules. On the build machine, set `OPENDS_PYTHON` to the Python interpreter in the conversion environment.
+Start with the OpenDS checkout, Python environment and staging step in the [Linux setup guide](../../docs/BUILD_QUICKSTART.md#build). Set `linux_game` and `windows_game` to the Steam install folders containing `Megabonk_Data`. Set `ripper`, `unity` and `json_jar` to the tools listed under [prerequisites](../../docs/BUILD_QUICKSTART.md#prerequisites). Choose four new directories outside the checkout for `converter`, `prepared`, `engine` and `personal`.
+
+To check the inputs before the long export, add `--check` to the first converter command. When Gradle needs to fetch missing dependencies, add `--gradle-online` to the build.
 
 ```sh
+export OPENDS_PYTHON="$PWD/.venv/bin/python"
 opends/local/source-converter.sh --game "$linux_game" --windows-game "$windows_game" \
     --assetripper "$ripper" --unity "$unity" --json-jar "$json_jar" \
     --application-id dev.opends.conversionresearch --output "$converter"
-opends/local/droiddeck.sh "$prepared/gradle" "$converter/dual-launcher/gradle" "$personal"
-```
 
-When upgrading a player made with the earlier converter, its game data can have a different checksum. Pass `--equivalent-data "$previous_final_obb" "$converter/research/canonical/final.obb"` to the second command. The builder checks every retained entry, compares the decompressed Unity localization data, and verifies the Android catalog before accepting removal of desktop duplicates. It keeps the earlier checksum so existing installs and manual imports continue to work. A changed game asset requires a matching player build.
+player="$converter/dual-launcher/gradle"
+bash opends/release/prepared.sh "$player" "$prepared" 13 0.1.0-alpha.13.droiddeck
 
-To use Unity's post-processing programs in both platform conversions, build them once from the local Unity 3.4.0 post-processing package in an empty project. Run the following before assembling the personal APK, then pass `--unity-programs "$engine/bundles" "$converter/research/canonical/final.obb"` to `droiddeck.sh`.
-
-```sh
+postprocessing_package="$converter/steam/build/workspace/Library/PackageCache/com.unity.postprocessing@3.4.0"
 "$OPENDS_PYTHON" tools/build-independent-postprocess-study.py --unity "$unity" \
     --package "$postprocessing_package" --output "$engine" --vulkan-pretransform --include-compute --verify-pinned
+
+converted_data="$converter/research/canonical/final.obb"
+opends/local/droiddeck.sh "$prepared/gradle" "$player" "$personal" \
+    --unity-programs "$engine/bundles" "$converted_data"
 ```
 
-The builder checks the independent program binaries against the matching shader objects in your Android player. The installer stores each matching program once and uses it while preparing your local game data. The Android-specific programs come from Unity's package.
+The Unity step builds the post-processing programs from package 3.4.0 in an empty project. The packager checks the resulting binaries against the Android player's shader objects and stores each match once.
 
-Sign `$personal/OpenDS-DroidDeck-personal-unsigned.apk` with your existing key. For a clean install test alongside your everyday app, pass `--test` and use a separate output directory. The test app has its own game data, saves and Android folder permissions.
+**Updating an earlier personal build.** If the earlier player used different Android data, pass its prepared Gradle directory as the first argument to `droiddeck.sh` and add `--equivalent-data "$previous_final_obb" "$converted_data"`. The builder compares each retained entry, including the decompressed Unity localization data, and checks the Android catalog before accepting removal of desktop duplicates. It preserves the earlier checksum so existing installations and manual imports still work. A changed game asset requires a matching player build.
+
+Sign the APK with your Android keystore. An in-place update requires the same signing key as the installed app. To install beside the public APK, add `--test` to `droiddeck.sh` and use a separate output directory. That installation has its own saves, game data and folder permissions.
+
+```sh
+signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+"$signer" sign --ks "$keystore" --out "$personal/OpenBonk-OpenDS.apk" \
+    "$personal/OpenDS-DroidDeck-personal-unsigned.apk"
+"$signer" verify --verbose "$personal/OpenBonk-OpenDS.apk"
+```
 
 On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
 

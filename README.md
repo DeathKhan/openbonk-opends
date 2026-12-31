@@ -4,7 +4,9 @@ Play Megabonk on the upper screen. Track a chest on the map below, then compare 
 
 [**Download Alpha 12 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.12) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
 
-The Alpha 12 download needs an ARM64 Android handheld and game data already prepared for Android. DualKit is optional. If you build OpenDS yourself, you can install from your existing DroidDeck copy on first launch. [Build the personal DroidDeck installer](opends/release/README.md#personal-droiddeck-installer)
+The Alpha 12 APK runs on ARM64 Android and imports a prepared Megabonk `.obb` or `OpenBonk-data.zip`. DualKit is optional.
+
+**Already have Megabonk in DroidDeck?** You can build the Alpha 13 personal installer on Linux. On the handheld, choose **Install from DroidDeck**, approve the game folder and press **Play** when preparation finishes. [Alpha 13 source release](https://github.com/DeathKhan/openbonk-opends/releases/tag/droiddeck-installer-alpha.13) · [Build instructions](opends/release/README.md#personal-droiddeck-installer)
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>

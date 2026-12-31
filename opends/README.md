@@ -20,13 +20,13 @@ bash opends/stage.sh
 
 Staging produces an Android archive containing the display classes, ARM64 library, font and package-visibility queries. It places the C# adapter and a separate unsafe readback assembly in Unity’s Assets directory. Re-run staging after an edit. Generated copies are ignored by Git. The Android archive alone cannot launch a game.
 
-For a private game build follow the [upstream toolchain guide](../docs/BUILD_QUICKSTART.md) **from this checkout**. Skip its instructions for cloning another repository. Use a fresh workspace and Android export, with a test application ID such as `dev.opends.megabonk.preview`. Provide both platform inputs for a dual-platform conversion test. The launcher builder’s `--check` flag only tests prerequisites. Keep local research templates out of public packages.
+Use a fresh workspace and Android export for a private game build, with a test application ID such as `dev.opends.megabonk.preview`. Provide both Steam installations to build a converter for Windows and Linux game files. Run the launcher builder with `--check` to verify the prerequisites before the export. [Toolchain setup](../docs/BUILD_QUICKSTART.md) · [Build the personal DroidDeck installer](release/README.md#personal-droiddeck-installer)
 
 ### Test a build with the local converter
 
-On a fresh test installation, finish downloading Megabonk in DroidDeck. Choose **Find in DroidDeck** and grant Android read access to **Megabonk_Data**. If Android opens elsewhere, select DroidDeck in the picker sidebar and open **steamapps → common → Megabonk → Megabonk_Data**. Wait for **Game files: ready**, relaunch, and confirm that **Play** still works.
+On a fresh test installation, finish downloading Megabonk in DroidDeck. In the OpenDS personal installer, choose **Install from DroidDeck** and grant Android read access to **Megabonk_Data**. If Android opens elsewhere, select DroidDeck in the picker sidebar and open **steamapps → common → Megabonk → Megabonk_Data**. Wait for **Game files: ready**, relaunch, and confirm that **Play** still works.
 
-To exercise manual input, use **Choose game folder** for a copied installation or **Megabonk game files ZIP** for a ZIP containing **Megabonk_Data** at the top level. For a ZIP over 1 GiB, run the [Steam ZIP tool](../tools/create-launcher-steam-zip.py) with its [file list](../tools/launcher-steam-inputs.json) alongside it. Pass your compatible game data folder and a new output ZIP path. The [Duo test record](release/DUO-CHECKS.md#installation) identifies the build tested on hardware.
+To exercise manual input, use **Choose game folder** for a copied installation or **Megabonk game files ZIP** for a ZIP containing **Megabonk_Data** at the top level. For a ZIP over 1 GiB, run the [Steam ZIP tool](../tools/create-launcher-steam-zip.py) with its [file list](../tools/launcher-steam-inputs.json) alongside it. Pass your compatible game data folder and a new output ZIP path. [Fresh install and Forest run on the Duo](release/DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026)
 
 ## How a run works
 
