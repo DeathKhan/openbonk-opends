@@ -8,6 +8,20 @@ The 373,763,465-byte Android data file had SHA-256 `3cbee7fdd4c73dcaf088bad26d51
 
 Installing the new APK over an existing personal install also enabled Play with the previous Android data. The compiled game code and its metadata matched the previous personal build. Manual prepared-data and ZIP imports remain available. The public Alpha 12 download still uses the prepared-data setup described below.
 
+### Battery use on the Pocket Duo
+
+The Pocket Duo Lite Plus ran on battery with both displays at the same low backlight setting, audio muted and screen sharing off. Each trial started from the same Fox profile. A test installation used the public Alpha 12 player or one of the two personal builds with its matching game data. The trials ran in one order and then in reverse. Android reported thermal status 0 throughout.
+
+Character select was sampled for about 19 seconds per trial. Each Forest sample covered about 10 seconds early in a stationary Tier 1 run, with the live map below. Watts are whole-device battery current times voltage, integrated over time. FPS comes from upper-screen presentation timestamps. The table gives two-trial means and the individual Forest power readings.
+
+| Player | Character select | Green Forest | Forest trials | Forest FPS |
+| --- | ---: | ---: | --- | ---: |
+| Public Alpha 12 | 2.62 W | 4.02 W | 4.17 / 3.87 W | 52.9 |
+| Previous personal installer | 2.63 W | 4.18 W | 4.12 / 4.24 W | 52.3 |
+| Updated personal installer | 2.64 W | 4.04 W | 4.07 / 4.02 W | 49.8 |
+
+Terrain and enemy spawns varied even with the same character and stage. These short runs measure early gameplay at this brightness. Sustained combat and streaming need separate measurements.
+
 ## Alpha 12
 
 30 December 2026 · Pocket Duo Lite Plus
