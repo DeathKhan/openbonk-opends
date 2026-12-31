@@ -71,7 +71,10 @@ public class CharacterInfoUI : MonoBehaviour
 			reqContainer.gameObject.SetActive(!purchased && !hidden);
 			if (character != null && !purchased) reqContainer.Set(character);
 		}
-		if (i_character != null) i_character.texture = unlocked ? character.GetIcon() : Assets.Scripts.Managers.IconManager.Instance != null ? Assets.Scripts.Managers.IconManager.Instance.questionMark : null;
+		if (i_character != null) {
+			i_character.texture = character != null ? character.GetIcon() : Assets.Scripts.Managers.IconManager.Instance != null ? Assets.Scripts.Managers.IconManager.Instance.questionMark : null;
+			i_character.color = unlocked ? Color.white : Color.black;
+		}
 		if (t_weaponName != null) t_weaponName.text = unlocked && character.weapon != null ? character.weapon.GetName() : "???";
 		if (t_weaponDesc != null) t_weaponDesc.text = unlocked && character.weapon != null ? character.weapon.GetDescription() : "???";
 		if (i_weapon != null) i_weapon.texture = unlocked && character.weapon != null ? character.weapon.GetIcon() : null;

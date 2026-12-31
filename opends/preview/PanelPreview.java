@@ -527,6 +527,9 @@ public final class PanelPreview extends Activity implements OpenDsPresentation.A
                 .put("page",pages.currentPage()).put("scene",live!=null?live.scene:choiceScene==null?"":choiceScene.name())
                 .put("cardsAtPublish",live==null?0:live.cardsAtPublish)
                 .put("iconsAtPublish",live==null?0:live.iconsAtPublish)
+                .put("shrineEffects",live==null?0:live.shrineEffects)
+                .put("shrineLive",live==null?0:live.shrineLive)
+                .put("shrineReady",live==null?0:live.shrineReady)
                 .put("drawnOffer",pages.drawnOffer).put("drawnSetup",pages.drawnSetup)
                 .put("panelInput",pages.acceptsPanelInput()).put("count",live==null?submissions:live.commandsSent).put("token",lastToken).put("kind",lastKind)
                 .put("buttons",buttons).put("text",text).put("lines",lines);

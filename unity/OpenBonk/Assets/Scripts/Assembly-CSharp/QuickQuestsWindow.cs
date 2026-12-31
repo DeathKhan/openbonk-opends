@@ -39,7 +39,7 @@ public class QuickQuestsWindow : MonoBehaviour
 	{
 		if (DataManager.Instance == null || SaveManager.Instance == null || SaveManager.Instance.progression == null || SaveManager.Instance.stats == null) return;
 		TryInit();
-		quests.RemoveAll(a => a == null || a.IsCompleted());
+		quests.RemoveAll(a => a == null || !a.CanShowInMenu() || a.IsCompleted());
 		if (quests.Count < numMaxQuests)
 		{
 			var available = GetAllAchievements();
@@ -66,7 +66,7 @@ public class QuickQuestsWindow : MonoBehaviour
 	{
 		var available = new List<MyAchievement>();
 		foreach (var a in DataManager.Instance.unsortedAchievements)
-			if (a != null && a.IsVisible() && !a.IsCompleted() && !quests.Contains(a)) available.Add(a);
+			if (a != null && a.CanShowInMenu() && !a.IsCompleted() && !quests.Contains(a)) available.Add(a);
 		available.Sort((a, b) => {
 			int order = b.GetProgress().CompareTo(a.GetProgress());
 			if (order == 0) order = a.difficulty.CompareTo(b.difficulty);

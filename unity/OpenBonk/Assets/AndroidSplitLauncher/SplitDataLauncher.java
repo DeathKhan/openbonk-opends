@@ -691,11 +691,20 @@ public final class SplitDataLauncher extends Activity {
     }
 
     private void runImport(Runnable work, String name) {
+        runImportThen(() -> {
+            work.run();
+            return null;
+        }, name);
+    }
+
+    private void runImportThen(java.util.function.Supplier<Runnable> work, String name) {
+        final long generation = IMPORT_GATE.generation();
         try {
-            new Thread(() -> {
-                try { work.run(); }
-                finally { IMPORT_GATE.finish(); }
-            }, name).start();
+            new Thread(() -> IMPORT_GATE.runReserved(work, completion ->
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && IMPORT_GATE.generation() == generation)
+                        completion.run();
+                })), name).start();
         } catch (RuntimeException | Error e) {
             IMPORT_GATE.finish();
             throw e;
@@ -3039,7 +3048,7 @@ public final class SplitDataLauncher extends Activity {
         }
         setImportBusy();
         message.setText(es ? "Comprobando partidas de DroidDeck…" : "Checking DroidDeck saves…");
-        runImport(() -> {
+        runImportThen(() -> {
             LauncherDroidDeckSaves.Status status = null;
             String error = null;
             try {
@@ -3053,9 +3062,8 @@ public final class SplitDataLauncher extends Activity {
             }
             final LauncherDroidDeckSaves.Status finalStatus = status;
             final String finalError = error;
-            runOnUiThread(() -> {
-                IMPORT_GATE.finish();
-                checkData();
+            return () -> {
+                setReady(dataReady);
                 if (finalError != null || finalStatus == null) {
                     message.setText((es ? "Error de DroidDeck: " : "DroidDeck saves error: ") + finalError);
                     new AlertDialog.Builder(this)
@@ -3070,7 +3078,7 @@ public final class SplitDataLauncher extends Activity {
                     return;
                 }
                 showDroidDeckSaveDialog(tree, finalStatus);
-            });
+            };
         }, "opends-droiddeck-inspect");
     }
 
@@ -3127,7 +3135,7 @@ public final class SplitDataLauncher extends Activity {
         message.setText(importFromRemote
             ? (es ? "Importando partida desde DroidDeck…" : "Importing save from DroidDeck…")
             : (es ? "Exportando partida a DroidDeck…" : "Exporting save to DroidDeck…"));
-        runImport(() -> {
+        runImportThen(() -> {
             String error = null;
             try {
                 LauncherDroidDeckSaves.SafStore remote = new LauncherDroidDeckSaves.SafStore(this, tree);
@@ -3140,17 +3148,16 @@ public final class SplitDataLauncher extends Activity {
                 error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             }
             final String finalError = error;
-            runOnUiThread(() -> {
-                IMPORT_GATE.finish();
-                checkData();
+            return () -> {
+                setReady(dataReady);
                 if (finalError != null) {
                     message.setText((es ? "Error al sincronizar: " : "Save sync failed: ") + finalError);
                 } else {
                     message.setText(importFromRemote
-                        ? (es ? "Partida importada desde DroidDeck (copia guardada)." : "Save imported from DroidDeck (backup retained).")
-                        : (es ? "Partida exportada a DroidDeck (copia guardada)." : "Save exported to DroidDeck (backup retained)."));
+                        ? (es ? "Partida importada desde DroidDeck." : "Save imported from DroidDeck.")
+                        : (es ? "Partida exportada a DroidDeck." : "Save exported to DroidDeck."));
                 }
-            });
+            };
         }, "opends-droiddeck-sync");
     }
 }

@@ -44,6 +44,7 @@ main=unityLibrary/src/main
 converter="$converter_project/$main"
 java=com/megabonk/launcher
 expected=java/$java/SplitExpectedData.java
+python3 opends/release/check_menu_runtime.py "$player/$main/assets/bin/Data/Managed/Metadata/global-metadata.dat"
 contract=$("${OPENDS_PYTHON:-python3}" opends/local/installer_data.py "$player/$main/$expected" "$converter/$expected" "${contract_args[@]}")
 parts=(assets/openbonk-diagnostic java/com/openbonk/dataprep java/$java/LauncherDiagnosticGenerator.java jniLibs/arm64-v8a/libopenbonk_texture.so)
 for part in "${parts[@]}"; do
@@ -90,6 +91,15 @@ for file in unity/OpenBonk/Assets/AndroidSplitLauncher/*.java; do
 done
 bash opends/stage.sh "$out/Assets"
 cp "$out/Assets/Plugins/Android/opends.aar" "$project/unityLibrary/libs/"
+# Older Duo-profiled exports already have the worker limits but still use Unity's default mixer.
+unity_data="$project/$main/assets/bin/Data"
+duo_profile=false
+if grep -Fqx 'gfx-disable-mt-rendering=0' "$unity_data/boot.config" &&
+        grep -Fqx 'job-worker-count=3' "$unity_data/boot.config" &&
+        grep -Fqx 'background-job-worker-count=2' "$unity_data/boot.config"; then
+    duo_profile=true
+    python3 opends/release/duo_audio.py "$unity_data/globalgamemanagers"
+fi
 printf '%s\n' "$contract" > "$project/$main/$expected"
 if [[ $test_package == true ]]; then
     # A separate app ID gives the acceptance test its own OBB, saves and folder permissions.
@@ -105,5 +115,9 @@ tools=${OPENDS_BUILD_TOOLS:-${ANDROID_HOME:-$HOME/Android/sdk}/build-tools/36.0.
         org.gradle.launcher.GradleMain --offline --no-daemon :launcher:assembleRelease -x :unityLibrary:BuildIl2CppTask
 )
 apk="$out/OpenDS-DroidDeck-personal-unsigned.apk"
-"$tools/zipalign" -P 16 4 "$project/launcher/build/outputs/apk/release/launcher-release-unsigned.apk" "$apk"
+python3 opends/release/clean_paths.py "$project/launcher/build/outputs/apk/release/launcher-release-unsigned.apk" "$out/clean-raw.apk"
+"$tools/zipalign" -P 16 4 "$out/clean-raw.apk" "$apk"
+if [[ $duo_profile == true ]]; then
+    python3 opends/release/check_duo_profile.py "$apk"
+fi
 echo "Personal installer, unsigned: $apk"

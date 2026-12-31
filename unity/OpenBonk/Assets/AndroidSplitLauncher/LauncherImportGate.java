@@ -1,5 +1,8 @@
 package com.megabonk.launcher;
 
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
 /** Process-local reservation held from picker result until import worker exits. */
 final class LauncherImportGate {
     enum Mode {
@@ -78,6 +81,13 @@ final class LauncherImportGate {
 
     synchronized void awaitIdle() throws InterruptedException {
         while (busy) wait();
+    }
+
+    void runReserved(Supplier<Runnable> work, Consumer<Runnable> deliver) {
+        final Runnable completion;
+        try { completion = work.get(); }
+        finally { finish(); }
+        if (completion != null) deliver.accept(completion);
     }
 
     synchronized void finish() {

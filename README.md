@@ -6,7 +6,7 @@ Play Megabonk on the upper screen. Track a chest on the map below, then compare 
 
 The Alpha 12 APK runs on ARM64 Android and imports a prepared Megabonk `.obb` or `OpenBonk-data.zip`. DualKit is optional.
 
-**Already have Megabonk in DroidDeck?** You can build the personal installer on Linux. It reads textures and animations from your installed game. On the handheld, choose **Install from DroidDeck**, approve the game folder and press **Play** when preparation finishes. [Alpha 14 installer source](https://github.com/DeathKhan/openbonk-opends/releases/tag/droiddeck-installer-alpha.14) · [Build instructions](opends/release/README.md#personal-droiddeck-installer)
+**Already have Megabonk in DroidDeck?** The Alpha 15 personal installer can prepare your installed copy. Build the APK once on Linux. On the handheld, choose **Install from DroidDeck**, approve the game folder and press **Play** when preparation finishes. [Build the DroidDeck installer](opends/release/README.md#build-and-verify-both-platforms) · [Get the Alpha 15 source](https://github.com/DeathKhan/openbonk-opends/tree/release/droiddeck-alpha15)
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>

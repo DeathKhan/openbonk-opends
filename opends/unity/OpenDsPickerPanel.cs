@@ -20,9 +20,14 @@ namespace OpenDS
         private readonly TMP_Text type;
         private readonly List<Action> undo = new List<Action>();
         private readonly List<Action> updates = new List<Action>();
-        private RectTransform focusBox;
+        private RectTransform focusBox, focusFill;
+        private OpenDsControlFrame focusGraphic;
+        private Graphic focusShade;
+        private Color originalShade;
         private RectTransform focusedRect;
+        private RectTransform focusedFrame;
         private ScrollRect focusedScroll;
+        private readonly List<Image> focusImages=new List<Image>();
         private readonly Vector3[] corners = new Vector3[4];
         private Rect safe;
         private Vector2Int resolution;
@@ -33,6 +38,7 @@ namespace OpenDS
         internal static readonly Color Surface = new Color32(24, 41, 35, 255);
         private static readonly Color Line = new Color32(67, 84, 73, 255);
         private static readonly Color Primary = new Color32(40, 62, 53, 255);
+        private static readonly Color FocusColor = new Color32(54, 134, 121, 255);
         private static readonly Color Border = new Color32(99, 116, 98, 255);
         private static Sprite spriteButton, spriteAction, spriteBorder;
         private static bool spritesChecked;
@@ -244,10 +250,16 @@ namespace OpenDS
                 sceneCamera.rect = Rect.MinMaxRect(start, originalViewport.yMin, originalViewport.xMax, originalViewport.yMax);
             }
         }
+        private SelectionArrow nativeCursor;
+        private void UseNativeCursor(SelectionArrow cursor)
+        {
+            if (nativeCursor == cursor) return;
+            if (nativeCursor) nativeCursor.SetPickerOwnsFocus(false);
+            nativeCursor = cursor;
+            if (nativeCursor) nativeCursor.SetPickerOwnsFocus(true);
+        }
         internal void AddFocusCorners()
         {
-            var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
-            if (cursor) Mask(cursor.rectTransform);
             foreach (var button in Root.GetComponentsInChildren<Button>(true)) {
                 if (button.transition!=Selectable.Transition.ColorTint) continue;
                 var original=button.colors;
@@ -257,21 +269,100 @@ namespace OpenDS
                 RestoreWith(() => {if (button) button.colors=original;});
             }
             focusBox = Make(Root, "Gamepad focus");
-            var corners=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
-            corners.raycastTarget=false; corners.cornersOnly=true;
-            corners.color=new Color32(255,244,201,255);
+            // Keep changes to the cursor mesh out of the portrait grid's batch.
+            focusBox.gameObject.AddComponent<Canvas>();
+            focusGraphic=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
+            focusGraphic.raycastTarget=false; focusGraphic.cornersOnly=true;
+            focusGraphic.color=new Color32(255,244,201,255);
         }
+
+        private void SetFocusShade(GameObject cover)
+        {
+            if (focusShade) focusShade.color = originalShade;
+            focusShade = cover ? cover.GetComponent<RawImage>() : null;
+            if (!focusShade) return;
+            originalShade = focusShade.color;
+            var tint = FocusColor;
+            tint.a = originalShade.a;
+            focusShade.color = tint;
+        }
+
+        private void PlaceFocusFill(RectTransform button)
+        {
+            // The game can rebuild a native row while this picker stays open.
+            if (!focusFill) {
+                focusFill = Make(Root, "Focus background");
+                focusFill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                Fill(focusFill, FocusColor);
+            }
+            var portrait = button.GetComponent<MyButtonCharacter>();
+            var skin = button.GetComponent<SkinContainer>();
+            // Native price and lock panels can cover the entire face. Keep
+            // their alpha, foreground glyphs and the game's disclosure rules.
+            GameObject cover = portrait ? portrait.requiresPurchaseOverlay : null;
+            if (skin) cover = skin.locked && skin.locked.activeSelf ? skin.locked : skin.purchaseOverlay;
+            SetFocusShade(cover);
+            // The track arrows draw their icon on the button itself. Put the
+            // fill immediately behind that button, including its mirrored scale.
+            if (button.GetComponentInParent<MusicSelectionUi>()) {
+                focusFill.SetParent(button.parent, false);
+                focusFill.SetAsLastSibling();
+                focusFill.SetSiblingIndex(button.GetSiblingIndex());
+                focusFill.anchorMin = button.anchorMin; focusFill.anchorMax = button.anchorMax;
+                focusFill.pivot = button.pivot; focusFill.sizeDelta = button.sizeDelta;
+                focusFill.anchoredPosition3D = button.anchoredPosition3D;
+                focusFill.localScale = button.localScale; focusFill.localRotation = button.localRotation;
+                return;
+            }
+            // Keep portraits, silhouettes, lock icons, labels and trim above the fill.
+            var icon = portrait ? portrait.i_icon : skin ? skin.skinIcon : null;
+            var face = icon ? icon.transform.parent :
+                button.Find("OpenDS button") ?? button.Find("Content") ?? button;
+            focusFill.SetParent(face, false);
+            if (icon) {
+                focusFill.SetAsLastSibling();
+                focusFill.SetSiblingIndex(icon.transform.GetSiblingIndex());
+            } else focusFill.SetAsFirstSibling();
+            focusFill.localScale = Vector3.one; focusFill.localRotation = Quaternion.identity;
+            Place(focusFill, 0, 0, 1, 1);
+            focusFill.offsetMin = new Vector2(3, 3);
+            focusFill.offsetMax = -focusFill.offsetMin;
+        }
+
         private void Focus()
         {
             if (!focusBox) return;
+            UseNativeCursor(AlwaysUi.Instance && AlwaysUi.Instance.selectionArrow
+                ? AlwaysUi.Instance.selectionArrow : SelectionArrow.Instance);
             var target = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
             var rect = target ? target.transform as RectTransform : null;
             bool visible = rect && target.activeInHierarchy && rect.IsChildOf(Root);
+            if (!visible && focusedRect) { focusedRect=null; SetFocusShade(null); }
             if (visible) {
-                rect.GetWorldCorners(corners);
-                var min = Root.InverseTransformPoint(corners[0]);
-                var max = Root.InverseTransformPoint(corners[2]);
-                if (focusedRect != rect) {focusedRect=rect; focusedScroll=rect.GetComponentInParent<ScrollRect>();}
+                if (focusedRect != rect || !focusFill) {
+                    focusedRect=rect;
+                    PlaceFocusFill(rect);
+                    focusedScroll=rect.GetComponentInParent<ScrollRect>();
+                    focusedFrame=rect.Find("OpenDS button/Button border") as RectTransform;
+                    if(!focusedFrame && spriteBorder) {
+                        rect.GetComponentsInChildren(false,focusImages);
+                        foreach(var img in focusImages) {
+                            if(!img.enabled || img.sprite!=spriteBorder)continue;
+                            var size=img.rectTransform.rect.size;
+                            if(size.x>=rect.rect.width*.8f && size.y>=rect.rect.height*.8f){focusedFrame=img.rectTransform;break;}
+                        }
+                        focusImages.Clear();
+                    }
+                }
+                (focusedFrame ? focusedFrame : rect).GetWorldCorners(corners);
+                var first = Root.InverseTransformPoint(corners[0]);
+                var opposite = Root.InverseTransformPoint(corners[2]);
+                var min = Vector3.Min(first, opposite);
+                var max = Vector3.Max(first, opposite);
+                // Corner mesh strokes grow inward. Expand past the actual
+                // frame by the stroke width plus a clear gap on every side.
+                float outside=OpenDsControlFrame.CornerStroke + .5f + focusGraphic.OutwardTravel;
+                min.x-=outside;min.y-=outside;max.x+=outside;max.y+=outside;
                 var scroll = focusedScroll;
                 if (scroll && scroll.content && rect.IsChildOf(scroll.content)) {
                     var clip = scroll.viewport ? scroll.viewport : (RectTransform)scroll.transform;
@@ -287,6 +378,7 @@ namespace OpenDS
                     if ((focusBox.sizeDelta-size).sqrMagnitude>.001f) focusBox.sizeDelta=size;
                 }
             }
+            if (focusFill && focusFill.gameObject.activeSelf != visible) focusFill.gameObject.SetActive(visible);
             if (focusBox.gameObject.activeSelf != visible) focusBox.gameObject.SetActive(visible);
         }
         internal void Tick()
@@ -297,6 +389,9 @@ namespace OpenDS
         }
         internal void Restore()
         {
+            UseNativeCursor(null);
+            SetFocusShade(null);
+            if (focusFill) {focusFill.gameObject.SetActive(false); focusFill.SetParent(Root, false);}
             if (sceneCamera) sceneCamera.rect = originalViewport;
             for (int i = undo.Count-1; i >= 0; i--) undo[i]();
             if (Root) {Root.gameObject.SetActive(false); UnityEngine.Object.Destroy(Root.gameObject);}

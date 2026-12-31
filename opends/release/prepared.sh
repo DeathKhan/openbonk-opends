@@ -18,6 +18,7 @@ fi
 [[ "$out/" != "$src/"* && ! -e $out ]] || { echo 'Use a new directory outside the source project.' >&2; exit 2; }
 main=unityLibrary/src/main
 test -s "$src/$main/jniLibs/arm64-v8a/libil2cpp.so"
+python3 opends/release/check_menu_runtime.py "$src/$main/assets/bin/Data/Managed/Metadata/global-metadata.dat"
 test -s "$src/$main/java/com/megabonk/launcher/SplitExpectedData.java"
 android=${OPENDS_UNITY_ANDROID:-$HOME/.local/share/opends-build/unity/Editor/Data/PlaybackEngines/AndroidPlayer}
 build_tools=${OPENDS_BUILD_TOOLS:-${ANDROID_HOME:-$HOME/Android/sdk}/build-tools/36.0.0}
@@ -65,6 +66,9 @@ if sys.argv[5] == '--duo-rendering':
             cfg += f"{k}={v}\n"
     boot.write_text(cfg)
 PY
+if [[ $render_profile == --duo-rendering ]]; then
+    python3 opends/release/duo_audio.py "$project/$main/assets/bin/Data/globalgamemanagers"
+fi
 (
     cd "$project"
     java -classpath "$android/Tools/gradle/lib/gradle-launcher-7.6.jar" org.gradle.launcher.GradleMain \
@@ -74,4 +78,7 @@ apk="$out/OpenBonk-OpenDS-unsigned.apk"
 python3 opends/release/clean_paths.py "$project/launcher/build/outputs/apk/release/launcher-release-unsigned.apk" "$out/clean-raw.apk"
 "$build_tools/zipalign" -P 16 4 "$out/clean-raw.apk" "$apk"
 python3 opends/release/check.py --unsigned "$apk"
+if [[ $render_profile == --duo-rendering ]]; then
+    python3 opends/release/check_duo_profile.py "$apk"
+fi
 echo "Unsigned prepared-data test build at $apk"

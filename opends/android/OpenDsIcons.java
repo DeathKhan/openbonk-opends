@@ -15,38 +15,13 @@ final class OpenDsIcons {
     private final LruCache<String,Bitmap> local=new LruCache<>(48);
     private final LruCache<String,Bitmap> live=new LruCache<>(80);
     static boolean isChoice(String id) {
-        return id!=null && (id.startsWith("choice/") || id.startsWith("weaponpreview/") ||
-                id.startsWith("passivepreview/"));
+        return id!=null && (id.startsWith("choice/") || id.startsWith("silhouette/") || id.startsWith("weaponpreview/") ||
+                id.startsWith("passivepreview/") || id.startsWith("shrine/"));
     }
     Bitmap live(String id) {return id==null?null:live.get(id);}
     void accept(String key, int[] rgba) {
         if (key!=null && rgba!=null && rgba.length==64*64)
             live.put(key,Bitmap.createBitmap(rgba,64,64,Bitmap.Config.ARGB_8888));
-    }
-    private Bitmap unknown;
-    Bitmap silhouette(Bitmap portrait) {
-        if(portrait==null && unknown!=null)return unknown;
-        Bitmap mask=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
-        Canvas c=new Canvas(mask);
-        Paint p=new Paint();
-        p.setColor(Color.BLACK);
-        if(portrait!=null) {
-            p.setColorFilter(new PorterDuffColorFilter(Color.BLACK,PorterDuff.Mode.SRC_IN));
-            c.drawBitmap(portrait,0,0,p);
-        } else {
-            // Generic pixel head and shoulders, independent of any locked art.
-            c.drawRect(22,7,42,39,p);c.drawRect(17,12,47,33,p);
-            c.drawRect(26,35,38,46,p);c.drawRect(16,43,48,56,p);
-            c.drawRect(10,48,54,57,p);
-        }
-        Bitmap result=Bitmap.createBitmap(68,68,Bitmap.Config.ARGB_8888);
-        c=new Canvas(result);
-        p.setColorFilter(new PorterDuffColorFilter(0xff829695,PorterDuff.Mode.SRC_IN));
-        c.drawBitmap(mask,0,2,p);c.drawBitmap(mask,4,2,p);
-        c.drawBitmap(mask,2,0,p);c.drawBitmap(mask,2,4,p);
-        c.drawBitmap(mask,2,2,null);
-        if(portrait==null)unknown=result;
-        return result;
     }
     Bitmap symbol(String kind) {
         Bitmap image=local.get(kind);
@@ -71,8 +46,49 @@ final class OpenDsIcons {
         void gem(int x,int y,int r,int col) {
             for(int i=-r;i<=r;i++)box(x-r+Math.abs(i),y+i,(r-Math.abs(i))*2+1,1,col);
         }
+        void chevron(int x,int y,int color) {
+            for(int i=0;i<3;i++) {box(x-i,y+i,2,2,color);box(x+i,y+i,2,2,color);}
+        }
+        void crown() {
+            box(1,4,2,6,GOLD);box(7,2,2,8,SUN);box(13,4,2,6,GOLD);
+            box(3,7,2,4,GOLD);box(11,7,2,4,GOLD);box(3,9,10,3,GOLD);box(3,12,10,1,RUST);
+        }
+        void pickup() {
+            gem(6,8,6,BLACK);gem(6,8,5,BLUE);gem(6,8,3,SKY);box(5,5,2,3,ICE);
+        }
+        void shrine(String effect) {
+            switch(effect) {
+                case "gold":
+                    gem(8,8,7,BLACK);gem(8,8,6,RUST);gem(8,7,5,GOLD);box(7,4,2,6,SUN);return;
+                case "health":case "maxhealth":case "healthregen":case "lifesteal":
+                    box(2,3,5,6,RED);box(9,3,5,6,RED);gem(8,8,6,RED);box(3,4,3,2,0xffffae9c);return;
+                case "landing":
+                    box(6,1,4,5,STEEL);box(6,5,7,3,ICE);box(6,8,8,2,STEEL);
+                    box(2,12,3,1,MINT);box(6,13,5,1,MINT);box(12,12,3,1,MINT);return;
+                case "doublejump":case "jumpheight":
+                    chevron(7,2,ICE);chevron(7,8,SKY);return;
+                case "elitestrike":
+                    crown();for(int i=0;i<8;i++)box(6+i,12-i,2,2,ICE);box(7,12,3,2,STEEL);return;
+                case "elitespawnincrease":case "difficulty":
+                    crown();return;
+                case "powerboost":case "powerchance":
+                    pickup();
+                    if(effect.equals("powerboost")){chevron(11,2,SUN);box(11,3,2,7,GOLD);}
+                    else {box(9,9,7,7,BLACK);box(10,10,5,5,ICE);box(10,10,1,1,SEA);box(12,12,1,1,SEA);box(14,14,1,1,SEA);}
+                    return;
+                case "critdamage":case "critchance":
+                    gem(8,8,6,RED);gem(8,8,4,BLACK);gem(8,8,1,SUN);
+                    box(7,1,2,4,ICE);box(1,7,4,2,ICE);box(12,7,3,2,ICE);box(7,12,2,3,ICE);return;
+                case "armor":case "shield":draw("shield");return;
+                case "damagemultiplier":case "attackspeed":draw("sword");return;
+                case "goldincreasemultiplier":shrine("gold");return;
+                default:draw("tome");return;
+            }
+        }
         void draw(String s) {
-            if(s.equals("chest") || s.equals("saves")) {
+            if(s.startsWith("shrine/") || s.startsWith("mark/")) {
+                shrine(s.substring(s.indexOf('/')+1));
+            } else if(s.equals("chest") || s.equals("saves")) {
                 box(1,4,14,11,BLACK);box(3,2,10,2,BLACK);
                 box(2,5,12,8,RUST);box(3,4,10,3,GOLD);box(3,4,10,1,SUN);
                 box(3,10,10,3,DARK);box(3,10,10,1,RED);

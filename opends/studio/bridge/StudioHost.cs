@@ -10,6 +10,10 @@ using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Upgrades;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.InGame.Rewards.Effects;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -132,6 +136,9 @@ namespace OpenDS {
             foreach (Transform child in root.transform)
                 if (child.name == "OpenDS run setup" && child.gameObject.activeInHierarchy) split = true;
             output.AppendLine(string.Join("\t","layout",Screen.width,Screen.height,split?1:0,Mathf.RoundToInt(viewport.xMin*Screen.width)));
+            var arrow = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
+            if (arrow && arrow.renderer)
+                output.AppendLine("native-cursor\t" + (arrow.renderer.isActiveAndEnabled ? "1" : "0"));
             foreach (var button in root.GetComponentsInChildren<Button>(false)) {
                 string key = null;
                 var map = button.GetComponent<MapEntry>();
@@ -215,8 +222,49 @@ namespace OpenDS {
                 if(key=="pause-controls") {
                     File.WriteAllText(Path.Combine(control,"result"),PauseControls());return;
                 }
+                if(key=="shrine-art") {
+                    var art=new OpenDsShrineArt();
+                    try {
+                        var report=new StringBuilder("Shrine art:");
+                        var stats=new SortedSet<EStat>(EncounterUtility.upgradableStatsShrines);
+                        var balance=typeof(EncounterUtility).GetField("upgradableStatsBalanceShrine",
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                        stats.UnionWith((List<EStat>)balance.GetValue(null));
+                        void Check(EffectStat effect) {
+                            string id=OpenDsShrineArt.Key(effect);
+                            var texture=id.StartsWith("shrine/",StringComparison.Ordinal) ? art.Resolve(id) : null;
+                            report.Append('\n').Append(id).Append('\t').Append(texture ? texture.name
+                                : id.StartsWith("mark/",StringComparison.Ordinal) ? "drawn" : "missing");
+                        }
+                        Check(new EffectStat {effectType=EEncounterEffect.EGold});
+                        Check(new EffectStat {effectType=EEncounterEffect.EHealth});
+                        foreach (var stat in stats)Check(new EffectStat {statModifier=new StatModifier {stat=stat}});
+                        File.WriteAllText(Path.Combine(control,"result"),report.ToString());
+                    } finally {art.Close();}
+                    return;
+                }
                 if(key=="setup-controls") {
                     File.WriteAllText(Path.Combine(control,"result"),SetupControls());return;
+                }
+                if(key=="quest-ready" || key=="quest-state") {
+                    var menu=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+                    var save=SaveManager.Instance;
+                    var data=DataManager.Instance;
+                    if(!menu || !menu.tabMenu.activeInHierarchy || !save || save.progression==null || !data) {
+                        File.WriteAllText(Path.Combine(control,"result"),"Open the title dashboard first.");return;
+                    }
+                    var progress=save.progression;
+                    string state=$"Quest fixture:\t{progress.silver}\t{progress.claimedAchievements.Count}";
+                    if(key=="quest-ready") {
+                        foreach(var quest in data.unsortedAchievements) {
+                            if(!OpenDsQuestVisibility.Listed(quest) || quest.IsClaimed() ||
+                                string.IsNullOrEmpty(quest.internalName) || quest.GetSilverReward()<=0) continue;
+                            if(!quest.IsCompleted())progress.CompleteAchievement(quest);
+                            state+=$"\t{quest.GetSilverReward()}\t{OpenDsHeroes.Plain(quest.MenuTitle(true))}";
+                            break;
+                        }
+                    }
+                    File.WriteAllText(Path.Combine(control,"result"),state);return;
                 }
                 if(key=="stages-unlocked") {
                     var stage=UnityEngine.Object.FindFirstObjectByType<MapSelectionUi>();

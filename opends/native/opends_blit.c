@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <android/bitmap.h>
+#ifdef __ARM_NEON
 #include <arm_neon.h>
+#endif
 #include <jni.h>
 #include <stdint.h>
 
@@ -10,15 +12,19 @@
  */
 void opends_flip_copy_rgba_neon(const uint32_t *src, uint8_t *dst,
                                 int width, int height, int dst_stride) {
+#ifdef __ARM_NEON
     const uint32x4_t alpha_mask = vdupq_n_u32(0xFF000000u);
+#endif
     for (int y = 0; y < height; y++) {
         const uint32_t *srow = src + (size_t)(height - 1 - y) * (size_t)width;
         uint32_t *drow = (uint32_t *)(dst + (size_t)y * (size_t)dst_stride);
         int x = 0;
+#ifdef __ARM_NEON
         for (; x + 4 <= width; x += 4) {
             uint32x4_t px = vld1q_u32(srow + x);
             vst1q_u32(drow + x, vorrq_u32(px, alpha_mask));
         }
+#endif
         for (; x < width; x++) {
             drow[x] = srow[x] | 0xFF000000u;
         }

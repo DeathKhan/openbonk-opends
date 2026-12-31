@@ -95,7 +95,7 @@ public class UnlocksFooter : MonoBehaviour
 		lastSelected = container;
 		var item = container.unlockable;
 		if (unlockContainer != null) unlockContainer.Set(item);
-		bool available = item != null && !container.fullGameOnly;
+		bool available = item != null && !container.fullGameOnly && (container.isUnlocked || !item.IsUndiscoveredInMenus());
 		if (t_unlockName != null) t_unlockName.text = available ? item.GetName() : "???";
 		bool purchased = available && container.isUnlocked && container.isPurchased;
 		if (t_unlockDescription != null)

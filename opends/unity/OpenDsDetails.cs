@@ -24,7 +24,16 @@ namespace OpenDS
     internal sealed class OpenDsDetails
     {
         private readonly Dictionary<string,UnlockableBase> catalog = new Dictionary<string,UnlockableBase>();
-        internal Texture Icon(string key) => catalog.TryGetValue(key,out var item) && item ? item.GetIcon() : null;
+        private readonly Dictionary<string,MyAchievement> questIcons = new Dictionary<string,MyAchievement>();
+        internal readonly List<KeyValuePair<string,MyAchievement>> ClaimableQuests = new List<KeyValuePair<string,MyAchievement>>();
+        internal Texture Icon(string key)
+        {
+            if (questIcons.TryGetValue(key, out var quest)) {
+                if (!quest || (key.StartsWith("done/",StringComparison.Ordinal) && !quest.IsCompleted() && !quest.IsClaimed())) return null;
+                return OpenDsQuestVisibility.Icon(quest);
+            }
+            return catalog.TryGetValue(key,out var item) && item ? item.GetIcon() : null;
+        }
         private readonly List<string> ids = new List<string>();
         private readonly List<string> lines = new List<string>();
         private static readonly Regex Tags = new Regex("</?[a-zA-Z][^>]*>");
@@ -116,7 +125,7 @@ namespace OpenDS
         internal void Publish(PanelHost host, int revision, PlayerInventory inv)
         {
             int page=revision & 15;
-            ids.Clear(); lines.Clear(); catalog.Clear();
+            ids.Clear(); lines.Clear(); catalog.Clear(); questIcons.Clear();
             var data = DataManager.Instance;
             switch (page)
             {
@@ -140,17 +149,20 @@ namespace OpenDS
                         }
                     break;
                 case 3:
+                    ClaimableQuests.Clear();
                     if (data != null && data.unsortedAchievements != null)
                         foreach (var quest in data.unsortedAchievements)
-                            if (quest != null && quest.IsVisible()) {
+                            if (OpenDsQuestVisibility.Listed(quest)) {
                                 bool claimed=quest.IsClaimed(), complete=claimed || quest.IsCompleted();
                                 string status=claimed ? "Claimed" : complete ? "Complete" :
                                     quest.IsTrackingStat() && quest.targetValue>0 ?
                                     string.Format("{0:N0} / {1:N0}", Mathf.Clamp(MyStats.GetStat(quest.statName),0f,quest.targetValue),quest.targetValue) :
                                     Mathf.Min(99,Mathf.RoundToInt(100*Mathf.Clamp01(quest.GetProgress())))+"%";
                                 string key=string.IsNullOrEmpty(quest.internalName) ? quest.name : quest.internalName;
-                                Add((complete ? "done/" : "quest/")+key, Plain(quest.GetDisplayName())+"    "+status+
-                                    "\n"+Plain(quest.GetUnlockRequirement()));
+                                key=(complete ? "done/" : "quest/")+key;
+                                questIcons[key]=quest;
+                                if (complete && !claimed) ClaimableQuests.Add(new KeyValuePair<string,MyAchievement>(key,quest));
+                                Add(key, Plain(quest.MenuTitle(complete))+"    "+status+"\n"+Plain(quest.MenuSubtitle(complete)));
                             }
                     break;
                 case 4: if (data != null) Catalog("weapon", data.unsortedWeapons); break;

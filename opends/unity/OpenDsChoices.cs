@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Assets.Scripts.Managers;
 using Assets.Scripts.UI.DynamicWindows;
 using Assets.Scripts.UI.Localization;
+using Assets.Scripts.UI.InGame.Rewards.Effects;
 using UnityEngine;
 using Assets.Scripts.Actors.Player;
 using UnityEngine.UI;
@@ -12,6 +13,7 @@ using UnityEngine.EventSystems;
 using TMPro;
 using Assets.Scripts.Menu.Shop;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using Assets.Scripts._Data.Tomes;
 using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Progression;
@@ -26,11 +28,12 @@ namespace OpenDS
             CurrentPurchasableCharacter = 15, CharacterShop = 16, Hats = 17, ChooseCharacter = 18,
             Banish = 19, CancelBanish, BanishTarget, CannotBanish, DisabledTool, Buy, CannotBuy,
             ChestBanish, CharacterBack, ShopBuy, ShopRefund, LockedStage, LockedTier,
-            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, SetupDetails=79, SetupDetailsWithArt=80,
+            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, ShopEntry=70, OpenShop=72, OpenUnlocks, DashboardClaim, SetupDetails=79, SetupDetailsWithArt=80,
             PauseResume, PauseMap, PauseSettings, PauseRestart, PauseExit, PauseMapBack, PauseAccept, PauseCancel }
         private struct Choice
         {
             internal Button button;
+            internal MyAchievement quest;
             internal Kind kind;
             internal string label;
             internal int id;
@@ -52,6 +55,16 @@ namespace OpenDS
             }
         }
         private static bool InUnlocks => main && main.tabUnlocks && main.tabUnlocks.activeInHierarchy;
+        internal static GameObject ActiveUnlocks => InUnlocks ? main.tabUnlocks : null;
+        private static ShopWindow shopWindow;
+        internal static ShopWindow ActiveShop {
+            get {
+                if(!main || !main.tabShop || !main.tabShop.activeInHierarchy)return null;
+                if(!shopWindow || !shopWindow.isActiveAndEnabled)shopWindow=main.tabShop.GetComponentInChildren<ShopWindow>();
+                return shopWindow;
+            }
+        }
+        private readonly List<MyButtonShop> products=new List<MyButtonShop>();
         private static bool HasParent(Button b, GameObject root) => root && b.transform.IsChildOf(root.transform);
         private static UnlockContainer GridEntry(Button b)
         {
@@ -64,14 +77,14 @@ namespace OpenDS
         private static string UnlockText(UnlockContainer tile, bool selected)
         {
             var item=tile.unlockable;
+            if (!tile.isUnlocked && item.IsUndiscoveredInMenus()) return "??\nLocked";
             string title = item.GetName();
-            if (!selected && !tile.isUnlocked && item is CharacterData hero &&
-                hero.IsBlackedOutInCharacterSelectionScreen()) title="??";
             string state = !tile.isUnlocked ? "Locked" : tile.isPurchased ? "Owned" :
                 item.GetPrice().ToString("N0") + " silver";
             if (!selected) return title + "\n" + state;
             string name = TextOf(unlocks.t_unlockName);
-            string text = TextOf(unlocks.t_unlockDescription);
+            string text = tile.isPurchased && unlocks.t_unlockDescription && unlocks.t_unlockDescription.isActiveAndEnabled
+                ? TextOf(unlocks.t_unlockDescription) : "";
             var requirements = unlocks.requirementsContainer;
             if (text.Length==0 && requirements && requirements.gameObject.activeInHierarchy &&
                 requirements.reqContainers != null) {
@@ -181,6 +194,39 @@ namespace OpenDS
             tome.eTome!=ETome.Chaos && tome.eTome!=ETome.Balance && tome.eTome!=ETome.Gambler && tome.eTome!=ETome.Hoarder;
 
         internal int[] Colors { get; private set; } = Array.Empty<int>();
+        private static int OpaqueColor(Color32 color) =>
+            unchecked((int)0xff000000) | color.r << 16 | color.g << 8 | color.b;
+
+        internal readonly HashSet<string> ShrineIcons = new HashSet<string>();
+
+        private string ShrineInfo(Choice choice, out int color)
+        {
+            color=0;
+            var button=choice.button.GetComponentInParent<EncounterButton>();
+            var owner=button ? button.GetComponentInParent<EncounterUi>() : null;
+            var offer=owner ? owner.PanelOffer(button.index) : null;
+            if (offer?.effects==null || offer.effects.Length==0) return "";
+            bool ranked=button.rarityContainer && button.rarityContainer.activeInHierarchy;
+            if (ranked && button.iconBorder) color=OpaqueColor(button.iconBorder.color);
+            var lines=new List<string> { "shrine2\t"+(ranked ? OpenDsHeroes.Plain(TextOf(button.t_rarity)) : "") };
+            var costs=new List<string>();
+            foreach(var effect in offer.effects) {
+                if (effect==null) return "";
+                string text=OpenDsHeroes.Plain(effect.GetDescription());
+                if (text.Length==0) return "";
+                bool cost=!effect.isPositiveEffect;
+                if (effect.effectType==EEncounterEffect.StatChangeBalanceShrine) cost=effect.statModifier.modification<1f;
+                if (effect.effectType==EEncounterEffect.EGold || effect.effectType==EEncounterEffect.EHealth) cost=effect.value<0f;
+                string key=OpenDsShrineArt.Key(effect);
+                if (key.StartsWith("shrine/",StringComparison.Ordinal)) ShrineIcons.Add(key);
+                if (cost) costs.Add("-\t"+key+"\t"+text);
+                else lines.Add("+\t"+key+"\t"+text);
+            }
+            lines.AddRange(costs);
+            if (!owner.PanelCanAccept(button.index,out string reason,out _)) lines.Add("!\t\t"+OpenDsHeroes.Plain(reason));
+            return string.Join("\n",lines);
+        }
+
         private static int RarityColor(Button button)
         {
             if (!button) return 0;
@@ -188,8 +234,7 @@ namespace OpenDS
             var chest = button.GetComponentInParent<ChestWindowUi>();
             var text = upgrade ? upgrade.t_rarity : chest && chest.b_take && chest.b_take.gameObject == button.gameObject ? chest.t_itemRarity : null;
             if (!text) return 0;
-            Color32 color = text.color;
-            return unchecked((int)0xff000000) | color.r << 16 | color.g << 8 | color.b;
+            return OpaqueColor(text.color);
         }
         internal int[] Kinds { get; private set; } = Array.Empty<int>();
         internal string[] Labels { get; private set; } = Array.Empty<string>();
@@ -211,12 +256,32 @@ namespace OpenDS
             switch (shown[index].kind) {
                 case Kind.CurrentLockedCharacter: case Kind.CurrentCharacter:
                 case Kind.CurrentPurchasableCharacter: case Kind.SetupDetailsWithArt:
-                case Kind.UnlockEntry: case Kind.FocusedUnlock: case Kind.Encounter:
-                case Kind.ChestTake: case Kind.Microwave: case Kind.Buy: case Kind.ShopBuy:
+                case Kind.Encounter: return !OfferInfo[index].StartsWith("shrine2\t",StringComparison.Ordinal);
+                case Kind.UnlockEntry: case Kind.FocusedUnlock:
+                case Kind.ChestTake: case Kind.Microwave: case Kind.Buy: case Kind.ShopEntry:
                 case Kind.CannotBuy: case Kind.Upgrade: case Kind.BanishTarget: case Kind.CannotBanish: return true;
                 default: return false;
             }
         }
+
+        internal bool MaskedIcon(int token)
+        {
+            int index=Array.IndexOf(Tokens,token);
+            if(index<0)return false;
+            var choice=shown[index];
+            if(choice.kind==Kind.ShopEntry && choice.button) {
+                var product=choice.button.GetComponent<MyButtonShop>();
+                return product && product.shopContainer && product.shopContainer.data &&
+                    !MyAchievements.IsUnlocked(product.shopContainer.data,out _);
+            }
+            if(choice.kind==Kind.Objective || choice.kind==Kind.LockedCharacter || choice.kind==Kind.CurrentLockedCharacter)return true;
+            if((choice.kind==Kind.UnlockEntry || choice.kind==Kind.FocusedUnlock) && choice.button) {
+                var tile=GridEntry(choice.button);
+                return tile && !tile.isUnlocked;
+            }
+            return false;
+        }
+        internal string IconKey(int token) => (MaskedIcon(token) ? "silhouette/" : "choice/")+token;
 
         internal Texture Icon(int token)
         {
@@ -228,9 +293,11 @@ namespace OpenDS
             if(food && food.PanelItem)return food.PanelItem.icon;
             var upgrade=b.GetComponent<UpgradeButton>();
             if(upgrade && upgrade.icon)return upgrade.icon.texture;
+            var quest=b.GetComponentInParent<MyButtonQuest>();
+            if(quest) return OpenDsQuestVisibility.Icon(quest.achievement);
             if (InUnlocks) {
                 var tile = GridEntry(b);
-                if (tile) return tile.isUnlocked ? tile.unlockable.GetIcon() : null;
+                if (tile) return tile.unlockable.GetIcon();
             }
             var character=b.GetComponent<MyButtonCharacter>();
             if(character)return OpenDsHeroes.Icon(character, "hero");
@@ -366,6 +433,8 @@ namespace OpenDS
                 if (b.GetComponent<LanguageButtonMenu>())
                     return LocalizationUtility.GetLocalizedString("SettingsUi", "LANGUAGE", "Language").ToUpperInvariant();
                 if (main.btnPlay && main.btnPlay.GetButton()==b) { kind=Kind.Play;return Fallback(b); }
+                if (HasParent(b, main.btnShop)) { kind=Kind.OpenShop;return Fallback(b); }
+                if (HasParent(b, main.btnUnlocks)) { kind=Kind.OpenUnlocks;return Fallback(b); }
                 if (HasParent(b, main.btnQuests)) { kind=Kind.Quests;return Fallback(b); }
             }
             if (InUnlocks && HasParent(b,main.tabUnlocks)) {
@@ -449,23 +518,6 @@ namespace OpenDS
                 string rarity=decision.rarityContainer && decision.rarityContainer.activeInHierarchy ? TextOf(decision.t_rarity) : "";
                 return (rarity+"\n"+TextOf(decision.t_description)+(accepted ? "" : "\n"+why)).Trim();
             }
-            var shop = b.GetComponentInParent<ShopWindow>();
-            if (shop) {
-                var product = b.GetComponent<MyButtonShop>();
-                if (product && product.shopContainer && product.shopContainer.data) {
-                    var item = product.shopContainer.data;
-                    return item.GetName() + "    Lv " + item.GetLevel() + (item.IsMaxLevel() ? "   Max" : "    " + item.GetPrice());
-                }
-                var selected = shop.currentContainer ? shop.currentContainer.data : null;
-                if (selected && shop.btnBuy && shop.btnBuy.gameObject == b.gameObject) {
-                    kind = !selected.CanBuy() || selected.IsMaxLevel() ? Kind.Locked : Kind.ShopBuy;
-                    return "Buy " + selected.GetName() + "    " + selected.GetPrice();
-                }
-                if (selected && shop.btnRefund && shop.btnRefund.gameObject == b.gameObject) {
-                    kind = !selected.CanRefund() ? Kind.Locked : Kind.ShopRefund;
-                    return "Refund " + selected.GetName() + "    " + selected.GetRefundPrice();
-                }
-            }
             var chest = b.GetComponentInParent<ChestWindowUi>();
             if (chest) {
                 if (chest.b_open && chest.b_open.gameObject==b.gameObject) { kind=Kind.ChestOpen; return "Open chest"; }
@@ -519,16 +571,43 @@ namespace OpenDS
             quests.GetComponentsInChildren(false,entries);
             foreach (var entry in entries) {
                 var item=entry.achievement;
-                if (!item || !item.IsVisible() || !entry.GetButton()) continue;
+                if (!OpenDsQuestVisibility.Listed(item) || !entry.GetButton()) continue;
                 var status=item.IsClaimed()?Kind.Claimed:item.IsCompleted()?Kind.Claimable:Kind.Objective;
+                bool complete=status!=Kind.Objective;
                 var label=string.Join("\t",OpenDsHeroes.Plain(item.GetUnlockRequirement()),
-                    OpenDsHeroes.Plain(entry.t_progress.text),OpenDsHeroes.Plain(item.GetUnlockedString()),
-                    OpenDsHeroes.Plain(item.GetRewardString()),item.internalName);
+                    OpenDsHeroes.Plain(entry.t_progress.text),OpenDsHeroes.Plain(OpenDsQuestVisibility.Unlock(item,complete)),
+                    OpenDsHeroes.Plain(item.GetRewardString()),"",OpenDsHeroes.Plain(item.MenuTitle(complete)),
+                    OpenDsHeroes.Plain(item.MenuSubtitle(complete)));
                 next.Add(new Choice {button=entry.GetButton(),label=label,kind=status});
             }
             if (quests.toggleHideCompleted)
                 next.Add(new Choice {button=quests.toggleHideCompleted.GetButton(),label=quests.toggleHideCompleted.IsOn()?"Sort completed last":"Sort by quest",kind=Kind.SortQuests});
             next.Add(new Choice {button=quests.backBtn,label="Back",kind=Kind.CloseQuests});
+        }
+        private void ShopRows(ShopWindow shop)
+        {
+            var save=SaveManager.Instance ? SaveManager.Instance.progression : null;
+            if(save==null || !shop.contentParent || !shop.btnBack)return;
+            products.Clear();
+            shop.contentParent.GetComponentsInChildren(false,products);
+            foreach(var product in products) {
+                var tile=product.shopContainer;
+                var button=product.GetButton();
+                if(!button || !tile || !tile.data || (shop.shopFooter && tile==shop.shopFooter.shopContainer))continue;
+                var item=tile.data;
+                bool unlocked=MyAchievements.IsUnlocked(item,out string requirement);
+                bool hidden=!unlocked && item.IsUndiscoveredInMenus();
+                string name=hidden?"??":OpenDsHeroes.Plain(item.GetName());
+                string details=hidden?"":unlocked?OpenDsHeroes.Plain(item.GetDescription()):OpenDsHeroes.Requirement(item,requirement);
+                string level=unlocked?item.GetLevel()+" / "+item.GetMaxLevel():"";
+                string price=unlocked && !item.IsMaxLevel()?item.GetPrice().ToString("N0"):"";
+                string label=string.Join("\t",name,unlocked?"open":"locked",level,details,price);
+                next.Add(new Choice{button=button,label=label,kind=Kind.ShopEntry});
+                // Pair each transaction with its real grid product and current price.
+                if(unlocked && item.CanBuy())next.Add(new Choice{button=button,label=price,kind=Kind.ShopBuy});
+                if(unlocked && item.CanRefund())next.Add(new Choice{button=button,label=item.GetRefundPrice().ToString("N0"),kind=Kind.ShopRefund});
+            }
+            if(next.Count>0)next.Add(new Choice{button=shop.btnBack,label=save.silver.ToString("N0"),kind=Kind.MenuBack});
         }
         internal static Transform PauseActions(PauseUi pause) =>
             pause.main ? pause.main.transform.Find("Pause and Buttons/Buttons") : null;
@@ -570,6 +649,7 @@ namespace OpenDS
             if (MapController.IsMainMenu()) {
                 if (!main) main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
                 if (main && main.quests && main.quests.activeInHierarchy) return main.quests.transform;
+                if (main && main.tabShop && main.tabShop.activeInHierarchy) return ActiveShop;
                 if (InUnlocks) {
                     if (!unlocks || !unlocks.isActiveAndEnabled)
                         unlocks=main.tabUnlocks.GetComponentInChildren<UnlocksFooter>();
@@ -614,7 +694,10 @@ namespace OpenDS
             if (root is DeathScreen) return "Run ended";
             if (root is CharacterMenu) return "Character";
             if (root is MapSelectionUi) return "Stage and tier";
-            if (root is LevelupScreen level) return TextOf(level.t_title) == "" ? "Level up" : TextOf(level.t_title);
+            if (root is LevelupScreen level) {
+                if (level.PanelIsMoai) return OpenDsHeroes.Plain(LocalizationUtility.GetLocalizedString("Game_Interactables","SHRINE_MOAI","Moai",false));
+                return TextOf(level.t_title) == "" ? "Level up" : TextOf(level.t_title);
+            }
             if (root is ChestWindowUi chest) return chest.itemData && chest.b_take && chest.b_take.isActiveAndEnabled
                 ? ("Chest  " + TextOf(chest.t_itemName)).Trim() : "Chest";
             if (root is EncounterUi encounter) return TextOf(encounter.t_name) == "" ? "Choose" : TextOf(encounter.t_name);
@@ -633,10 +716,10 @@ namespace OpenDS
         internal void Clear()
         {
             if (!panel && shown.Count==0 && Title=="") return;
-            panel=null; shown.Clear(); next.Clear(); children.Clear();
+            panel=null; shown.Clear(); next.Clear(); children.Clear(); ShrineIcons.Clear();
             OfferInfo=Array.Empty<string>(); Colors=Array.Empty<int>(); Tokens=Array.Empty<int>(); Kinds=Array.Empty<int>(); Labels=Array.Empty<string>(); Title="";
         }
-        internal void Refresh()
+        internal void Refresh(OpenDsDetails details)
         {
             var root = ButtonManager.enabled ? ActivePanel() : null;
             if (!root) { Clear(); return; }
@@ -653,7 +736,8 @@ namespace OpenDS
                 // Only the game's pause actions belong in the lower menu.
                 var actions = PauseActions(pauseMenu);
                 if (actions) actions.GetComponentsInChildren(false, children);
-            } else if (browsingQuests) QuestRows(main.quests);
+            } else if (root is ShopWindow shop) ShopRows(shop);
+            else if (browsingQuests) QuestRows(main.quests);
             else root.GetComponentsInChildren(false, children);
             foreach(Button b in children) {
                 if (root is LanguageWindow) {
@@ -677,24 +761,28 @@ namespace OpenDS
             }
             if (root is LanguageWindow) {
                 if (next.Count!=0) next.Add(new Choice {label="Back",kind=Kind.CloseLanguage});
-            } else if(!browsingQuests && !(root is MapSelectionUi) && !(root is ChallengesUi)) next.Sort((a,b) => {
+            } else if(!browsingQuests && !(root is ShopWindow) && !(root is MapSelectionUi) && !(root is ChallengesUi)) next.Sort((a,b) => {
                 int y = b.button.transform.position.y.CompareTo(a.button.transform.position.y);
                 return y!=0 ? y : a.button.transform.position.x.CompareTo(b.button.transform.position.x);
             });
             bool viewingMap = root is PauseUi pause && pause.map && pause.map.activeInHierarchy;
             string title=next.Count==0 && !viewingMap && !(root is ChestWindowUi) && !UpperOwnsSetup(root) ? "" : Heading(root);
             // A local detail action shares the current title revision. It is never a Unity submit target.
-            if(title=="Megabonk" && Board && next.Exists(c=>c.kind==Kind.Play))
-                next.Add(new Choice { label="Leaderboard",kind=Kind.Leaderboard });
+            if(title=="Megabonk" && next.Exists(c=>c.kind==Kind.Play)) {
+                if(Board)next.Add(new Choice { label="Leaderboard",kind=Kind.Leaderboard });
+                foreach(var pair in details.ClaimableQuests)
+                    if (OpenDsQuestVisibility.Listed(pair.Value) && pair.Value.IsCompleted() && !pair.Value.IsClaimed())
+                        next.Add(new Choice {label=pair.Key, quest=pair.Value, kind=Kind.DashboardClaim});
+            }
             if(root is DWindowBase && panel!=root) {
                 // Every prompt owns an independent set of actions, even if its labels are identical.
                 shown.Clear();
             }
             bool changed=root!=panel || Title!=title || next.Count!=shown.Count;
             for (int i=0;!changed && i<shown.Count;i++)
-                changed = shown[i].button!=next[i].button || shown[i].kind!=next[i].kind || shown[i].label!=next[i].label;
+                changed = shown[i].button!=next[i].button || shown[i].quest!=next[i].quest || shown[i].kind!=next[i].kind || shown[i].label!=next[i].label;
             if (!changed) return;
-            panel=root; Title=title;
+            panel=root; Title=title; ShrineIcons.Clear();
             shown.Clear();
             string runContext=null;
             OfferInfo=new string[next.Count]; Colors=new int[next.Count]; Labels=new string[next.Count]; Tokens=new int[next.Count]; Kinds=new int[next.Count];
@@ -702,7 +790,10 @@ namespace OpenDS
                 Choice c=next[i];
                 if (serial==int.MaxValue) serial=4;
                 c.id=++serial; shown.Add(c); Tokens[i]=c.id; Labels[i]=c.label; Kinds[i]=(int)c.kind; Colors[i]=RarityColor(c.button);
-                try { OfferInfo[i]=ContextFor(c.button,ref runContext); }
+                try {
+                    OfferInfo[i]=c.kind==Kind.Encounter || c.kind==Kind.EncounterLocked
+                        ? ShrineInfo(c,out Colors[i]) : ContextFor(c.button,ref runContext);
+                }
                 catch(Exception err) {
                     // Optional context must never prevent a playable choice from reaching the panel.
                     OfferInfo[i]="";
@@ -831,7 +922,7 @@ namespace OpenDS
         internal bool HasSetupDetails => UpperOwnsSetup(panel);
         internal bool KeepingDetails(OpenDsSetupMask mask) =>
             HasSetupDetails && mask.Details.Owner == panel && ActivePanel() == panel;
-        internal bool HasSetup => panel && (HasSetupDetails || IsTitle || (InUnlocks && panel == main.tabUnlocks.transform));
+        internal bool HasSetup => panel && (HasSetupDetails || IsTitle);
         internal bool PresentSetup(int token, OpenDsSetupMask mask)
         {
             if (token == 0 || !ButtonManager.enabled || !panel || ActivePanel() != panel) return false;
@@ -848,8 +939,9 @@ namespace OpenDS
             Button button = selected.button;
             if (!button || !button.isActiveAndEnabled) return false;
             if (IsTitle && selected.kind==Kind.Play) {
-                bool hasBoard=shown.Count>0 && shown[shown.Count-1].kind==Kind.Leaderboard;
-                int count=shown.Count-(hasBoard?1:0);
+                int count=shown.FindIndex(c=>c.kind==Kind.Leaderboard || c.kind==Kind.DashboardClaim);
+                if(count<0)count=shown.Count;
+                bool hasBoard=count<shown.Count && shown[count].kind==Kind.Leaderboard;
                 for(int i=0;i<count;i++){
                     var b=shown[i].button;
                     if(!b || !b.isActiveAndEnabled || !b.IsInteractable())return false;
@@ -858,22 +950,42 @@ namespace OpenDS
                 mask.TitleReady(count,hasBoard ? main.leaderboards.transform : null);
                 return true;
             }
-            if (selected.kind != Kind.FocusedUnlock || !InUnlocks || !unlocks ||
-                !unlocks.isActiveAndEnabled || !unlocks.PanelSelection ||
-                unlocks.PanelSelection != GridEntry(button)) return false;
-            return mask.Unlock(unlocks);
+            return false;
         }
 
-        internal void Invoke(int token)
+        internal void Invoke(int token, OpenDsDetails details)
         {
             if (!ButtonManager.enabled || !panel || UpperOwnsSetup(panel) || ActivePanel()!=panel) return;
             // An unchanged button can point at a different reward after a
             // reroll. Revalidate the complete published snapshot before use.
-            Refresh();
+            Refresh(details);
             int i=Array.IndexOf(Tokens,token);
             if (i<0) return;
             Choice choice=shown[i];
             if(choice.kind==Kind.Leaderboard)return;
+            if(choice.kind==Kind.DashboardClaim) {
+                var save=SaveManager.Instance;
+                var quest=choice.quest;
+                if(IsTitle && save && save.progression!=null && OpenDsQuestVisibility.Listed(quest) &&
+                    quest.IsCompleted() && !quest.IsClaimed()) {
+                    save.progression.ClaimAchievement(quest);
+                    save.SaveProgression();
+                }
+                return;
+            }
+            if(panel is ShopWindow shop) {
+                if(choice.kind==Kind.MenuBack) { Clear();main.GoToMenu();return; }
+                if(choice.kind!=Kind.ShopBuy && choice.kind!=Kind.ShopRefund)return;
+                var product=choice.button ? choice.button.GetComponent<MyButtonShop>() : null;
+                var tile=product ? product.shopContainer : null;
+                if(!tile || !tile.isActiveAndEnabled || !tile.data || !MyAchievements.IsUnlocked(tile.data,out _))return;
+                bool purchase=choice.kind==Kind.ShopBuy;
+                if(purchase ? !tile.data.CanBuy() : !tile.data.CanRefund())return;
+                Clear();
+                shop.OnShopSelect(tile);
+                if(purchase)shop.Buy();else shop.Refund();
+                return;
+            }
             if (Title=="Quests" && quests && quests.isActiveAndEnabled) {
                 var target=choice.button;
                 if (!target || !target.isActiveAndEnabled || !target.IsInteractable()) return;

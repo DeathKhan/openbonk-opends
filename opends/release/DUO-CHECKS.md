@@ -1,5 +1,21 @@
 # Pocket Duo Lite Plus checks
 
+## Alpha 15 on the Pocket Duo Lite Plus
+
+On 31 December 2026, **Install from DroidDeck** opened the installed Windows game's folder on a Duo with an empty test profile. After Android granted access, the installer produced the 373,763,465-byte game data file in 3 minutes 21 seconds. Windows and Linux installations tested separately on Arch produced the same SHA-256, `ef8c792656b0b0c844a4b8394ae18b89872da7ffbbf41c7a367da8c2a83116c1`. A second clean test selected an older compatible OBB through **Import prepared Android data** and entered Forest.
+
+In the second test, a fixture opened the game's Greed shrine during a run. The Duo's lower display showed the game's gold coin beside both payouts and its skull beside the difficulty cost. On Arch, all three icons were present on the first captured offer frame, and accepting an offer added the displayed amount to the player's gold. The 31 supported effects use 26 images from the player's game and five OpenDS fallback drawings.
+
+The signed `0.1.0-alpha.15.personal` upgrade had SHA-256 `705e7a5dc1d76da41b4268a73408cea3bd306e0c6bf7e765c39a0829b58daf22`. On the existing installation, all six saved files kept their checksums, the previous OBB migrated byte for byte, and Play returned to the two-screen title dashboard. All 80 packaged converter files matched the fixture build. The signed installer passed the Duo rendering checks and a scan of 2,686 entries across three archives for build-machine paths.
+
+An Android emulator on Arch exposed a crash after the player approved the DroidDeck save folder. After the fix, the release launcher imported a disposable game's progression and stats through DroidDeck's document provider, exported both to an empty account, and recognized the identical saves after restarting. Both files matched byte for byte in each direction. On the physical Duo, the prompt offered both directions for differing saves. Cancel and a return to the title left the existing profile intact. These checks exercised local DroidDeck storage and used no Steam account.
+
+The Linux build command was also run from an empty output directory with the player's two Steam installations and the installed development tools. It rebuilt the Android player, shader bundles and installer in 28 minutes 46 seconds. Its Windows and Linux imports both produced 373,763,453 bytes with SHA-256 `08eeaed1c8394b3694c0f251f0e1ebc76eb48c3532118bb488edc687e55b9bfb`. Each Unity export was checked against its own expected file.
+
+A fresh test installation with that export's 117 asset entries and matching native executable sections used **Install from DroidDeck** on the physical Duo. Folder approval to verified data took 3 minutes 24 seconds with the installed DroidDeck 0.9.0. Play opened character selection, stage selection and Forest, with the game above and its active map below. The test app was then removed and the regular game returned to the title with the same six save files.
+
+The personal installer includes the ARM64 game code, its matching metadata and two conversion templates. Players can build it on Linux from their own files. A public download that prepares the game solely from a normal DroidDeck installation still needs a distributable source for those Android components.
+
 ## Personal installer from DroidDeck, 31 December 2026
 
 A clean installation of the personal ARM64 build `0.1.0-alpha.13.droiddeck` started with Play disabled. **Install from DroidDeck** opened the installed Megabonk folder in Android's picker. After folder approval, the Duo prepared the data and enabled Play. With a fresh profile, Fox entered Green Forest with gameplay on the upper display and the live map below. The device was muted.
@@ -52,6 +68,14 @@ Both personal installers prepared the same Windows Steam installation through An
 | Updated | 4 min 05 s | 1.80 W | 0.123 Wh |
 
 Battery temperature at the start and end of the conversions was 28 °C. Android reported thermal status 0 at each endpoint. These are single measurements of setup on this handheld.
+
+### Alpha 14 shrine and selector checks
+
+The signed personal update installed on the Pocket Duo Lite Plus with all six existing save files intact. On the upper screen, the focus fill moved between Fox and Sir Oofie and between Forest and the locked Desert. Each previous choice returned to its ordinary background. The Arch rig measured three pixels of corner travel on each screen at 1920 × 1080 above and 1280 × 960 below. The lower cursor stayed still with Android animations disabled.
+
+A separate installation of the same personal player and converter started on the Duo with empty app data and no prepared game files. **Install from DroidDeck** opened the installed Windows game's `Megabonk_Data` folder. About 3 minutes 26 seconds after folder approval, the Android data matched `ef8c792656b0b0c844a4b8394ae18b89872da7ffbbf41c7a367da8c2a83116c1` and the companion ZIP was present. Play opened a fresh Forest run with the live map below. The GitHub Alpha 12 launcher requires prepared data on first use. The Alpha 14 installer release on GitHub has source only.
+
+On Arch, Balance displayed each stat gain with its sacrifice. B dismissed the offers. Charge displayed the rarity of all three rolls. Selecting the Greed trade paid the displayed 15 gold. All three Moai item images were present on the first published frame. Opening a ready quest and backing out preserved its reward. Separate touch and gamepad claims in a disposable profile each paid exactly once.
 
 ## Alpha 12
 

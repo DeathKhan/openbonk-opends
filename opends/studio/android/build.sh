@@ -51,10 +51,9 @@ if [[ ! -f "$studio/seed" || $(<"$studio/seed") != "$seed" ]]; then
 fi
 tmp=$(mktemp -d "$studio/.stage.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-rewards=Scripts/Assembly-CSharp/Assets/Scripts/UI/InGame/Rewards
-game_scripts=(unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,CharacterMenu,MapSelectionUi,MapGenerationController}.cs)
-managed=$(digest opends/unity "${game_scripts[@]}" "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs unity/OpenBonk/Assets/AndroidSplitLauncher unity/il2cpp-patches tools/refresh-preserved-runtime.py)
-native=$(digest opends/native/{opends_blit.c,survey.c,opends.h} native/lua/{build.sh,megabonk_lua.c,lua-5.4.9.tar.gz} tools/{build-android-texture-library,build-etc2-quality-jni}.py)
+. opends/studio/game-scripts.sh
+managed=$(digest opends/unity "${game_scripts[@]}" unity/OpenBonk/Assets/AndroidSplitLauncher unity/il2cpp-patches tools/refresh-preserved-runtime.py)
+native=$(digest opends/native/{build.sh,opends_blit.c,survey.c,opends.h,window_border.cpp} third_party/etcpak-0.9.15.tar.gz native/lua/{build.sh,megabonk_lua.c,lua-5.4.9.tar.gz} tools/{build-android-texture-library,build-etc2-quality-jni}.py)
 java=$(digest opends/panel_art.py opends/android opends/interop opends/stage.sh docs/fonts)
 build="$managed $native $java $seed"
 if [[ -f "$studio/player.apk" && -f "$studio/build.stamp" && $(<"$studio/build.stamp") == "$build $(sha256sum "$studio/player.apk" | cut -d" " -f1)" && ${1:-} != --rebuild ]]; then
@@ -69,15 +68,12 @@ if [[ ! -f "$studio/native.stamp" || $(<"$studio/native.stamp") != "$native" ]];
     cp "$tmp/out/libmegabonk_lua.so" "$libs/"
     python3 tools/build-etc2-quality-jni.py --target android --android-abi x86_64 --ndk "$player/NDK" --output "$tmp/libopenbonk_texture.so" > "$studio/texture.log" 2>&1
     cp "$tmp/libopenbonk_texture.so" "$libs/"
-    # Keep the production scalar tail for every pixel on non-NEON hosts.
-    sed '/#include <arm_neon.h>/d;/const uint32x4_t alpha_mask/d;/for (; x + 4 <= width;/,/^        }/d' opends/native/opends_blit.c > "$tmp/blit.c"
-    "$player/NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android26-clang" -O2 -Wall -Wextra -shared -fPIC -Wl,-z,max-page-size=16384 "$tmp/blit.c" opends/native/survey.c -Wl,-soname,libopends.so -Wl,--no-undefined -lm -ljnigraphics -o "$libs/libopends.so"
+    ANDROID_NDK_HOME="$player/NDK" bash opends/native/build.sh "$libs" x86_64
     echo "$native" >"$studio/native.stamp"
 fi
 if [[ ! -f "$studio/managed.stamp" || $(<"$studio/managed.stamp") != "$managed" || ${1:-} == --rebuild ]]; then
     echo 'Exporting Unity player and compiling x86-64 IL2CPP'
-    cp "${game_scripts[@]}" "$workspace/Assets/Scripts/Assembly-CSharp/"
-    cp "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs "$workspace/Assets/$rewards/"
+    stage_game_scripts "$workspace/Assets"
     for file in opends/unity/*.cs; do
         dest="$workspace/Assets/OpenDS"
         if [[ "$(basename "$file")" == OpenDsController.cs ]]; then dest="$dest/Readback"; fi

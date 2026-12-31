@@ -2,6 +2,7 @@
 #if (UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)) && !UNITY_EDITOR
 using System.Text.RegularExpressions;
 using Assets.Scripts.Saves___Serialization.Progression.Stats;
+using Assets.Scripts.Saves___Serialization.Progression.Achievements;
 using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using Assets.Scripts.UI.Localization;
 using UnityEngine;
@@ -46,7 +47,7 @@ namespace OpenDS
             if (!Valid(tile)) return null;
             var data = tile.characterData;
             if (!MyAchievements.IsUnlocked(data, out _))
-                return source=="hero" && !data.IsBlackedOutInCharacterSelectionScreen() ? data.GetIcon() : null;
+                return source=="hero" ? data.GetIcon() : null;
             switch (source) {
                 case "hero": return data.GetIcon();
                 case "weapon": return data.weapon ? data.weapon.GetIcon() : null;
@@ -55,11 +56,11 @@ namespace OpenDS
             }
         }
 
-        private static string Requirement(MyButtonCharacter tile, string fallback)
+        internal static string Requirement(UnlockableBase data, string fallback)
         {
-            var data = tile.characterData;
             var achievement = data.GetUnlockRequirement();
             string missing = "";
+            if (achievement && !achievement.IsVisible()) return "??";
             if (achievement && !MyAchievements.IsUnlocked(achievement)) {
                 missing = achievement.GetUnlockRequirement();
                 if (achievement.IsTrackingStat() && achievement.targetValue > 0) {
@@ -70,11 +71,12 @@ namespace OpenDS
             var prerequisite = data.GetUnlockableRequirement();
             if (prerequisite && !MyAchievements.IsPurchased(prerequisite)) {
                 if (missing.Length > 0) missing += " · ";
-                missing += LocalizationUtility.GetLocalizedString("Main Menu", "BUTTON_BUY_PURCHASE", "Purchase", false)
+                missing += prerequisite.IsUndiscoveredInMenus() ? "??" :
+                    LocalizationUtility.GetLocalizedString("Main Menu", "BUTTON_BUY_PURCHASE", "Purchase", false)
                     + " " + prerequisite.GetUnlockableTypeDisplayString() + " - " + prerequisite.GetName();
             }
             if (string.IsNullOrWhiteSpace(missing)) missing = fallback;
-            return Plain(string.IsNullOrWhiteSpace(missing) ? tile.cantUseCharacterReason : missing);
+            return Plain(missing);
         }
 
         internal static string Describe(MyButtonCharacter tile, CharacterMenu menu, out bool focused,
@@ -95,9 +97,11 @@ namespace OpenDS
             fields[0] = name;
             if (unlocked) {
                 var progress = SaveManager.Instance.progression.GetCharacterProgression(data.eCharacter);
+                string runs=LocalizationUtility.GetLocalizedString("Other", "RUNS", "Runs", false);
+                if(progress.numRuns==1 && runs=="Runs")runs="Run";
                 fields[1] = Plain(LocalizationUtility.GetLocalizedString("Other", "RANK", "Rank", false) + " "
                     + data.GetDisplayRank() + " · " + progress.numRuns + " "
-                    + LocalizationUtility.GetLocalizedString("Other", "RUNS", "Runs", false));
+                    + runs);
                 if (purchased) fields[2] = Plain(data.GetDescription());
                 if (data.weapon) {
                     fields[3] = Plain(data.weapon.GetName());
@@ -110,7 +114,7 @@ namespace OpenDS
                 if (!purchased) fields[7] = Plain(data.GetPrice().ToString("N0") + " "
                     + LocalizationUtility.GetLocalizedString("Other", "SILVER", "Silver", false));
             } else if (!hidden) {
-                fields[7] = Requirement(tile, requirements);
+                fields[7] = Requirement(data, string.IsNullOrWhiteSpace(requirements) ? tile.cantUseCharacterReason : requirements);
             }
             return string.Join("\n", fields);
         }

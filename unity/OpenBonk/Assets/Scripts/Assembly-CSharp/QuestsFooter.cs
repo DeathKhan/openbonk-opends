@@ -43,15 +43,16 @@ public class QuestsFooter : MonoBehaviour
 	{
 		if (questButton == null || questButton.achievement == null) return;
 		var achievement = questButton.achievement;
+		if (!achievement.CanShowInMenu()) { SetEmpty(); return; }
+		bool completed = achievement.IsCompleted() || achievement.IsClaimed();
 		if (achievementContainer != null) achievementContainer.SetAchievement(achievement);
 		if (t_description != null) t_description.text = achievement.GetUnlockRequirement();
 		if (t_unlock != null)
 		{
-			t_unlock.text = achievement.GetUnlockedString();
+			t_unlock.text = completed ? achievement.GetUnlockedString() : string.Empty;
 			t_unlock.gameObject.SetActive(!string.IsNullOrEmpty(t_unlock.text));
 		}
 		if (t_reward != null) t_reward.text = achievement.GetRewardString();
-		bool completed = achievement.IsCompleted();
 		if (checkMark != null) checkMark.SetActive(completed);
 		float ratio;
 		if (achievement.IsTrackingStat())

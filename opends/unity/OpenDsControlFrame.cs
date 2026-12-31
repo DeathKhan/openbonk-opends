@@ -9,7 +9,38 @@ namespace OpenDS
     // separate corner cursor. Neither graphic participates in hit testing.
     internal sealed class OpenDsControlFrame : MaskableGraphic
     {
+        internal const float CornerStroke = 3.5f;
         internal bool cornersOnly;
+        internal float OutwardTravel {get;private set;}
+        private static readonly Color32 Lit = new Color32(255,244,201,255);
+        private static readonly Color32 Dim = new Color32(179,171,141,255);
+#if UNITY_ANDROID
+        private float nextMotionCheck;
+        private bool motionEnabled = true;
+#endif
+
+        private void Update()
+        {
+            if (!cornersOnly) return;
+            float now = Time.unscaledTime;
+#if UNITY_ANDROID
+            if (now >= nextMotionCheck) {
+                nextMotionCheck = now + 1f;
+                using (var animator = new AndroidJavaClass("android.animation.ValueAnimator"))
+                    motionEnabled = animator.CallStatic<bool>("areAnimatorsEnabled");
+            }
+            if (!motionEnabled) {
+                OutwardTravel = 0f;
+                color = Lit;
+                return;
+            }
+#endif
+            // This mesh supplies its own vertex colours. Animate those colours
+            // independently of changes to the selected item or its detail panel.
+            float phase = .5f + .5f * Mathf.Cos(now * (2f * Mathf.PI / 1.8f));
+            OutwardTravel = 3f * (1f - phase);
+            color = Color32.Lerp(Dim, Lit, phase);
+        }
 
         private void Strip(VertexHelper mesh, float x0, float y0, float x1, float y1)
         {
@@ -27,7 +58,7 @@ namespace OpenDS
             mesh.Clear();
             var r=GetPixelAdjustedRect();
             float arm=Mathf.Min(17f, Mathf.Min(r.width,r.height)*.25f);
-            float t=Mathf.Min(cornersOnly ? 3.5f : 1.8f, arm);
+            float t=Mathf.Min(cornersOnly ? CornerStroke : 1.8f, arm);
             if (t<=0) return;
             if (!cornersOnly) {
                 Strip(mesh,r.xMin,r.yMin,r.xMax,r.yMin+t);

@@ -7,6 +7,15 @@ final class OpenDsOffers {
         DISABLED_TOOL=23, BUY=24, UNAFFORDABLE=25, CHEST=26, SHOP_BUY=28, SHOP_REFUND=29, UNLOCK_BUY=38, CHEST_OPEN=40, CHEST_TAKE=41, CHEST_LEAVE=42,
         ENCOUNTER=6, MICROWAVE=44, MICROWAVE_LOCKED=45, LEAVE=46, DECLINE=47, ENCOUNTER_LOCKED=48;
     static final int SETUP_DETAILS=79, SETUP_DETAILS_WITH_ART=80;
+    static final int MENU_BACK=39, OPEN_UNLOCKS=73, DASHBOARD_CLAIM=74;
+    static boolean shrine(String info) {
+        return info!=null && info.indexOf('\n')>0 && (info.startsWith("shrine2\t") || info.startsWith("shrine\t"));
+    }
+    static int titleEntry(String scene) {
+        if ("Shop".equals(scene)) return OpenDsShop.OPEN;
+        if ("Unlocks".equals(scene)) return OPEN_UNLOCKS;
+        return -1;
+    }
     static final int PAUSE_RESUME=81, PAUSE_MAP=82, PAUSE_SETTINGS=83, PAUSE_RESTART=84,
         PAUSE_EXIT=85, PAUSE_MAP_BACK=86, PAUSE_ACCEPT=87, PAUSE_CANCEL=88;
     static int exit(int[] kinds) {

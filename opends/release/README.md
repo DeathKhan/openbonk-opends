@@ -26,6 +26,27 @@ The signed check requires a single matching signer, the production ID, a version
 
 ## Personal DroidDeck installer
 
+On the handheld, **Install from DroidDeck** opens the installed game's folder. Approve it once. OpenDS checks the files, prepares the Android data and enables **Play**. The Game tab also accepts a Steam ZIP or a prepared Android import. Saves can be brought across separately with **Sync DroidDeck saves**.
+
+### Build and verify both platforms
+
+On Linux x86-64, install the [build prerequisites](../../docs/BUILD_QUICKSTART.md#prerequisites) and activate the project's Python environment. The following command builds the player and converter together. For this two-platform build, supply compatible Windows and Linux Steam folders. The handheld only needs its own installed copy.
+
+```sh
+python opends/release/droiddeck.py \
+    --game "$linux_game" --windows-game "$windows_game" \
+    --unity "$unity" --assetripper "$ripper" --json-jar "$json_jar" \
+    --keystore "$keystore" --alias "$key_alias" --output "$new_build"
+```
+
+The key alias must belong to your existing Android signing key. Signing prompts for its password. To verify an upgrade against a known certificate, set `OPENDS_RELEASE_CERT_SHA256` to its SHA-256 digest. Omit the two signing arguments to create an unsigned APK. Set `OPENDS_GRADLE_JDK` to JDK 17 when overriding Unity's Java installation and `ANDROID_HOME` to the Android SDK. Add `--check` to validate the inputs before starting the build.
+
+The signed result is `installer/OpenBonk-OpenDS-personal.apk` inside the output directory. Its checksum appears alongside it after both Steam inputs reconstruct the expected Android data. The command checks the Duo rendering profile and scans the final libraries and both conversion archives for paths from the build machine. A completed conversion can be reused with `--converter`. Use `--player` for a newer compiled player and `--programs` for previously built Unity post-processing bundles.
+
+This produces a personal APK with the Android-compiled game runtime, its matching metadata and conversion templates. The public APK and the personal installer have different first-run requirements.
+
+### Individual build stages
+
 Start with the OpenDS checkout, Python environment and staging step in the [Linux setup guide](../../docs/BUILD_QUICKSTART.md#build). Set `linux_game` and `windows_game` to the Steam install folders containing `Megabonk_Data`. Set `ripper`, `unity` and `json_jar` to the tools listed under [prerequisites](../../docs/BUILD_QUICKSTART.md#prerequisites). Choose four new directories outside the checkout for `converter`, `prepared`, `engine` and `personal`.
 
 To check the inputs before the long export, add `--check` to the first converter command. When Gradle needs to fetch missing dependencies, add `--gradle-online` to the build.
@@ -37,7 +58,7 @@ opends/local/source-converter.sh --game "$linux_game" --windows-game "$windows_g
     --application-id dev.opends.conversionresearch --output "$converter"
 
 player="$converter/dual-launcher/gradle"
-bash opends/release/prepared.sh "$player" "$prepared" 14 0.1.0-alpha.14.personal --duo-rendering
+bash opends/release/prepared.sh "$player" "$prepared" 15 0.1.0-alpha.15.personal --duo-rendering
 
 postprocessing_package="$converter/steam/build/workspace/Library/PackageCache/com.unity.postprocessing@3.4.0"
 "$OPENDS_PYTHON" tools/build-independent-postprocess-study.py --unity "$unity" \
@@ -48,7 +69,11 @@ opends/local/droiddeck.sh "$prepared/gradle" "$player" "$personal" \
     --unity-programs "$engine/bundles" "$converted_data"
 ```
 
-`--duo-rendering` selects threaded rendering and supplies worker counts of three foreground and two background workers when the export has no counts configured. This matches the Pocket Duo Lite Plus build. Omit the flag to keep another handheld's Unity render settings.
+`--duo-rendering` selects threaded rendering, supplies worker counts of three foreground and two background workers when the export has no counts configured, and sets the Unity mixer to 48 kHz with 512-sample blocks. The launcher recognizes the Retroid Pocket Duo Lite Plus at startup and gives Unity's main thread cores 3–7 and its graphics and job workers cores 3–6. Explicit Unity startup affinity arguments take precedence.
+
+Both packaging paths check the compiled minimap, ARM64 blitter, Unity settings and launcher arguments in the finished Duo-profiled APK. To repeat the check on a signed download, run `python3 opends/release/check_duo_profile.py path/to/installer.apk`.
+
+The quest dashboard and locked portraits also need the matching compiled Unity player. The prepared and DroidDeck packagers check the export for the quest visibility and silhouette methods before staging the Android menu.
 
 The Unity step builds the post-processing programs from package 3.4.0 in an empty project. The packager checks the resulting binaries against the Android player's shader objects and stores each match once.
 
@@ -74,7 +99,7 @@ signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
 On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. If an older DroidDeck build opens the file picker at its home screen, browse to the installed game's `Megabonk_Data` folder in DroidDeck. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
 
-The personal installer reads translated text, animation samples and texture mipmaps from the player's selected Steam installation. It checks the supported game version before conversion. The Android player still includes compiled game code, its matching IL2CPP metadata and other Unity resources. Public Alpha 12 accepts prepared Android data. [Handheld and Arch checks](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026)
+The personal installer reads translated text, animation samples and texture mipmaps from the player's selected Steam installation. It checks the supported game version before conversion. The Android player still includes compiled game code, its matching IL2CPP metadata and other Unity resources. Public Alpha 12 accepts prepared Android data. [Alpha 15 handheld and Arch checks](DUO-CHECKS.md#alpha-15-on-the-pocket-duo-lite-plus)
 
 ## Scope of the December 30 audit
 

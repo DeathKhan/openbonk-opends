@@ -10,22 +10,29 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/opends-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 javac --release 11 -cp "$ANDROID_JAR" -d "$TMP" \
-    "$ROOT"/android/*.java "$ROOT"/tests/{Route,Labels,Combat,Offers,Builds,Controls,Heroes,History}Test.java \
+    "$ROOT"/android/*.java "$ROOT"/tests/{Route,Labels,Combat,Offers,Builds,Controls,Heroes,History,LoadingBorder,PlayerArguments,Quest,Shop}Test.java \
     "$ROOT/interop/DualKitTalk.java" \
     "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherDroidDeck.java" \
     "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherGameFolder.java" \
     "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherSteamInventory.java" \
-    "$ROOT/tests/OpenDsDisplayFinderTest.java"
+    "$ROOT/tests/OpenDsDisplayFinderTest.java" \
+    "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherImportGate.java" "$ROOT/tests/ImportCompletionTest.java"
 
 java -cp "$TMP:$ANDROID_JAR" dev.opends.OpenDsDisplayFinderTest
+java -cp "$TMP" com.megabonk.launcher.ImportCompletionTest
 java -cp "$TMP" dev.opends.RouteTest
 java -cp "$TMP" dev.opends.LabelsTest
 java -cp "$TMP" dev.opends.CombatTest
 java -cp "$TMP" dev.opends.OffersTest
+java -cp "$TMP" dev.opends.ShopTest
 java -cp "$TMP" dev.opends.BuildsTest
 java -cp "$TMP" dev.opends.ControlsTest
 java -cp "$TMP:$ANDROID_JAR" dev.opends.HeroesTest
 java -cp "$TMP" dev.opends.HistoryTest
+java -cp "$TMP:$ANDROID_JAR" dev.opends.LoadingBorderTest
+java -cp "$TMP" dev.opends.PlayerArgumentsTest
+java -cp "$TMP" dev.opends.QuestTest
+python3 "$ROOT/release/test_duo_audio.py"
 # The Android SDK ships throw-only JSON stubs. Reuse the local Gradle cache when available.
 json_jar="${OPENDS_JSON_JAR:-$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json" -name 'json-[0-9]*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -print -quit 2>/dev/null || true)}"
 if [[ -f "$json_jar" ]]; then
@@ -67,7 +74,7 @@ if [[ "${OPENDS_CHECK_ANDROID:-0}" == 1 ]]; then
         exit 1
     fi
     nm -D --defined-only "$TMP/libopends.so" >"$TMP/symbols"
-    for symbol in opends_version opends_survey opends_explored Java_dev_opends_OpenDsNative_blitRgbaFlipped; do
+    for symbol in opends_version opends_survey opends_explored Java_dev_opends_OpenDsNative_blitRgbaFlipped Java_dev_opends_OpenDsNative_decodePanelTexture; do
         grep -q " T ${symbol}$" "$TMP/symbols"
     done
     # The preview socket and control scripts must never enter the production AAR.

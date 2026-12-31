@@ -20,12 +20,16 @@ SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / "Android/sdk"))
 BUILD_TOOLS = Path(os.environ.get("OPENDS_BUILD_TOOLS", SDK / "build-tools/36.0.0"))
 
 
+def check_notices(package):
+    for file, data in notices().items():
+        path = "assets/" + DEST + "/" + file
+        if path not in package.namelist() or package.read(path) != data:
+            raise ValueError("Missing or incorrect notice " + file)
+
+
 def contents(apk):
     with zipfile.ZipFile(apk) as package:
-        for file, data in notices().items():
-            path = "assets/" + DEST + "/" + file
-            if path not in package.namelist() or package.read(path) != data:
-                raise ValueError("Missing or incorrect notice " + file)
+        check_notices(package)
         for file in package.namelist():
             if file.endswith((".openbonk", "libopenbonk_texture.so")):
                 raise ValueError("Unexpected private converter component " + file)
@@ -35,12 +39,14 @@ def contents(apk):
                 raise ValueError("Unexpected preview or converter code in " + file)
 
 
-def identity(badging, index):
-    info = re.search(r"^package: name='([^']+)' versionCode='(\d+)'", badging, re.M)
+def identity(badging, index, *, version=None):
+    info = re.search(r"^package: name='([^']+)' versionCode='(\d+)'(?: versionName='([^']*)')?", badging, re.M)
     if not info or info[1] != "dev.opends.megabonk" or info[1] != index["package"]:
         raise ValueError("Not the production application ID")
     if int(info[2]) <= index["version_code"]:
         raise ValueError("Version code must increase before publishing")
+    if version and (int(info[2]), info[3]) != version:
+        raise ValueError("Packaged Android version differs from the requested version")
     if "application-debuggable" in badging:
         raise ValueError("Debuggable application")
     if re.findall(r"^native-code: (.+)$", badging, re.M) != ["'arm64-v8a'"]:

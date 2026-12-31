@@ -38,20 +38,29 @@ namespace OpenDS
         private static int Ticket() { if(++serial>=1048575)serial=1;return -(serial<<11); }
         internal bool OwnsMenu { get; private set; }
         internal void Release() { OwnsMenu=false;handoff=default; layer.Restore();cursor.Restore();backdrop.Restore(); }
+        internal void Inspect(bool inspecting) => layer.Inspect(inspecting);
         internal void Present(PanelHost host,OpenDsChoices choices) {
             OwnsMenu=false;
             var ui=AlwaysUi.Instance;
             if (ui && ui.dynamicWindows && ui.dynamicWindows.HasWindows()) { Release();return; }
             var language=OpenDsChoices.Language;
             var quests=OpenDsChoices.QuestWindow;
+            var shop=OpenDsChoices.ActiveShop;
+            var unlocks=OpenDsChoices.ActiveUnlocks;
             var s=Settings.Instance;
             bool settings=s && s.isActiveAndEnabled && !(s.resolutionWindow && s.resolutionWindow.activeInHierarchy);
-            if (!language && !quests && !settings) {Release();return;}
+            if (!language && !quests && !shop && !unlocks && !settings) {Release();return;}
             if (!host.Call<bool>("isPresenting")) {Release();return;}
             if (language && !main && MapController.IsMainMenu()) main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
-            var target=language ? ui.languageWindow.transform : quests ? quests.transform : s.transform;
-            int token=language || quests ? (choices.Title==(language ? "Language":"Quests") && choices.Tokens.Length>0 ? choices.Tokens[0] : 0)
-                : owner==s && ids.Length>0 ? ids[0] : 0;
+            Transform target;
+            string title;
+            if (language) { target=ui.languageWindow.transform; title="Language"; }
+            else if (quests) { target=quests.transform; title="Quests"; }
+            else if (shop) { target=OpenDsChoices.TitleMenu.tabShop.transform; title="Shop"; }
+            else if (unlocks) { target=unlocks.transform; title="Unlocks"; }
+            else { target=s.transform; title=null; }
+            int token=title!=null ? (choices.Title==title && choices.Tokens.Length>0 ? choices.Tokens[0] : 0)
+                                  : (owner==s && ids.Length>0 ? ids[0] : 0);
             if (!handoff.Reserve(target.GetInstanceID(),token,host.Call<int>("drawnSetup"),Time.unscaledTime)) {
                 layer.Restore();cursor.Restore();backdrop.Restore();return;
             }

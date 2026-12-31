@@ -13,7 +13,8 @@ import android.widget.TextView;
 final class OpenDsSkin {
     static final int BACK=0xff172425, INK=0xff091210, PAPER=0xfffffcf5, MUTED=0xffacc3b9,
             GOLD=0xffffd17a, BRONZE=0xff896f54, TRIM=0xffc1a275;
-    static final int NORMAL=0, NAV=1, ACTION=2, LEAVE=3, INSET=4, EDGE=5, LARGE=6, PRIMARY=7, OFFER=8, PLAY=9;
+    static final int NORMAL=0, NAV=1, ACTION=2, LEAVE=3, INSET=4, EDGE=5, LARGE=6, PRIMARY=7, OFFER=8, LOADING=10;
+    private static final int MENU_HIGHLIGHT=0xff368679;
     final Typeface type;
     final OpenDsGameArt art;
     final float density,scale;
@@ -48,7 +49,7 @@ final class OpenDsSkin {
         b.setGravity(Gravity.CENTER);b.setAllCaps(false);
         b.setPadding(dp(10),dp(7),dp(10),dp(9));
         b.setCompoundDrawablePadding(dp(7));
-        font(b,role==LARGE || role==PLAY || role==PRIMARY || role==LEAVE ? 29 : 24,PAPER);
+        font(b,role==LARGE || role==PRIMARY || role==LEAVE ? 29 : 24,PAPER);
         b.setTextColor(new android.content.res.ColorStateList(
             new int[][]{{-android.R.attr.state_enabled},{android.R.attr.state_selected},{}},
             new int[]{0xff92a7a0,0xfffff3bb,PAPER}));
@@ -81,48 +82,57 @@ final class OpenDsSkin {
         private final Paint paint=new Paint();
         final int role;
         private final int pixel;
-        private boolean selected,pressed,disabled,focused;
+        private boolean selected,pressed,disabled,activated,menuFocus;
         private final int faceColor;
         Face(int role,int pixel,int color) { this.role=role;this.pixel=pixel;faceColor=color; }
-        @Override public boolean isStateful() {return role!=EDGE && role!=INSET;}
+        @Override public boolean isStateful() {return role!=EDGE && role!=INSET && role!=LOADING;}
         @Override protected boolean onStateChange(int[] attrs) {
-            boolean s=false,p=false,d=true,f=false;
+            boolean s=false,p=false,d=true,a=false;
             for(int attr:attrs) {
                 if(attr==android.R.attr.state_enabled)d=false;
                 if(attr==android.R.attr.state_selected)s=true;
                 if(attr==android.R.attr.state_pressed)p=true;
-                if(attr==android.R.attr.state_focused || attr==android.R.attr.state_activated)f=true;
+                if(attr==android.R.attr.state_activated)a=true;
             }
-            if(s==selected && p==pressed && d==disabled && f==focused)return false;
-            selected=s;pressed=p;disabled=d;focused=f;
+            if(s==selected && p==pressed && d==disabled && a==activated)return false;
+            selected=s;pressed=p;disabled=d;activated=a;
             invalidateSelf();return true;
         }
+        void showMenuFocus() {menuFocus=true;invalidateSelf();}
+        private Bitmap sampledFace;
+        private int paperColor;
+        private int focusTint(int otherwise,Bitmap texture) {
+            if(!menuFocus || !activated || disabled)return otherwise;
+            int target=pressed?0xff2a7066:MENU_HIGHLIGHT;
+            if(texture==null)return target;
+            if(sampledFace!=texture) {
+                sampledFace=texture;
+                paperColor=texture.getPixel(texture.getWidth()/2,texture.getHeight()/2);
+            }
+            if(Color.alpha(paperColor)<128)return target;
+            // The simple button's paper is darker than the ornate button's.
+            // Match their visible interiors while preserving the baked shading.
+            return Color.rgb(tintChannel(Color.red(target),Color.red(paperColor)),
+                    tintChannel(Color.green(target),Color.green(paperColor)),
+                    tintChannel(Color.blue(target),Color.blue(paperColor)));
+        }
+        private int tintChannel(int target,int paper) {return paper>0?Math.min(255,(target*255+paper/2)/paper):target;}
         private void rect(Canvas c,float l,float t,float r,float b,int color) {
             paint.setColor(color);c.drawRect(l,t,r,b,paint);
         }
-        private void slab(Canvas c,int w,int h,int x,int y,int z,int cut,int color) {
-            int a=pixel;
-            rect(c,x+cut,y,w-x-cut,h-z,color);
-            rect(c,x+a,y+a,w-x-a,h-z-a,color);
-            rect(c,x,y+cut,w-x,h-z-cut,color);
-        }
-        private void corner(Canvas c,int x,int y,int dx,int dy) {
-            c.save();c.translate(x,y);c.scale(dx*pixel,dy*pixel);
-            rect(c,1,1,9,9,INK);rect(c,2,2,8,8,BRONZE);
-            rect(c,2,2,8,3,TRIM);rect(c,2,2,3,8,TRIM);
-            rect(c,4,4,7,7,INK);rect(c,4,4,6,6,GOLD);
-            c.restore();
-        }
-        private void focusCorners(Canvas c,int w,int h) {
-            if(!focused || disabled)return;
-            float inset=pixel, arm=Math.min(12*pixel, Math.min(w,h)*.25f), stroke=2*pixel;
+        // Called by the panel after it has drawn all siblings. A button's own
+        // display list clips at its border, which would cut off these brackets.
+        void drawFocusOutside(Canvas c,Rect bounds,float travel) {
+            int gap=Math.max(1,dp(.5f)), stroke=Math.max(2,dp(2));
+            float outside=gap+stroke+dp(1.5f)*travel;
+            float arm=Math.min(dp(menuFocus?14:12),Math.min(bounds.width(),bounds.height())*.28f);
             for (int i=0; i<4; i++) {
                 boolean left=(i&1)==0, top=(i&2)==0;
                 c.save();
-                c.translate(left?0:w,top?0:h);
+                c.translate(left?bounds.left-outside:bounds.right+outside,top?bounds.top-outside:bounds.bottom+outside);
                 c.scale(left?1:-1,top?1:-1);
-                rect(c,inset,inset,inset+arm,inset+stroke,0xfffff4c9);
-                rect(c,inset,inset+stroke,inset+stroke,inset+arm,0xfffff4c9);
+                rect(c,0,0,arm,stroke,0xfffff4c9);
+                rect(c,0,stroke,stroke,arm,0xfffff4c9);
                 c.restore();
             }
         }
@@ -136,6 +146,11 @@ final class OpenDsSkin {
             return tint;
         }
         private boolean gameSurface(Canvas c,int w,int h) {
+            if (role==LOADING) {
+                rect(c,0,0,w,h,BACK);
+                art.nine(c,art.border,w,h,20,dp(22),null);
+                return true;
+            }
             if (role==EDGE || role==INSET) {
                 if (art.border==null) return false;
                 if(faceColor!=0 && art.offer!=null)art.nine(c,art.offer,w,h,15,dp(15),filter(faceColor));
@@ -143,16 +158,18 @@ final class OpenDsSkin {
                 art.nine(c,art.border,w,h,20,dp(role==EDGE?22:16),null);
                 return true;
             }
-            boolean ornate=role==LARGE || role==LEAVE || role==PRIMARY || role==OFFER || role==PLAY;
+            boolean ornate=role==LARGE || role==LEAVE || role==PRIMARY || role==OFFER;
+            if (role==OFFER && art.offer==null) return false;
             Bitmap face=ornate ? art.action : art.button;
             if (face==null) return false;
-            int tint=role==LEAVE?0xff96473d:role==PRIMARY?0xff4271b0:(role==ACTION || role==PLAY)?0xff368679:
+            int tint=role==LEAVE?0xff96473d:role==PRIMARY?0xff4271b0:role==ACTION?MENU_HIGHLIGHT:
                     ornate?0xff365250:0xff355250;
             if (selected) tint=0xff236772;
             if (role==OFFER) tint=0xff302e2e;
             if (faceColor!=0) tint=faceColor;
             if (disabled) tint=faceColor==0?0xff363634:(0xff000000|((faceColor & 0x00fefefe) >> 1));
             if (pressed) tint=0xff23565d;
+            tint=focusTint(tint,role==OFFER?art.offer:face);
             if (role==OFFER && art.offer!=null) {
                 art.nine(c,art.offer,w,h,15,dp(15),filter(tint));
                 art.nine(c,art.border,w,h,20,dp(18),null);
@@ -160,7 +177,6 @@ final class OpenDsSkin {
                 art.nine(c,face,w,h,20,dp(18),filter(tint));
                 art.nine(c,art.border,w,h,20,dp(18),null);
             } else art.nine(c,face,w,h,7,dp(9),filter(tint));
-            focusCorners(c,w,h);
             return true;
         }
         @Override public void draw(Canvas c) {
@@ -168,32 +184,18 @@ final class OpenDsSkin {
             if(w<a*10 || h<a*10) return;
             c.save();c.translate(b.left,b.top);
             if(gameSurface(c,w,h)){c.restore();return;}
-            if(role==EDGE || role==INSET) {
-                int face=role==EDGE?BACK:faceColor!=0?faceColor:0xff1b302d;
-                rect(c,0,0,w,h,INK);slab(c,w,h,a,a,a,3*a,role==EDGE?TRIM:0xff635e4d);
-                slab(c,w,h,2*a,2*a,2*a,2*a,role==EDGE?0xff655644:face);
-                slab(c,w,h,3*a,3*a,3*a,a,face);
-            } else {
-                int color=role==LEAVE?0xff884338:role==NAV?0xff22434a:
-                        role==PRIMARY?0xff4279b7:role==LARGE?0xff304d49:(role==ACTION || role==PLAY)?0xff24645f:0xff293f3c;
-                if(selected)color=0xff236772;
-                if(faceColor!=0)color=faceColor;
-                if(disabled)color=0xff222c2b;
-                if(pressed)color=0xff18505a;
-                int y=pressed?2*a:0;
-                int shadow=pressed?2*a:4*a;
-                slab(c,w,h,0,y,0,5*a,0xff070f0e);
-                slab(c,w,h,a,y+a,a,4*a,0xff101c1b);
-                slab(c,w,h,a,y+a,shadow,4*a,selected?0xff62b3b0:
-                    (role==LARGE || role==PLAY)?0xffa08b6b:role==LEAVE?0xffb26a57:disabled?0xff38413e:0xff49625a);
-                slab(c,w,h,2*a,y+2*a,shadow+a,3*a,color);
-                if (!disabled&&!pressed)rect(c,5*a,2*a,w-5*a,3*a,0x24f7ffff);
-            }
-            if(role==EDGE || role==LARGE || role==LEAVE || role==PLAY || role==PRIMARY || selected) {
-                corner(c,0,0,1,1);corner(c,w,0,-1,1);
-                corner(c,w,h,-1,-1);corner(c,0,h,1,-1);
-            }
-            focusCorners(c,w,h);
+            // Keep controls usable if the player supplies a different asset layout.
+            // A missing texture must never flash a different ornamental frame.
+            int fill=role==EDGE?BACK:role==INSET?0xff1b302d:role==LEAVE?0xff884338:
+                    role==PRIMARY?0xff4279b7:role==ACTION?0xff24645f:0xff293f3c;
+            if(faceColor!=0)fill=faceColor;
+            if(selected)fill=0xff236772;
+            if(pressed)fill=0xff18505a;
+            if(disabled && role!=EDGE && role!=INSET)fill=0xff222c2b;
+            fill=focusTint(fill,null);
+            rect(c,0,0,w,h,fill);
+            if (art.border!=null && (role==LARGE || role==LEAVE || role==PRIMARY || role==OFFER))
+                art.nine(c,art.border,w,h,20,dp(18),null);
             c.restore();
         }
         @Override public void setAlpha(int a) {}
