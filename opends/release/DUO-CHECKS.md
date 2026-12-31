@@ -53,6 +53,14 @@ Both personal installers prepared the same Windows Steam installation through An
 
 Battery temperature at the start and end of the conversions was 28 °C. Android reported thermal status 0 at each endpoint. These are single measurements of setup on this handheld.
 
+### Alpha 14 shrine and selector checks
+
+The signed personal update installed on the Pocket Duo Lite Plus with all six existing save files intact. On the upper screen, the focus fill moved between Fox and Sir Oofie and between Forest and the locked Desert. Each previous choice returned to its ordinary background. The Arch rig measured three pixels of corner travel on each screen at 1920 × 1080 above and 1280 × 960 below. The lower cursor stayed still with Android animations disabled.
+
+A separate installation of the same personal player and converter started on the Duo with empty app data and no prepared game files. **Install from DroidDeck** opened the installed Windows game's `Megabonk_Data` folder. About 3 minutes 26 seconds after folder approval, the Android data matched `ef8c792656b0b0c844a4b8394ae18b89872da7ffbbf41c7a367da8c2a83116c1` and the companion ZIP was present. Play opened a fresh Forest run with the live map below. The GitHub Alpha 12 launcher requires prepared data on first use. The Alpha 14 installer release on GitHub has source only.
+
+On Arch, Balance displayed each stat gain with its sacrifice. B dismissed the offers. Charge displayed the rarity of all three rolls. Selecting the Greed trade paid the displayed 15 gold. All three Moai item images were present on the first published frame. Opening a ready quest and backing out preserved its reward. Separate touch and gamepad claims in a disposable profile each paid exactly once.
+
 ## Alpha 12
 
 30 December 2026 · Pocket Duo Lite Plus
