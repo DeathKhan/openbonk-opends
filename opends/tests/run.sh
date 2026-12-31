@@ -15,9 +15,11 @@ javac --release 11 -cp "$ANDROID_JAR" -d "$TMP" \
     "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherDroidDeck.java" \
     "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherGameFolder.java" \
     "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherSteamInventory.java" \
-    "$ROOT/tests/OpenDsDisplayFinderTest.java"
+    "$ROOT/tests/OpenDsDisplayFinderTest.java" \
+    "$ROOT/../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherImportGate.java" "$ROOT/tests/ImportCompletionTest.java"
 
 java -cp "$TMP:$ANDROID_JAR" dev.opends.OpenDsDisplayFinderTest
+java -cp "$TMP" com.megabonk.launcher.ImportCompletionTest
 java -cp "$TMP" dev.opends.RouteTest
 java -cp "$TMP" dev.opends.LabelsTest
 java -cp "$TMP" dev.opends.CombatTest
