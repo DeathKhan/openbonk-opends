@@ -4,7 +4,7 @@ Play Megabonk on the upper screen. Track a chest on the map below, then compare 
 
 [**Download Alpha 12 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.12) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
 
-Alpha 12 needs an ARM64 Android handheld and game data already prepared for Android. If your only copy of Megabonk is in DroidDeck or Steam, direct installation from that copy is still in development. DualKit is optional.
+The Alpha 12 download needs an ARM64 Android handheld and game data already prepared for Android. DualKit is optional. If you build OpenDS yourself, you can install from your existing DroidDeck copy on first launch. [Build the personal DroidDeck installer](opends/release/README.md#personal-droiddeck-installer)
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>
@@ -44,7 +44,7 @@ If another app takes the lower display, your map or upgrade choices move up. Wit
 
 <img src="docs/shots/restore-panel.png" width="420" alt="Restore both screens under the OpenBonk OpenDS name in the DualKit switcher">
 
-In the development build with DualKit 0.1.36, the switcher has a dedicated button next to **OpenBonk OpenDS**. Choose **Use top only** to free the lower display or **Use both screens** to restore the companion. This changes the current game session. The next launch uses your saved display setting.
+With a compatible OpenDS build and DualKit 0.1.38, the switcher has a button next to **OpenBonk OpenDS**. Choose **Top only** to free the lower display or **Use both** to restore the companion. This changes the current game session. The next launch uses your saved display setting.
 
 Without DualKit, return the lower display to Home. If the map stays above, choose **Use lower screen** in the game menu. **Settings → Single screen** keeps the lower display free.
 

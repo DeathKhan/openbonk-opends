@@ -115,7 +115,7 @@ def commands(a):
     localization = getattr(a, 'localization_cab', False)
     small_localization = ['--small-fragments'] if getattr(a, 'localization_small', False) else []
     if localization:
-        py('normalize Android localization', 'experimental-localization-obb-plan.py', '--steam-data', steam, '--obb', a.runtime_obb, '--platform', a.platform, '--output', out / 'localization-normalized', *small_localization)
+        py('normalize Android localization', 'experimental-localization-obb-plan.py', '--steam-data', steam, '--obb', a.runtime_obb, '--platform', a.platform, '--output', out / 'localization-normalized', '--android-only', *small_localization)
     py('individual Steam audio', 'experimental-steam-audio.py', '--steam-data', steam, '--obb', out / 'localization-normalized/converted.obb' if localization else a.runtime_obb, '--output', out / 'individual-audio.obb')
     py('packed Steam audio', 'experimental-packed-steam-audio.py', '--steam-data', steam, '--obb', out / 'individual-audio.obb', '--output', out / 'packed-audio.obb')
     py('converted textures', 'experimental-converted-textures.py', '--steam-data', steam, '--obb', out / 'packed-audio.obb', '--output', out / 'texture-study', *(['--quality-library', hostlib] if quality else []), *(['--normal-fallback'] if normal_fallback else []), *(['--font-fallback'] if getattr(a, 'font_fallback', False) else []), *(['--resource-fallback'] if getattr(a, 'resource_fallback', False) else []), *(['--nodraw-fallback'] if getattr(a, 'nodraw_fallback', False) else []), *(['--atlas-fallback'] if getattr(a, 'atlas_fallback', False) else []), *(['--lightmap-fallback'] if getattr(a, 'lightmap_fallback', False) else []), *(['--emission-fallback'] if getattr(a, 'emission_fallback', False) else []), *(['--fox-fallback'] if getattr(a, 'fox_fallback', False) else []), *(['--bounded-fallback'] if getattr(a, 'bounded_fallback', False) else []), *(['--shadow-fallback'] if getattr(a, 'shadow_fallback', False) else []), *(['--emoji-fallback'] if getattr(a, 'emoji_fallback', False) else []), *(['--shared0-sdf'] if getattr(a, 'shared0_fonts', False) else []))
@@ -170,7 +170,7 @@ def commands(a):
     classes = ['SteamPlannedMeshes.java', 'SteamPlannedTextures.java', 'SteamPackedAudio.java', 'SteamGeneratedAudio.java',
                'SteamPlannedObjectsCheck.java', 'SteamPlannedAnimationsCheck.java', 'SteamPlannedCubemapsCheck.java',
                'SteamPlannedMeshesCheck.java', 'SteamPlannedTexturesCheck.java', 'SteamPartialRgbaCheck.java', 'SteamPackedAudioCheck.java', 'SteamGeneratedAudioCheck.java']
-    if localization: classes += ['SteamUnityFs.java', 'SteamLocalizationCab.java', 'SteamLocalizationObb.java']
+    if localization: classes += ['SteamUnityFs.java', 'SteamLocalizationCab.java', 'SteamEnginePrograms.java', 'SteamLocalizationObb.java']
     steps.append(('compile preparation checks', [*prefix, str(jdk / 'bin/javac'), '--release', '8', '-cp', str(a.json_jar), '-d', str(out / 'classes'),
                   str(FIXTURES / 'SteamConvertedTextures.java'), str(FIXTURES / 'SteamCubemapResources.java'), *[str(JAVA / name) for name in classes], *([str(TOOLS / 'unityfs-check/com/openbonk/dataprep/LocalizationObbCheck.java')] if localization else [])]))
     obj = results / 'after-objects.obb'; anim = results / 'after-animation.obb'; cube = results / 'after-cubemap.obb'

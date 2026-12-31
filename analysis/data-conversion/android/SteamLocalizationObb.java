@@ -33,14 +33,19 @@ public final class SteamLocalizationObb {
     }
     private static final class Row {String source;byte[] plan,planHash;}
     public static void restore(File template,File steam,File planFile,String trustedHash,File output)throws IOException {
+        restore(template,steam,planFile,trustedHash,output,null);
+    }
+    public static void restore(File template,File steam,File planFile,String trustedHash,File output,
+                               SteamEnginePrograms.Files programFiles)throws IOException {
         Path target=output.toPath().toAbsolutePath(),parent=target.getParent();
         if(parent==null||!Files.isDirectory(parent)||Files.exists(target,LinkOption.NOFOLLOW_LINKS)||!steam.isFile()||steam.length()<=0||steam.length()>MAX_OBB||!planFile.isFile())throw new IOException("invalid files");
         byte[] data=read(new FileInputStream(planFile),planFile.length(),MAX_PLAN);
         if(trustedHash==null||!trustedHash.matches("[0-9a-f]{64}")||!hex(sha().digest(data)).equals(trustedHash))throw new IOException("plan checksum differs");
-        Map<String,Row> rows=new HashMap<>(); String templateHash;
+        Map<String,Row> rows=new HashMap<>(); String templateHash; SteamEnginePrograms programs=null;
         try{
             JSONObject plan=new JSONObject(new String(data,"UTF-8"));
             if(plan.getInt("schema")!=1||!plan.getString("kind").equals("experimental-localization-cab-obb"))throw new IOException("unsupported plan");
+            if(plan.has("engine_programs")) programs=new SteamEnginePrograms(plan.getJSONObject("engine_programs"),programFiles);
             String platform=plan.getString("platform"),folder=platform.equals("linux")?"StandaloneLinux64":platform.equals("windows")?"StandaloneWindows64":null;
             if(folder==null)throw new IOException("invalid platform");templateHash=plan.getString("template_sha256");
             if(!templateHash.matches("[0-9a-f]{64}"))throw new IOException("invalid template checksum");
@@ -76,13 +81,19 @@ public final class SteamLocalizationObb {
                     if(row!=null){
                         byte[] old=read(input.getInputStream(e),size,MAX_BUNDLE);ZipEntry src=found.get(row.source);
                         byte[] original=read(sources.getInputStream(src),src.getSize(),MAX_BUNDLE);
-                        patched=SteamLocalizationCab.restore(old,original,row.plan,row.planHash);CRC32 c=new CRC32();c.update(patched);crc=c.getValue();size=patched.length;restored.add(name);
+                        patched=SteamLocalizationCab.restore(old,original,row.plan,row.planHash);restored.add(name);
+                    }else if(programs!=null && programs.has(name)){
+                        patched=programs.restore(name,read(input.getInputStream(e),size,MAX_BUNDLE));
+                    }
+                    if(patched!=null){
+                        CRC32 c=new CRC32();c.update(patched);crc=c.getValue();size=patched.length;
                     }
                     if(crc<0)throw new IOException("missing CRC");ZipEntry dest=new ZipEntry(name);dest.setTime(0);dest.setMethod(ZipEntry.STORED);dest.setSize(size);dest.setCompressedSize(size);dest.setCrc(crc);out.putNextEntry(dest);
                     if(patched!=null)out.write(patched);else try(InputStream in=input.getInputStream(e)){byte[] b=new byte[65536];long left=size;while(left>0){int n=in.read(b,0,(int)Math.min(left,b.length));if(n<0)throw new EOFException();if(n>0){out.write(b,0,n);left-=n;}}if(in.read()!=-1)throw new IOException("oversized entry");}
                     out.closeEntry();
                 }
             }
+            if(programs!=null) programs.finish();
             if(!restored.equals(rows.keySet()))throw new IOException("missing template bundle");
             Files.move(temp,target);committed=true;
         }finally{if(!committed)Files.deleteIfExists(temp);}

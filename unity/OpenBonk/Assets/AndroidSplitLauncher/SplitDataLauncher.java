@@ -1393,8 +1393,11 @@ public final class SplitDataLauncher extends Activity {
         play.setEnabled(ready);
         if (steamUi != null) { steamUi.setDataReady(ready); steamUi.setEnabled(true); }
         mods.setEnabled(true); importModButton.setEnabled(true); onlineMods.setEnabled(true); updateButton.setEnabled(!LauncherOnlineUi.UPDATE.snapshot().busy);
-        (ready ? play : !convertsGameFiles() ? choose
-            : readableFolder != null ? useDroidDeck : chooseSteam).requestFocus();
+        Button primary = choose;
+        if (convertsGameFiles()) {
+            primary = preferGameFolder() ? useDroidDeck : chooseSteam;
+        }
+        (ready ? play : primary).requestFocus();
     }
 
     private void setImportBusy() {
@@ -2008,18 +2011,19 @@ public final class SplitDataLauncher extends Activity {
             message.setText(es ? "No se pudo abrir la carpeta. Elegí un ZIP." : "Couldn’t open a folder. Choose a game ZIP.");
         }
     }
+    private boolean preferGameFolder() {
+        return readableFolder != null || LauncherDroidDeck.provider(this) != null;
+    }
     private void showFolderSource() {
         if (!convertsGameFiles()) return;
         boolean saved = readableFolder != null;
         boolean deck = saved ? LauncherDroidDeck.AUTHORITY.equals(readableFolder.getAuthority())
                              : LauncherDroidDeck.provider(this) != null;
         changeGameFolder.setVisibility(saved && useDroidDeck.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
-        useDroidDeck.setText(saved
-            ? (deck ? (es ? "Usar instalación de DroidDeck" : "Use DroidDeck install")
-                    : (es ? "Usar carpeta del juego" : "Use game folder"))
-            : (deck ? (es ? "Buscar en DroidDeck" : "Find in DroidDeck")
-                    : (es ? "Elegir carpeta del juego" : "Choose game folder")));
-        boolean first = deck || saved;
+        useDroidDeck.setText(deck ? (es ? "Instalar desde DroidDeck" : "Install from DroidDeck")
+            : saved ? (es ? "Usar carpeta del juego" : "Use game folder")
+                    : (es ? "Elegir carpeta del juego" : "Choose game folder"));
+        boolean first = preferGameFolder();
         styleButton(useDroidDeck, !dataReady && first);
         styleButton(chooseSteam, !dataReady && !first);
         android.view.ViewGroup actions = (android.view.ViewGroup)chooseSteam.getParent();

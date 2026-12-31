@@ -67,7 +67,8 @@ final class LauncherDiagnosticGenerator implements LauncherPreparedSteamImport.G
      File localizationPlan=temp.resolve("localization-plan.json").toFile();partialTemplate=temp.resolve("localization-intermediate.obb").toFile();
      try(InputStream in=context.getAssets().open(researchRoot+"localization-plan.json")){copy(in,localizationPlan,4L*1024*1024);}
      if(progress!=null)progress.accept("Preparando idiomas");
-     SteamLocalizationObb.restore(template,steam,localizationPlan,localizationExpected,partialTemplate);
+     SteamLocalizationObb.restore(template,steam,localizationPlan,localizationExpected,partialTemplate,
+          id -> context.getAssets().open(ROOT+"unity-programs/"+id));
      Files.delete(template.toPath());
     }
     if(mode.equals("OPENBONK_GENERATED_AUDIO_RESEARCH_V8")||mode.equals("OPENBONK_GENERATED_AUDIO_RESEARCH_V9")){

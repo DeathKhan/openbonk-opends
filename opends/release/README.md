@@ -22,6 +22,34 @@ python3 opends/release/check.py "$signed_apk"
 
 The signed check requires a single matching signer, the production ID, a version code above the currently advertised release, ARM64 and the expected content. It rejects the preview, private templates, missing notices, debug builds and unexpected storage or phone permissions. It reads the local update index and does not publish. The existing update workflow separately validates the published file before advertising it.
 
+## Personal DroidDeck installer
+
+Build the converter from your copy of Megabonk using the [developer prerequisites and supported Steam version](../../docs/BUILD_QUICKSTART.md). The following preset reads localization tables, textures, meshes and animations from the selected game files at install time. It uses the existing Android player conversion rules. On the build machine, set `OPENDS_PYTHON` to the Python interpreter in the conversion environment.
+
+```sh
+opends/local/source-converter.sh --game "$linux_game" --windows-game "$windows_game" \
+    --assetripper "$ripper" --unity "$unity" --json-jar "$json_jar" \
+    --application-id dev.opends.conversionresearch --output "$converter"
+opends/local/droiddeck.sh "$prepared/gradle" "$converter/dual-launcher/gradle" "$personal"
+```
+
+When upgrading a player made with the earlier converter, its game data can have a different checksum. Pass `--equivalent-data "$previous_final_obb" "$converter/research/canonical/final.obb"` to the second command. The builder checks every retained entry, compares the decompressed Unity localization data, and verifies the Android catalog before accepting removal of desktop duplicates. It keeps the earlier checksum so existing installs and manual imports continue to work. A changed game asset requires a matching player build.
+
+To use Unity's post-processing programs in both platform conversions, build them once from the local Unity 3.4.0 post-processing package in an empty project. Run the following before assembling the personal APK, then pass `--unity-programs "$engine/bundles" "$converter/research/canonical/final.obb"` to `droiddeck.sh`.
+
+```sh
+"$OPENDS_PYTHON" tools/build-independent-postprocess-study.py --unity "$unity" \
+    --package "$postprocessing_package" --output "$engine" --vulkan-pretransform --include-compute --verify-pinned
+```
+
+The builder checks the independent program binaries against the matching shader objects in your Android player. The installer stores each matching program once and uses it while preparing your local game data. The Android-specific programs come from Unity's package.
+
+Sign `$personal/OpenDS-DroidDeck-personal-unsigned.apk` with your existing key. For a clean install test alongside your everyday app, pass `--test` and use a separate output directory. The test app has its own game data, saves and Android folder permissions.
+
+On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
+
+The converter reads translated values by table and entry ID from the selected Steam installation, including tables that Unity renamed between exports. It keeps Android edits when a source value differs. The personal APK still includes partially filled Unity data for other resources. Keep this build in your own library.
+
 ## Scope of the December 30 audit
 
 The prepared 0.1.0-alpha.1 candidate passed the native linkage and content checks, Android lint and alignment. Two isolated Gradle assemblies from the same compiled Unity export produced the same entry names. Only libgame and libswappywrapper differed in payload, with matching executable sections. This is not a second clean Unity export. The signed candidate verified with one signer under Android v2 and v3. All 499 signed entries were scanned with no local home path matches. A path scan cannot detect every kind of private data.

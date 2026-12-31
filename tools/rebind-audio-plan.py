@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,6 +49,35 @@ def references_localization(value):
     return False
 
 
+def check_entries(original, canonical, *, normalize_localization=False, allow_unused_desktop=False):
+    """Compare everything the player reads, including names and order."""
+    normalized = 0
+    with zipfile.ZipFile(original) as a, zipfile.ZipFile(canonical) as b:
+        names = a.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError('archive entry lists differ')
+        other_names = b.namelist()
+        missing = set(names) - set(other_names)
+        if missing and allow_unused_desktop:
+            unused = runpy.run_path(str(ROOT / 'tools/android_addressables.py'))['unused_desktop_locales'](a)
+            if not missing <= unused:
+                raise ValueError('removed a resource used by the player')
+            names = [name for name in names if name not in missing]
+        if names != other_names:
+            raise ValueError('archive entry lists differ')
+        for name in names:
+            with a.open(name) as x, b.open(name) as y:
+                if hash_stream(x) == hash_stream(y):
+                    continue
+            if normalize_localization and LOCALIZATION.fullmatch(name):
+                if max(a.getinfo(name).file_size, b.getinfo(name).file_size) <= 32 * 1024 * 1024:
+                    if localization_equivalent(a.read(name), b.read(name)):
+                        normalized += 1
+                        continue
+            raise ValueError(f'archive content differs: {name}')
+    return normalized
+
+
 def rebind(plan, original, canonical, output, normalize_localization=False):
     data = json.loads(plan.read_text())
     if (data.get('schema') != 1 or data.get('kind') not in ('experimental-steam-audio-offsets', 'experimental-packed-steam-audio-offsets', 'experimental-converted-steam-texture-offsets', 'experimental-steam-mesh-buffer-offsets', 'experimental-converted-steam-cubemap-offsets', 'experimental-animation-fragment-mask', 'experimental-exact-steam-object-offsets', 'experimental-partial-rgba-texture-offsets') or
@@ -55,15 +85,7 @@ def rebind(plan, original, canonical, output, normalize_localization=False):
         raise ValueError('plan does not match original template')
     if normalize_localization and references_localization(data.get('records')):
         raise ValueError('plan modifies Android localization bundles')
-    with zipfile.ZipFile(original) as a, zipfile.ZipFile(canonical) as b:
-        names = a.namelist()
-        if len(names) != len(set(names)) or names != b.namelist():
-            raise ValueError('archive entry lists differ')
-        for name in names:
-            with a.open(name) as x, b.open(name) as y:
-                if hash_stream(x) != hash_stream(y):
-                    if not normalize_localization or not LOCALIZATION.fullmatch(name) or a.getinfo(name).file_size > 32*1024*1024 or b.getinfo(name).file_size > 32*1024*1024 or not localization_equivalent(a.read(name), b.read(name)):
-                        raise ValueError('archive content differs')
+    check_entries(original, canonical, normalize_localization=normalize_localization)
     data['template_sha256'] = hash_file(canonical)
     with output.open('x', encoding='utf-8') as target:
         json.dump(data, target, separators=(',', ':'))

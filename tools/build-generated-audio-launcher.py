@@ -619,6 +619,14 @@ def main():
     launcher = source / 'com/megabonk/launcher'
     dataprep = source / 'com/openbonk/dataprep'
     overlay_launcher_sources(ROOT, source)
+
+    # The Java activity and OpenDS host share an API. An older cached player may
+    # have a valid IL2CPP runtime but an AAR from before the current activity.
+    bridge = library / 'libs/opends.aar'
+    if bridge.is_file():
+        staged = output / 'opends-host'
+        subprocess.run(['bash', str(ROOT / 'opends/stage.sh'), str(staged)], check=True)
+        shutil.copyfile(staged / 'Plugins/Android/opends.aar', bridge)
     if a.obb_migration_library:
         migration_library = a.obb_migration_library.expanduser().resolve(strict=True)
         native_dir = library / 'src/main/jniLibs/arm64-v8a'
