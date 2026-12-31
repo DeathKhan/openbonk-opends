@@ -33,7 +33,7 @@ for path in unity/OpenBonk/Assets/AndroidSplitLauncher/*.java; do
 done
 bash opends/stage.sh "$out/Assets"
 cp "$out/Assets/Plugins/Android/opends.aar" "$project/unityLibrary/libs/"
-python3 - "$project/launcher/build.gradle" "$code" "$version" <<'PY'
+python3 - "$project/launcher/build.gradle" "$code" "$version" "$project/$main/assets/bin/Data/boot.config" <<'PY'
 from pathlib import Path
 import re
 import sys
@@ -48,6 +48,17 @@ s = re.sub(r"(?m)^[ \t]*signingConfig signingConfigs.debug[ \t]*$", "", s)
 if "signingConfig " in s:
     raise ValueError("Unexpected Gradle signing configuration")
 path.write_text(s)
+
+boot = Path(sys.argv[4])
+if boot.is_file():
+    cfg = boot.read_text()
+    cfg = re.sub(r"(?m)^gfx-disable-mt-rendering=1$", "gfx-disable-mt-rendering=0", cfg)
+    for k, v in (("job-worker-count", "3"), ("background-job-worker-count", "2")):
+        if not re.search(rf"(?m)^{re.escape(k)}=", cfg):
+            if cfg and not cfg.endswith("\n"):
+                cfg += "\n"
+            cfg += f"{k}={v}\n"
+    boot.write_text(cfg)
 PY
 (
     cd "$project"

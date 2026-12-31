@@ -430,8 +430,10 @@ namespace OpenDS
             if (mode == 0) { combat.Clear(host); frames.enabled = false; return; }
             combat.Tick(host, player.transform);
             bool useStage = mode == 2 && stage;
+            Camera minimap = camera;
             if (useStage) camera = stage;
-            Camera extra = (useStage ? !survey.StageLive : (mode & 8) != 0 && camera.orthographic) ? camera : null;
+            Camera extra = camera.orthographic ? camera : null;
+            float coverage = (!useStage && (mode & 8) != 0) ? 3f : 1f;
             frames.playerSource = player.transform;
             if (!frames.enabled || frames.mapRenderTexture != camera.targetTexture ||
                 frames.headingSource != camera.transform || frames.overview != useStage || frames.extraSource != extra) {
@@ -440,6 +442,10 @@ namespace OpenDS
                 host.Call("resetMapFrame");
             }
             frames.extraSource = extra;
+            frames.extraCoverage = coverage;
+            frames.fullMapCamera = (stage != null && stage != minimap) ? stage : null;
+            frames.IsFullMapOpen = false;
+            frames.topMinimapCamera = (minimap != null && extra != null) ? minimap : null;
             frames.overview = useStage;
             frames.mapRenderTexture = camera.targetTexture;
             frames.headingSource = camera.transform;

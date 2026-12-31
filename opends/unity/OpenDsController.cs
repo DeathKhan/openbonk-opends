@@ -51,6 +51,8 @@ namespace OpenDS
         private int _savedMinimapMask;
         private CameraClearFlags _savedMinimapClear;
         private bool _minimapMuted;
+        private Camera _mutedMinimapCamera;
+        private Camera _disabledFullMapCamera;
 
         /// <summary>Fires with (rgbaPtr, width, height, poseAtCapture).</summary>
         public event Action<IntPtr, int, int, MapPose> OnMapFrameReady;
@@ -58,6 +60,7 @@ namespace OpenDS
         // Never resize, reposition or enable either of the game's cameras.
         // Wide views are rendered only at the panel cadence, into a private target.
         public Camera extraSource;
+        public float extraCoverage = 3f;
         private Camera extra;
         private RenderTexture surface;
         private bool failed;
@@ -91,13 +94,18 @@ namespace OpenDS
                 if (!surface.Create()) throw new InvalidOperationException("Map texture unavailable");
             }
             extra.CopyFrom(extraSource);
+            if (_minimapMuted && extraSource == _mutedMinimapCamera)
+            {
+                extra.cullingMask = _savedMinimapMask;
+                extra.clearFlags = _savedMinimapClear;
+            }
             extra.enabled = false;
             extra.transform.SetPositionAndRotation(extraSource.transform.position,extraSource.transform.rotation);
             extra.targetTexture = surface;
             extra.rect = new Rect(0,0,1,1);
             extra.allowHDR = extra.allowMSAA = false;
             extra.aspect = 1;
-            extra.orthographicSize = viewRadius * (overview ? 1 : 3);
+            extra.orthographicSize = viewRadius * extraCoverage;
             extra.ResetProjectionMatrix();
             extra.Render();
             return surface;
@@ -155,12 +163,13 @@ namespace OpenDS
                 {
                     target = Expanded();
                     capturedHeading = characterHeading;
-                    coverage = overview ? 1 : 3;
+                    coverage = extraCoverage;
                 }
                 catch (Exception e)
                 {
                     failed = true;
                     errors++;
+                    RestoreMinimapCamera();
                     Debug.LogWarning("OpenDS map camera unavailable: " + e.GetType().Name);
                 }
             }
@@ -183,34 +192,63 @@ namespace OpenDS
 
         private void ManageHiddenCameras()
         {
+            if (_disabledFullMapCamera != null && _disabledFullMapCamera != fullMapCamera)
+            {
+                _disabledFullMapCamera.enabled = true;
+                _disabledFullMapCamera = null;
+            }
             if (fullMapCamera != null)
             {
-                bool shouldEnable = IsFullMapOpen;
-                if (fullMapCamera.enabled != shouldEnable)
-                    fullMapCamera.enabled = shouldEnable;
+                if (!IsFullMapOpen)
+                {
+                    if (fullMapCamera.enabled)
+                    {
+                        fullMapCamera.enabled = false;
+                        _disabledFullMapCamera = fullMapCamera;
+                    }
+                }
+                else if (_disabledFullMapCamera == fullMapCamera)
+                {
+                    fullMapCamera.enabled = true;
+                    _disabledFullMapCamera = null;
+                }
             }
 
-            if (topMinimapCamera != null && !_minimapMuted)
+            Camera wantMute = (!failed && extraSource != null) ? topMinimapCamera : null;
+            if (_minimapMuted && _mutedMinimapCamera != wantMute)
+                RestoreMinimapCamera();
+            if (wantMute != null && !_minimapMuted)
             {
-                _savedMinimapMask = topMinimapCamera.cullingMask;
-                _savedMinimapClear = topMinimapCamera.clearFlags;
-                topMinimapCamera.cullingMask = 0;
-                topMinimapCamera.clearFlags = CameraClearFlags.Nothing;
+                _savedMinimapMask = wantMute.cullingMask;
+                _savedMinimapClear = wantMute.clearFlags;
+                wantMute.cullingMask = 0;
+                wantMute.clearFlags = CameraClearFlags.Nothing;
+                _mutedMinimapCamera = wantMute;
                 _minimapMuted = true;
+            }
+        }
+
+        private void RestoreMinimapCamera()
+        {
+            if (_minimapMuted)
+            {
+                if (_mutedMinimapCamera != null)
+                {
+                    _mutedMinimapCamera.cullingMask = _savedMinimapMask;
+                    _mutedMinimapCamera.clearFlags = _savedMinimapClear;
+                }
+                _mutedMinimapCamera = null;
+                _minimapMuted = false;
             }
         }
 
         private void RestoreCameras()
         {
-            if (topMinimapCamera != null && _minimapMuted)
+            RestoreMinimapCamera();
+            if (_disabledFullMapCamera != null)
             {
-                topMinimapCamera.cullingMask = _savedMinimapMask;
-                topMinimapCamera.clearFlags = _savedMinimapClear;
-                _minimapMuted = false;
-            }
-            if (fullMapCamera != null && !fullMapCamera.enabled)
-            {
-                fullMapCamera.enabled = true;
+                _disabledFullMapCamera.enabled = true;
+                _disabledFullMapCamera = null;
             }
         }
 
