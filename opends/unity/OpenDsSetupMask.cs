@@ -137,6 +137,9 @@ namespace OpenDS
     internal sealed class OpenDsSetupMask
     {
         internal bool HasTitle {get;private set;}
+        readonly OpenDsStageScene stageScene=new OpenDsStageScene();
+        internal bool Stage(MapSelectionUi stage) {RestoreTitle();return stageScene.Present(stage);}
+        internal bool Challenges(ChallengesUi window) {RestoreTitle();return stageScene.Challenges(window);}
         private readonly OpenDsPanelLayer description = new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer requirements = new OpenDsPanelLayer();
         private readonly List<OpenDsPanelLayer> menu = new List<OpenDsPanelLayer>();
@@ -157,6 +160,7 @@ namespace OpenDS
         }
         private readonly OpenDsPanelLayer standings = new OpenDsPanelLayer();
         internal void TitleReady(int count, Transform board) {
+            stageScene.Restore();
             HasTitle=count>0;
             standings.Hide(board);
             for(int i=count;i<menu.Count;i++)menu[i].Restore();
@@ -165,6 +169,7 @@ namespace OpenDS
             cursor.Hide(arrow ? arrow.rectTransform : null);
         }
         internal void Inspect(bool inspecting) {
+            stageScene.Inspect(inspecting);
             foreach(var part in menu)part.Inspect(inspecting);
         }
         private void RestoreTitle() {
@@ -177,6 +182,7 @@ namespace OpenDS
 
         internal bool Unlock(UnlocksFooter footer)
         {
+            stageScene.Restore();
             RestoreTitle();
             description.Hide(footer.t_unlockDescription ? footer.t_unlockDescription.transform : null);
             requirements.Hide(footer.requirementsContainer ? footer.requirementsContainer.transform : null);
@@ -187,6 +193,7 @@ namespace OpenDS
         {
             description.Restore();
             requirements.Restore();
+            stageScene.Restore();
             RestoreTitle();
         }
     }

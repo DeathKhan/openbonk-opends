@@ -29,7 +29,12 @@ final class OpenDsPages extends LinearLayout {
     private String scene="", nearby="", run="", gear="";
     private static final int LOCKED=7;
     private final OpenDsOffers.Confirmation confirmation=new OpenDsOffers.Confirmation();
-    private boolean stockOffers, stageRequirements;
+    private boolean stockOffers;
+    private int stagePeek=-1,stagePage=-1,stageMoveFocus;
+    private Button stageTierButton,stageStartButton;
+    private int challengePage;
+    private int stagePending,stageExpectedKind,stageDestination;
+    private String stageExpected="";
     private int unlockPage=-1;
     volatile int drawnOffer, drawnSetup;
     private int setupToken;
@@ -71,7 +76,7 @@ final class OpenDsPages extends LinearLayout {
     boolean controlsDecision(int key) {
         if(!acceptsPanelInput())return false;
         if(browsingPause && page!=MAP && (key==96 || key==97 || (key>=19 && key<=22)))return true;
-        if(("Language".equals(scene) || "Quests".equals(scene)) && drawnSetup!=0)
+        if(("Language".equals(scene) || "Quests".equals(scene) || "Stage and tier".equals(scene) || "Stage challenges".equals(scene)) && drawnSetup!=0)
             return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
         if(request==0 && showingMenu() && "Paused".equals(scene) && !quick && key==100)return true;
         if(settingsOpen())return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
@@ -80,7 +85,7 @@ final class OpenDsPages extends LinearLayout {
             ((showingMenu() || browsingPause) && (key==android.view.KeyEvent.KEYCODE_BUTTON_A || (key>=19 && key<=22)));
         if(!showingMenu())return false;
 
-        if(key==android.view.KeyEvent.KEYCODE_BUTTON_B && (stageRequirements || confirmation.active()))return true;
+        if(key==android.view.KeyEvent.KEYCODE_BUTTON_B && (stagePeek>=0 || confirmation.active()))return true;
         if(drawnSetup!=0 && currentOf(32)>=0 && "Megabonk".equals(scene))
             return (key>=19 && key<=22) || key==android.view.KeyEvent.KEYCODE_BUTTON_A;
         if (heroes!=null) return false;
@@ -198,7 +203,9 @@ final class OpenDsPages extends LinearLayout {
     private void gap(LinearLayout parent) {parent.addView(new Space(getContext()),new LayoutParams(1,0,1));}
     private void space(LinearLayout parent,int height) {parent.addView(new Space(getContext()),new LayoutParams(1,dp(height)));}
     private Button button(String label,Runnable action,int role) {
-        Button b=new Button(getContext());
+        return button(new Button(getContext()),label,action,role);
+    }
+    private Button button(Button b,String label,Runnable action,int role) {
         b.setText(label);skin.style(b,role);
         b.setSoundEffectsEnabled(plans.getBoolean("panelSound",true));
         b.setOnClickListener(v -> {
@@ -215,10 +222,13 @@ final class OpenDsPages extends LinearLayout {
     private Button add(LinearLayout parent,String label,Runnable action) {return add(parent,label,action,NORMAL);}
     private Button add(LinearLayout parent,String label,Runnable action,int role) {
         Button b=button(label,action,role);
+        if (role==LARGE) b.setMinHeight(dp(76));
+        return add(parent,b);
+    }
+    private Button add(LinearLayout parent,Button b) {
         boolean wide=parent.getOrientation()==VERTICAL;
         LayoutParams p=wide?new LayoutParams(-1,-2):new LayoutParams(0,-2,1);
         p.setMargins(dp(4),dp(3),dp(4),dp(3));parent.addView(b,p);
-        if (role==LARGE) b.setMinHeight(dp(76));
         targets.add(b);
         return b;
     }
@@ -307,12 +317,12 @@ final class OpenDsPages extends LinearLayout {
         // The preceding frame stays on screen during a local page change.
         // Publishing zero here looks like an explicit return to Game UI.
         // Keep only the already drawn revision, never acknowledge new inputs.
-        int owner="Megabonk".equals(scene)?currentOf(32):
+        int owner="Stage challenges".equals(scene)?0:"Stage and tier".equals(scene)?currentOf(8):"Megabonk".equals(scene)?currentOf(32):
                 ("Language".equals(scene) || "Quests".equals(scene) ||
                  (settingsOpen() && !stockSettings && !quick))?0:-1;
         if(owner<0 || owner>=commands.length || drawnSetup!=commands[owner])drawnSetup=0;
         setupToken=0;setupDetail=null;
-        int focus=cursor==null || heroes!=null ? -1 : targets.indexOf(cursor);
+        int focus=cursor==null || heroes!=null || ("Stage and tier".equals(scene) && stageMoveFocus!=0) ? -1 : targets.indexOf(cursor);
         clearHeroes();
         cursor=null;targets.clear();offerIndices.clear();offerTools=null;gearControls.clear();rows.removeAllViews();live=null;vitals=null;equipment=null;
         iconRequests.clear();pendingIcons.clear();routeLabels.clear();
@@ -324,6 +334,7 @@ final class OpenDsPages extends LinearLayout {
         if (focus>=0 && focus<targets.size() && targets.get(focus).isEnabled()) {
             highlight(targets.get(focus));
         }
+        stageMoveFocus=0;
     }
     private void runPage() {
         LinearLayout links=row();
@@ -1288,61 +1299,147 @@ final class OpenDsPages extends LinearLayout {
         for(int i=0;i<kinds.length;i++) if(kinds[i]==chosen)return i;
         return -1;
     }
-    private void picker(int current,int kind,int size) {
-        if(current<0)return;
-        int before=-1,after=-1;
-        for(int i=0;i<kinds.length;i++) if(kinds[i]==kind && i!=current) {
-            if(i<current)before=i; else if(after<0)after=i;
-        }
-        final int prev=before,next=after;
-        LinearLayout line=row();
-        Button left=add(line,"‹",()->choose(prev));left.setEnabled(prev>=0);
-        left.setContentDescription(kind==3?"Previous stage":"Previous tier");
-        TextView name=center(line,names[current],size,TEXT);
-        name.setLayoutParams(new LayoutParams(0,-2,4));
-        Button right=add(line,"›",()->choose(next));right.setEnabled(next>=0);
-        right.setContentDescription(kind==3?"Next stage":"Next tier");
+    private void stageChoose(int index,int destination) {
+        if(stagePending!=0 || index<0 || index>=commands.length || !OpenDsOffers.enabled(kinds[index]))return;
+        int sent=commands[index];
+        stagePending=sent;stageExpected=firstLine(names[index]);stageExpectedKind=kinds[index];
+        stageDestination=destination;stageMoveFocus=0;
+        if(kinds[index]==3)stagePage=-1;
+        choose(index);
+        // Do not submit an old tier or Start token while changing the map.
+        for(Button button:targets)if(!"Back".contentEquals(button.getText()))button.setEnabled(false);
+        postDelayed(()->{
+            if(stagePending==sent && "Stage and tier".equals(scene)) {
+                stagePending=0;stageDestination=0;stageMoveFocus=0;render();
+            }
+        },800);
     }
     private void stage(int current,int tier) {
-        if(stageRequirements) {
-            title("Stage requirements");
-            gap(rows);
-            for(int i=0;i<kinds.length;i++) if(kinds[i]==30) {
-                String requirement=rest(names[i]);
-                if(!requirement.isEmpty())center(rows,requirement,21,TEXT);
-                else center(rows,firstLine(names[i])+" · Locked",21,MUTED);
-                gap(rows);
-            }
-            StringBuilder tiers=new StringBuilder();
-            for(int i=0;i<kinds.length;i++)if(kinds[i]==31) {
-                if(tiers.length()>0)tiers.append(", ");
-                tiers.append(names[i]);
-            }
-            if(tiers.length()>0)center(rows,names[current]+" · "+tiers+" locked",21,MUTED);
-            gap(rows);
-            add(row(),"Back",this::toggleRequirements,NAV);
-            return;
+        setupDetail=rows;setupToken=commands[current];
+        stageTierButton=stageStartButton=null;
+        if(stagePeek>=names.length || (stagePeek>=0 && kinds[stagePeek]!=30))stagePeek=-1;
+        title("Stage and tier");
+        ArrayList<Integer> list=new ArrayList<>();
+        for(int i=0;i<kinds.length;i++)if(kinds[i]==3 || kinds[i]==8 || kinds[i]==30)list.add(i);
+        int capacity=3,pages=Math.max(1,(list.size()+capacity-1)/capacity);
+        if(stagePage<0)stagePage=Math.max(0,list.indexOf(current))/capacity;
+        stagePage=Math.min(stagePage,pages-1);
+        if(pages>1)listHeader(rows,"Stages",TEXT,stagePage,pages,n->{stagePage=n;stageMoveFocus=3;cursor=null;render();});
+        space(rows,8);
+        LinearLayout maps=row();
+        Button mapFocus=null;
+        for(int n=stagePage*capacity;n<Math.min(list.size(),(stagePage+1)*capacity);n++) {
+            final int i=list.get(n);
+            boolean locked=kinds[i]==30;
+            String key="choice/"+commands[i];
+            OpenDsStageCard card=new OpenDsStageCard(getContext(),skin,icons,key,firstLine(names[i]),locked);
+            Button b=add(maps,button(card,firstLine(names[i])+(locked?"\nLocked":""),()->{
+                if(kinds[i]==30){stagePeek=i;stageMoveFocus=3;cursor=null;render();}
+                else if(i==current){
+                    if(stagePeek>=0){stagePeek=-1;stageMoveFocus=1;cursor=null;render();}
+                    else if(stageTierButton!=null)highlight(stageTierButton);
+                }
+                else {stagePeek=-1;stageChoose(i,1);}
+            },NORMAL));
+            b.getLayoutParams().height=dp(compact()?110:146);
+            b.setSelected(i==current);skin.size(b,compact()?24:28);
+            bindIcon(key,b::invalidate);
+            if(i==(stagePeek>=0?stagePeek:current))mapFocus=b;
         }
-        title("Stage");gap(rows);
-        picture(rows,"choice/"+commands[current],names[current],53);
-        picker(current,3,35);
-        picker(tier,4,26);
-        if(!run.isEmpty())center(rows,run,21,MUTED);
-        if(tier>=0) {
-            space(rows,19);
-            center(rows,history.recent(names[current],names[tier]),20,TEXT);
+        LinearLayout details=column();
+        rows.addView(details,new LayoutParams(-1,0,1));
+        space(details,8);
+        if(stagePeek>=0) {
+            String why=rest(names[stagePeek]);
+            center(details,why.isEmpty()?"This stage is locked.":why,compact()?18:20,TEXT);
+        } else {
+            LinearLayout tiers=rowIn(details);
+            TextView label=text(tiers,"Tier",23,GOLD);
+            label.setLayoutParams(new LayoutParams(dp(52),-2));
+            int firstLocked=-1;
+            for(int i=0;i<kinds.length;i++)if(kinds[i]==4 || kinds[i]==9 || kinds[i]==31) {
+                final int index=i;
+                Button b=compactButton(tiers,names[i],()->{
+                    if(index==tier){if(stageStartButton!=null)highlight(stageStartButton);}
+                    else stageChoose(index,2);
+                },NORMAL);
+                b.setEnabled(kinds[i]!=31);b.setSelected(i==tier);
+                b.getLayoutParams().height=dp(44);skin.size(b,22);
+                if(i==tier)stageTierButton=b;
+                if(kinds[i]==31 && firstLocked<0)firstLocked=i;
+            }
+            LinearLayout summary=rowIn(details);
+            if(!run.isEmpty()) {
+                TextView info=text(side(summary,1),run,compact()?17:19,TEXT);
+                info.setMaxLines(2);info.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
+            if(firstLocked>=0 && !compact()) {
+                int previousTier=-1;
+                for(int i=0;i<firstLocked;i++)if(kinds[i]==4 || kinds[i]==9)previousTier=i;
+                String step=previousTier>=0?names[previousTier]:"the preceding tier";
+                text(side(summary,1),"Complete "+step+" to unlock "+names[firstLocked]+".",18,MUTED);
+            }
+            int previous=currentOf(72),next=currentOf(73);
+            if(previous>=0 || next>=0) {
+                if(!compact())gap(details);
+                LinearLayout music=compact()?rowIn(side(summary,1)):rowIn(details);
+                TextView name=text(music,"Music",compact()?17:21,GOLD);
+                name.setSingleLine(true);name.setLayoutParams(new LayoutParams(dp(compact()?56:72),-2));
+                Button left=compactButton(music,"‹",()->choose(previous),NAV);
+                left.setContentDescription("Previous track");left.setEnabled(previous>=0);
+                String track=rest(names[previous>=0?previous:next]);
+                TextView song=center(music,track,compact()?17:20,TEXT);song.setLayoutParams(new LayoutParams(0,-2,3));
+                song.setSingleLine(true);song.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                Button right=compactButton(music,"›",()->choose(next),NAV);
+                right.setContentDescription("Next track");right.setEnabled(next>=0);
+            }
+        }
+        LinearLayout footer=row();
+        int back=currentOf(39),start=currentOf(10),challenge=currentOf(70);
+        if(challenge<0)challenge=currentOf(71);
+        if(back>=0)compactButton(footer,"Back",choiceTap(back),NAV);
+        if(stagePeek>=0)compactButton(footer,"Back to "+names[current],()->{stagePeek=-1;stagePage=-1;stageMoveFocus=3;cursor=null;render();},NAV);
+        else {
+            if(challenge>=0) {
+                Button b=compactButton(footer,"Challenges",choiceTap(challenge),NAV);
+                b.setEnabled(kinds[challenge]==70);
+            }
+            if(start>=0)stageStartButton=compactButton(footer,"Start run",choiceTap(start),ACTION);
+        }
+        space(rows,16);
+        if(stageMoveFocus==2 && stageStartButton!=null)highlight(stageStartButton);
+        else if(stageMoveFocus==1 && stageTierButton!=null)highlight(stageTierButton);
+        else if(mapFocus!=null)highlight(mapFocus);
+        if(stagePending!=0)for(Button button:targets)if(!"Back".contentEquals(button.getText()))button.setEnabled(false);
+    }
+    private void stageChallenges() {
+        setupDetail=rows;setupToken=commands[0];
+        ArrayList<Integer> options=new ArrayList<>();
+        for(int i=0;i<kinds.length;i++)if(kinds[i]==74 || kinds[i]==75 || kinds[i]==77)options.add(i);
+        int capacity=compact()?4:6,pages=Math.max(1,(options.size()+capacity-1)/capacity);
+        challengePage=Math.min(challengePage,pages-1);
+        listHeader(rows,"Challenges",TEXT,challengePage,pages,n->{challengePage=n;cursor=null;render();});
+        gap(rows);
+        Button selected=null,first=null;
+        for(int n=challengePage*capacity;n<Math.min(options.size(),(challengePage+1)*capacity);n+=2) {
+            LinearLayout line=row();
+            for(int col=0;col<2;col++) {
+                if(n+col>=options.size()){line.addView(new Space(getContext()),new LayoutParams(0,1,1));continue;}
+                int index=options.get(n+col);
+                Button b=compactButton(line,names[index],choiceTap(index),NORMAL);
+                b.getLayoutParams().height=dp(compact()?56:66);skin.size(b,compact()?21:23);
+                b.setEnabled(kinds[index]!=77);b.setSelected(kinds[index]==75);
+                if(first==null && b.isEnabled())first=b;
+                if(kinds[index]==75)selected=b;
+            }
         }
         gap(rows);
-        LinearLayout controls=row();
-        if(currentOf(30)>=0 || currentOf(31)>=0)add(controls,"Requirements",this::toggleRequirements,NAV);
-        for(int i=0;i<commands.length;i++){
-            int k=kinds[i];
-            if(k==3 || k==4 || k==8 || k==9 || k==30 || k==31)continue;
-            choice(controls,i,k==10?ACTION:NORMAL);
-        }
-    }
-    private void toggleRequirements() {
-        stageRequirements=!stageRequirements;cursor=null;scroller.scrollTo(0,0);render();
+        LinearLayout footer=row();
+        int none=currentOf(78),done=currentOf(76);
+        if(none>=0)compactButton(footer,"No challenge",choiceTap(none),NAV);
+        if(done>=0)compactButton(footer,"Done",choiceTap(done),ACTION);
+        space(rows,16);
+        if(selected!=null)highlight(selected);else if(first!=null)highlight(first);
     }
     private void inspectPaused(int destination) {
         browsingPause=true;
@@ -2001,6 +2098,7 @@ final class OpenDsPages extends LinearLayout {
         if(focus!=null)highlight(focus);
     }
     private void menu() {
+        if("Stage challenges".equals(scene)){stageChallenges();return;}
         if("Language".equals(scene)){languages();return;}
         if("Quests".equals(scene)){questBrowser();return;}
         if(settingsOpen()){
@@ -2157,16 +2255,30 @@ final class OpenDsPages extends LinearLayout {
             return navigate(key);
         }
         if (key==android.view.KeyEvent.KEYCODE_BUTTON_B && request==0 && showingMenu()) {
+            if("Stage challenges".equals(scene)){choose(currentOf(76));return true;}
             if("Quests".equals(scene)){questBack();return true;}
             if("Language".equals(scene)){choose(currentOf(62));return true;}
             if(historyOverlay){leaveHistory();return true;}
-            if (stageRequirements) {toggleRequirements();return true;}
+            if("Stage and tier".equals(scene)) {
+                if(stagePeek>=0){stagePeek=-1;stageMoveFocus=3;cursor=null;render();}
+                else choose(currentOf(39));
+                return true;
+            }
             if (confirmation.cancel()) {render();return true;}
             if(OpenDsOffers.decision(kinds)){choose(OpenDsOffers.exit(kinds));return true;}
             int cancel=OpenDsOffers.index(kinds,OpenDsOffers.CANCEL);
             if (cancel>=0) {choose(cancel);return true;}
         }
         if (heroes!=null) return false;
+        if("Stage and tier".equals(scene) && (key==102 || key==103)) {
+            int active=currentOf(8),target=-1;
+            for(int i=0;i<kinds.length;i++)if(kinds[i]==3 || kinds[i]==8) {
+                if(key==102 && i<active)target=i;
+                if(key==103 && i>active){target=i;break;}
+            }
+            if(target>=0){stagePeek=-1;stageChoose(target,1);}
+            return true;
+        }
         Button pager=shoulder(key);
         if(pager!=null){if(pager.isEnabled())pager.performClick();return true;}
         if (request!=0 && key==android.view.KeyEvent.KEYCODE_BUTTON_B) {
@@ -2241,7 +2353,7 @@ final class OpenDsPages extends LinearLayout {
         boolean changed=!scene.equals(title) || reportRecord!=result;
         reportRecord=result;
         if(changed){
-            languagePage=-1;
+            languagePage=-1;stagePage=-1;stageMoveFocus=0;challengePage=0;
             quick=stockSettings=confirmReset=false;settingsPage=settingsTab=0;editingRow=swapButton=-1;
             sliders.clear();
             controls.sticks.replaceAll((device,previous)->{
@@ -2255,12 +2367,20 @@ final class OpenDsPages extends LinearLayout {
             if(changed || currentOf(64)!=OpenDsOffers.index(types,64))questPageIndex=0;
             questDetail=questFocus=-1;
         }
+        if(stagePending!=0 && refresh) {
+            int expected=stageExpectedKind==3?8:stageExpectedKind==4?9:-1;
+            int actual=OpenDsOffers.index(types,expected);
+            if(changed) {stagePending=0;stageDestination=0;}
+            else if(actual>=0 && firstLine(labels[actual]).equals(stageExpected)) {
+                stageMoveFocus=stageDestination;stagePending=0;stageDestination=0;
+            }
+        }
         offerInfo=info;colors=accents;scene=title;this.nearby=nearby;this.run=run;this.gear=gear;names=labels;commands=actions;kinds=types;
         if(refresh) {
             drawnOffer=drawnSetup=0;confirmation.cancel();
             if(OpenDsCatalog.inspecting(request)){request=ticket=0;keys=new String[0];values=null;}
             if(changed || (OpenDsOffers.count(kinds)==0 && !OpenDsOffers.decision(kinds)))stockOffers=false;
-            stageRequirements=false;if(changed || !settingsScene())cursor=null;unlockPage=-1;
+            stagePeek=-1;if(changed || !settingsScene())cursor=null;unlockPage=-1;
         }
         if(request==OpenDsCatalog.STANDINGS && refresh){
             if(currentOf(43)<0 || currentOf(32)<0)requestDetails(0);

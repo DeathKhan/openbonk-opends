@@ -32,6 +32,7 @@ From the repository root, run `opends/studio/opends-studio install` once. For re
 | `opends-studio test` | Paired preview open. Keep input idle during replay. |
 | `python3 opends/studio/bridge/check_title.py` | Live Unity at the English title. Exercises fallback and reconnection. |
 | `python3 opends/studio/bridge/check_settings.py` | English live title. Visits all sections, toggles Camera Shake and restores it, then checks the upper-screen fallback. |
+| `python3 opends/studio/bridge/check_stage.py` | Fresh disposable English live profile. Checks locked stages, artwork, controller focus, Back, screen handoff, tiers and challenge selection. Unlocks stages only in that Studio profile. |
 | `python3 opends/studio/bridge/check_encounters.py` | Fresh English live title with Fox. Uses a disposable Forest run, checks gold and item changes, and consumes queued choices. |
 | `python3 opends/studio/bridge/benchmark.py --output /tmp/forest.json` | Fresh English live title. See [workloads and measurements](ARCH-CHECKS.md). |
 | `python3 opends/studio/bridge/check_game.py` | English title in a disposable live profile with Fox available. Starts a run, spends test gold and takes items. |

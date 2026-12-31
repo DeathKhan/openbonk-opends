@@ -25,7 +25,7 @@ final class OpenDsOffers {
         return kind==TAKE || kind==TARGET || kind==OWNED || kind==BUY || kind==UNAFFORDABLE;
     }
     static boolean enabled(int kind) {
-        return kind!=MICROWAVE_LOCKED && kind!=ENCOUNTER_LOCKED && kind!=LOCKED && kind!=30 && kind!=31 && kind!=OWNED && kind!=DISABLED_TOOL && kind!=UNAFFORDABLE;
+        return kind!=77 && kind!=71 && kind!=MICROWAVE_LOCKED && kind!=ENCOUNTER_LOCKED && kind!=LOCKED && kind!=30 && kind!=31 && kind!=OWNED && kind!=DISABLED_TOOL && kind!=UNAFFORDABLE;
     }
     static String action(int kind) {
         if(!enabled(kind))return "Unavailable";

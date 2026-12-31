@@ -10,6 +10,12 @@ The runtime defaults to Quality, follows the player and uses heading up. Choose 
 - The paired replay passed 144 steps including Inspect → Stats → Banished → Back, comparison layouts, controller focus and chest transitions. All 19 presets opened. Studio passed 11 unit tests. The C# suite checked 512 display states, live tool rules, report transitions and pacing. The Android suite compiled the ARM64 library, checked native linkage and checked release isolation.
 - The x86-64 IL2CPP APK passed title, secondary-display removal, restoration, character selection and return. In the same APK, changing Input Delay from 2 to 5 and resetting it to 2 worked. The controller picker opened, and swapping X and Y in Panel changed both labels. The panel mapping was reset afterward.
 
+## Stage selection
+
+The disposable `stage-release` profile passed `check_stage.py` with the revised map cards. Locked previews kept the card positions and current stage unchanged, and removed Start until returning to that stage. The A button advanced from the selected map to its tier and then Start. B returned to character selection. Hiding and restoring the lower panel produced a new ownership revision. The first published stage frame had all three expected images.
+
+The Studio-only unlock fixture then allowed Desert, Tier 2, Forest and Tier 1 to be selected through the real Android controls. Fragile appeared in the run summary after selection and disappeared after No challenge. The 1280 × 720 preview also fit the cards, tiers, music and footer. These checks use synthetic controller events and a local profile. They do not measure physical button latency or prove every transition is free of flashes.
+
 ## Frame measurements
 
 These are single six-second samples of Unity updates on the Arch GPU with a second Android display. Each uses one second of warm-up. CPU is Linux player process time divided by wall time in equivalent cores. Map cadence uses a separate five-second window and includes setup when it falls inside that window. The Mono allocation counter returned zero even during collections, so no bytes-per-frame estimate is reported.

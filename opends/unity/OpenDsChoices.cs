@@ -26,7 +26,7 @@ namespace OpenDS
             CurrentPurchasableCharacter = 15, CharacterShop = 16, Hats = 17, ChooseCharacter = 18,
             Banish = 19, CancelBanish, BanishTarget, CannotBanish, DisabledTool, Buy, CannotBuy,
             ChestBanish, CharacterBack, ShopBuy, ShopRefund, LockedStage, LockedTier,
-            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests }
+            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, StageChallenges=70, StageChallengesLocked, MusicPrevious, MusicNext, ChallengeOption, SelectedChallenge, ChallengeDone, ChallengeLocked, ChallengeNone }
         private struct Choice
         {
             internal Button button;
@@ -209,7 +209,7 @@ namespace OpenDS
         {
             switch (shown[index].kind) {
                 case Kind.CurrentLockedCharacter: case Kind.CurrentCharacter:
-                case Kind.CurrentPurchasableCharacter: case Kind.Stage: case Kind.CurrentStage:
+                case Kind.CurrentPurchasableCharacter: case Kind.Stage: case Kind.CurrentStage: case Kind.LockedStage:
                 case Kind.UnlockEntry: case Kind.FocusedUnlock: case Kind.Encounter:
                 case Kind.ChestTake: case Kind.Microwave: case Kind.Buy: case Kind.ShopBuy:
                 case Kind.CannotBuy: case Kind.Upgrade: case Kind.BanishTarget: case Kind.CannotBanish: return true;
@@ -223,6 +223,14 @@ namespace OpenDS
             if(index<0 || !panel)return null;
             var b=shown[index].button;
             if(!b || !b.isActiveAndEnabled)return null;
+            var map=b.GetComponent<MapEntry>();
+            if(map && map.mapData) {
+                if(shown[index].kind==Kind.LockedStage && map.locked) {
+                    var locked=map.locked.GetComponentInChildren<RawImage>(true);
+                    if(locked && locked.texture)return locked.texture;
+                }
+                return map.mapData.icon;
+            }
             var food=b.GetComponentInParent<MicrowaveItemButton>();
             if(food && food.PanelItem)return food.PanelItem.icon;
             var upgrade=b.GetComponent<UpgradeButton>();
@@ -249,7 +257,9 @@ namespace OpenDS
                 if (panel is DWindow notice) return TextOf(notice.t_content);
                 var map=panel as MapSelectionUi;
                 if(!map || map.runConfig==null || !map.runConfig.mapData)return "";
-                return "Stages   "+(map.runConfig.mapTierIndex+1)+"      "+map.runConfig.GetFormattedSilverMultiplier()+"x Silver gain";
+                int stages=map.runConfig.mapTierIndex+1;
+                return stages+(stages==1?" stage":" stages")+"  ·  "+map.runConfig.GetFormattedSilverMultiplier()+"× silver"+
+                    (map.runConfig.challenge ? "\n"+map.runConfig.challenge.GetDisplayName() : "");
             }
         }
         private bool Accessible(Button b)
@@ -390,6 +400,18 @@ namespace OpenDS
                 kind = Kind.Hats;
                 return OpenDsHeroes.HatLabel(select);
             }
+            var challenges=b.GetComponentInParent<ChallengesUi>();
+            if(challenges) {
+                var option=b.GetComponent<SelectionGroupToggleSingleButtonChallenge>();
+                if(option) {
+                    if(!option.isShowing || !option.canSelect){kind=Kind.ChallengeLocked;return "Unknown challenge";}
+                    kind=option.isSelected?Kind.SelectedChallenge:Kind.ChallengeOption;
+                    return TextOf(option.t_name)+"\n"+(option.challengeData ? option.challengeData.GetSilverMultiplier()+"x Silver" : "")+
+                        (option.completedIcon && option.completedIcon.activeInHierarchy?" · Completed":"");
+                }
+                if(challenges.btn_confirm && challenges.btn_confirm.GetButton()==b){kind=Kind.ChallengeDone;return "Done";}
+                return "";
+            }
             var stage = b.GetComponentInParent<MapSelectionUi>();
             var entry = b.GetComponent<MapEntry>();
             if (entry && entry.mapData) {
@@ -397,7 +419,7 @@ namespace OpenDS
                     entry.buttonScript && entry.buttonScript.isSelected;
                 bool locked = (entry.locked && entry.locked.activeInHierarchy) || (entry.buttonScript && !entry.buttonScript.canSelect);
                 kind = active ? Kind.CurrentStage : locked ? Kind.LockedStage : Kind.Stage;
-                string name = entry.mapData.eMap.ToString();
+                string name = entry.mapData.GetName();
                 return kind == Kind.LockedStage ? name + "\n" + TextOf(entry.t_description) : name;
             }
             var tier = b.GetComponent<SelectionGroupToggleSingleButtonTier>();
@@ -457,6 +479,23 @@ namespace OpenDS
                 if (selected && shop.btnRefund && shop.btnRefund.gameObject == b.gameObject) {
                     kind = !selected.CanRefund() ? Kind.Locked : Kind.ShopRefund;
                     return "Refund " + selected.GetName() + "    " + selected.GetRefundPrice();
+                }
+            }
+            if(stage && b.onClick!=null) {
+                if(stage.mapStatsWindow && stage.mapStatsWindow.btnChallenges && stage.mapStatsWindow.btnChallenges.GetButton()==b) {
+                    kind=b.IsInteractable()?Kind.StageChallenges:Kind.StageChallengesLocked;
+                    return "Challenges";
+                }
+                for(int eventIndex=0;eventIndex<b.onClick.GetPersistentEventCount();eventIndex++) {
+                    if(b.onClick.GetPersistentListenerState(eventIndex)==UnityEngine.Events.UnityEventCallState.Off)continue;
+                    var target=b.onClick.GetPersistentTarget(eventIndex);
+                    var method=b.onClick.GetPersistentMethodName(eventIndex);
+                    if(target==main && method==nameof(MainMenu.GoToCharacterSelection)) {kind=Kind.MenuBack;return "Back";}
+                    if(target is MusicSelectionUi music && method==nameof(MusicSelectionUi.Flip)) {
+                        bool previous=b.transform.position.x<music.transform.position.x;
+                        kind=previous?Kind.MusicPrevious:Kind.MusicNext;
+                        return (previous?"Previous track":"Next track")+"\n"+TextOf(music.t_trackName);
+                    }
                 }
             }
             if (stage && stage.btnConfirm && stage.btnConfirm.gameObject==b.gameObject) { kind=Kind.Start; return "Start run"; }
@@ -578,6 +617,7 @@ namespace OpenDS
         private static string Heading(Component root)
         {
             if (root is LanguageWindow) return "Language";
+            if (root is ChallengesUi) return "Stage challenges";
             if (root is DWindowBase) return "Confirm";
             if (root is MicrowaveUi) return "Microwave";
             if (root is DeathScreen) return "Run ended";
@@ -625,19 +665,23 @@ namespace OpenDS
                 }
                 // Scrolling a large grid can put tiles outside the upper viewport.
                 // Browsing those tiles only changes focus. Purchases always need a live hit.
-                bool browse = InUnlocks && root == main.tabUnlocks.transform && GridEntry(b);
+                bool browse = (InUnlocks && root == main.tabUnlocks.transform && GridEntry(b)) ||
+                    (root is ChallengesUi && b.GetComponent<SelectionGroupToggleSingleButtonChallenge>()) ||
+                    (root is MapSelectionUi && (b.GetComponent<MapEntry>() || b.GetComponent<SelectionGroupToggleSingleButtonTier>()));
                 bool reachable = browse ? b.isActiveAndEnabled :
                     (root is MicrowaveUi && b.GetComponentInParent<MicrowaveItemButton>()) ?
                     b.isActiveAndEnabled && b.IsInteractable() : Accessible(b);
-                if (!reachable && !(root is MapSelectionUi)) continue;
+                if (!reachable && !(root is MapSelectionUi) && !(root is ChallengesUi)) continue;
                 string text = Describe(b,out Kind kind);
                 if (!reachable && kind != Kind.CurrentStage && kind != Kind.CurrentTier &&
-                    kind != Kind.LockedStage && kind != Kind.LockedTier) continue;
+                    kind != Kind.LockedStage && kind != Kind.LockedTier && kind != Kind.StageChallengesLocked && kind != Kind.ChallengeLocked) continue;
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 next.Add(new Choice { button=b, label=text, kind=kind });
             }
             if (root is LanguageWindow) {
                 if (next.Count!=0) next.Add(new Choice {label="Back",kind=Kind.CloseLanguage});
+            } else if(root is ChallengesUi) {
+                next.Add(new Choice {label="No challenge",kind=Kind.ChallengeNone});
             } else if(!browsingQuests) next.Sort((a,b) => {
                 int y = b.button.transform.position.y.CompareTo(a.button.transform.position.y);
                 return y!=0 ? y : a.button.transform.position.x.CompareTo(b.button.transform.position.x);
@@ -767,7 +811,8 @@ namespace OpenDS
             // until the lower screen acknowledges the returning title.
             if (root is LanguageWindow && main && main.tabMenu && main.tabMenu.activeInHierarchy)
                 return main.tabMenu.transform;
-            if (root is CharacterMenu || root is MapSelectionUi || root is LanguageWindow) return null;
+            if(root is MapSelectionUi || root is ChallengesUi) return root;
+            if (root is CharacterMenu || root is LanguageWindow) return null;
             if (root && main && main.tabMenu && main.tabMenu.activeInHierarchy &&
                 main.btnPlay && main.btnPlay.isActiveAndEnabled && Heading(root)=="Megabonk")
                 return main.tabMenu.transform;
@@ -776,6 +821,8 @@ namespace OpenDS
         private readonly List<Button> openingButtons = new List<Button>();
         internal bool ReserveSetup(Component owner, OpenDsSetupMask mask)
         {
+            if(owner is MapSelectionUi stage)return mask.Stage(stage);
+            if(owner is ChallengesUi challenges)return mask.Challenges(challenges);
             owner.GetComponentsInChildren(false, openingButtons);
             int count=0;
             foreach (var button in openingButtons)
@@ -785,7 +832,7 @@ namespace OpenDS
         }
         private bool IsTitle => main && Title=="Megabonk" && main.tabMenu && main.tabMenu.activeInHierarchy;
         internal bool CharacterSummary => panel is CharacterMenu;
-        internal bool HasSetup => panel && (IsTitle || (InUnlocks && panel == main.tabUnlocks.transform));
+        internal bool HasSetup => panel && (panel is MapSelectionUi || panel is ChallengesUi || IsTitle || (InUnlocks && panel == main.tabUnlocks.transform));
         internal bool PresentSetup(int token, OpenDsSetupMask mask)
         {
             if (token == 0 || !ButtonManager.enabled || !panel || ActivePanel() != panel) return false;
@@ -794,6 +841,10 @@ namespace OpenDS
             Choice selected = shown[index];
             Button button = selected.button;
             if (!button || !button.isActiveAndEnabled) return false;
+            if(panel is MapSelectionUi stage && selected.kind==Kind.CurrentStage &&
+                stage.runConfig!=null && button.GetComponent<MapEntry>()?.mapData==stage.runConfig.mapData)
+                return mask.Stage(stage);
+            if(panel is ChallengesUi challenges)return mask.Challenges(challenges);
             if (IsTitle && selected.kind==Kind.Play) {
                 bool hasBoard=shown.Count>0 && shown[shown.Count-1].kind==Kind.Leaderboard;
                 int count=shown.Count-(hasBoard?1:0);
@@ -850,7 +901,21 @@ namespace OpenDS
                 }
                 return;
             }
+            if(panel is ChallengesUi challenge && choice.kind==Kind.ChallengeNone) {
+                Clear();challenge.SetNone();challenge.Close();return;
+            }
             Button b=choice.button;
+            if(choice.kind==Kind.ChallengeLocked)return;
+            if(choice.kind==Kind.ChallengeOption || choice.kind==Kind.SelectedChallenge ||
+                choice.kind==Kind.Stage || choice.kind==Kind.CurrentStage || choice.kind==Kind.Tier || choice.kind==Kind.CurrentTier) {
+                if(!b || !b.isActiveAndEnabled || !b.IsInteractable() || Describe(b,out Kind exact)!=choice.label || exact!=choice.kind)return;
+                var selection=b.GetComponent<SelectionGroupToggleSingleButton>();
+                if(!selection || !selection.canSelect)return;
+                var control=b.GetComponent<MyButton>();
+                Clear();
+                if(control)ButtonManager.ForceHoverButton(control);
+                b.OnSubmit(new BaseEventData(EventSystem.current));return;
+            }
             if (choice.kind==Kind.UnlockEntry || choice.kind==Kind.FocusedUnlock) {
                 if (!InUnlocks || !b || !b.isActiveAndEnabled || !GridEntry(b) ||
                     Describe(b,out Kind row)!=choice.label || row!=choice.kind) return;
@@ -859,7 +924,7 @@ namespace OpenDS
                 else EventSystem.current.SetSelectedGameObject(b.gameObject);
                 return;
             }
-            if (choice.kind==Kind.MicrowaveLocked || choice.kind==Kind.EncounterLocked)return;
+            if (choice.kind==Kind.MicrowaveLocked || choice.kind==Kind.EncounterLocked || choice.kind==Kind.StageChallengesLocked)return;
             if(choice.kind==Kind.Microwave) {
                 if(!b || !b.isActiveAndEnabled || !b.IsInteractable() ||
                     MicrowaveLabel(b,out Kind status)!=choice.label || status!=Kind.Microwave)return;

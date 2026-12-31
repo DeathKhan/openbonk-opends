@@ -69,3 +69,9 @@ The earlier Alpha 9 flashed the native title at frame 180 after closing Language
 ### Centered title candidate
 
 The installed signed build matched SHA-256 `66f81ef34621c5769072b0b556869b94df488026189c348556d75a5bee6a2338`. The upper display kept the enlarged logo and animated line on the title, Settings and Quests. All three Language round trips were verified by lower captures. The 716 upper frames passed both checks. A further 538 frames passed while paging Quests with LB and RB. The upper buttons were visible in a separate cold-start capture during the initial dark fade, before the panel took over. These checks do not cover a cold start without any native buttons.
+
+## Alpha 11 stage selection
+
+The Duo showed three aligned map cards, tiers, music and the Back, Challenges and Start row below. The upper display kept Fox in the scene with the selected map's description and records. Desert's locked preview showed the game's actual requirement and replaced Start with Back to Forest. Back returned to the native character screen. Starting Forest removed both preview panels and restored gameplay and the lower map. The lower screen did not offer Challenges on this save because the game had not unlocked them. Challenge selection and removal were tested separately on the disposable Arch profile.
+
+The final signed Alpha 11 APK has SHA-256 `80df2da57ea5719f62f253e525dce34989006f1b58bc7bc1314c344378926871`. It uses the same Bonk Duo certificate and reuses the existing prepared data. These checks cover this menu flow. They do not establish full-run performance or flash-free transitions throughout the game.

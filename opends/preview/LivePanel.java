@@ -118,7 +118,8 @@ final class LivePanel implements AutoCloseable {
                         firstOffer=revision;
                         cardsAtPublish=iconsAtPublish=0;
                         for(int i=0;i<Math.min(kinds.length,ids.length);i++){
-                            if(!OpenDsOffers.card(kinds[i]) && kinds[i]!=OpenDsOffers.CHEST_TAKE)continue;
+                            if(!OpenDsOffers.card(kinds[i]) && kinds[i]!=OpenDsOffers.CHEST_TAKE &&
+                                !(title.equals("Stage and tier") && (kinds[i]==3 || kinds[i]==8 || kinds[i]==30)))continue;
                             cardsAtPublish++;
                             if(display.icons.live("choice/"+ids[i])!=null)iconsAtPublish++;
                         }

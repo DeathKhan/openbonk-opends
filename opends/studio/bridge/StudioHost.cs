@@ -105,6 +105,24 @@ namespace OpenDS {
             try {
                 string key=File.ReadAllText(file).Trim();
                 File.Delete(file);
+                if(key=="stages-unlocked") {
+                    var stage=UnityEngine.Object.FindFirstObjectByType<MapSelectionUi>();
+                    if(!stage || !stage.isActiveAndEnabled || !SaveManager.Instance) {
+                        File.WriteAllText(Path.Combine(control,"result"),"Open stage selection first.");return;
+                    }
+                    var progression=SaveManager.Instance.progression;
+                    foreach(var entry in stage.GetComponentsInChildren<MapEntry>(true)) {
+                        if(!entry || !entry.mapData)continue;
+                        var requirement=entry.mapData.achievementRequirement;
+                        if(requirement && !progression.achievements.Contains(requirement.internalName))
+                            progression.achievements.Add(requirement.internalName);
+                        progression.menuMeta.SetTierCompletion(entry.mapData.eMap,0);
+                        entry.Set(entry.mapData);
+                    }
+                    stage.mapStatsWindow.RefreshTiers();
+                    MapSelectionUi.A_RunConfigChanged?.Invoke(stage.runConfig);
+                    File.WriteAllText(Path.Combine(control,"result"),"Stage fixture: unlocked");return;
+                }
                 if(key=="fresh" || key=="saved" || key=="leaderboard" || key=="progressed"){
                     var menu=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
                     if(!menu || !menu.tabMenu || !menu.tabMenu.activeInHierarchy)
