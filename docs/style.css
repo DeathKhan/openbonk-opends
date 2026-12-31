@@ -44,6 +44,12 @@ figcaption{justify-content:space-between;margin-top:11px;gap:10px}
 .chapter{padding:60px 0 68px}
 h2{font-size:clamp(2rem,3.75vw,3.4rem);line-height:1.18}
 .lead{max-width:60ch;color:var(--soft);margin-top:14px}
+.scene-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:32px}
+.scene-pair{display:grid;justify-items:center;gap:5px}
+.scene-pair .screen:nth-child(2){width:71%}
+.scene-guide figcaption{display:block;margin-top:16px}
+.scene-guide h3{color:var(--white);font-size:1.15rem;margin-bottom:4px}
+@media(max-width:740px){.scene-guide{grid-template-columns:1fr;gap:32px}}
 .setup,.guide{display:grid;grid-template-columns:1fr 1fr;gap:6%;margin-top:32px;align-items:start}
 .guide{grid-template-columns:1.14fr .86fr}
 .guide figcaption{display:block}
@@ -54,8 +60,8 @@ summary,dt{font-weight:680;font-size:1.17rem}
 summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";color:var(--gold);font-size:1.35rem}
-details[open] summary:after{content:"−"}
-details[open] summary{color:var(--gold)}
+details[open]>summary:after{content:"−"}
+details[open]>summary{color:var(--gold)}
 li{margin-bottom:.65rem;padding-left:.25em}
 li::marker{color:var(--gold)}
 ol{padding-left:1.42em}

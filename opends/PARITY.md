@@ -2,7 +2,7 @@
 
 OpenDS keeps the action on the upper screen. The lower screen handles the map, decisions and menus. During run setup, pick your character, cosmetics, terrain, tier, music and challenge on the upper display. The lower display follows the highlighted entry with its details.
 
-This page describes the Alpha 10 source. The [Duo record](release/DUO-CHECKS.md) and [Arch record](studio/ARCH-CHECKS.md) identify the builds and scenarios actually tested. A result from an earlier build is evidence for that build only.
+This guide covers Alpha 12. The [Duo record](release/DUO-CHECKS.md) and [Arch record](studio/ARCH-CHECKS.md) identify the build and scenario behind each test result.
 
 ## Title comparison
 
@@ -36,7 +36,9 @@ The lower report opens run details, the timeline and **Save build**. History kee
 
 The public APK accepts a matching OBB or prepared `OpenBonk-data.zip`. A queued Steam ZIP supplies text and textures. The separate converter build can read an approved DroidDeck folder and create an OBB. It does not run the game directly from that folder.
 
-**A DroidDeck folder grant does not sync saves.** Automatic sharing needs a save-sync interface from DroidDeck. OpenDS has separate optional Steam Cloud support and profile ZIP export and import. Back up your profile before switching devices. The [sync checks](../tools/tests/LauncherSteamCloudPlanCheck.java) cover conflicts, stale decisions and separate local and cloud backup retention. An end-to-end Steam account recovery test is still outstanding.
+**DroidDeck save transfers.** Alpha 12 adds **Game → Save profile → Sync DroidDeck saves**. Choose Megabonk’s Saves folder, then confirm the direction of the copy. The launcher backs up existing progress and checks exports for compatibility with the unmodded game. The transfer tests use disposable saves, and the button was verified on the Duo. [Player instructions](https://deathkhan.github.io/openbonk-opends/install/opends.html#droiddeck-saves) · [DroidDeck save tests](tests/DroidDeckSavesTest.java).
+
+OpenDS also supports profile ZIPs and optional Steam Cloud sign-in. The [Steam Cloud checks](../tools/tests/LauncherSteamCloudPlanCheck.java) cover conflicts, stale decisions and separate local and cloud backups. End-to-end Steam account recovery remains unverified.
 
 The launcher reads the [OpenDS update feed](../updates/android.json). A GitHub prerelease can exist without being offered by the updater. See the [release checks](release/README.md) for package and signing requirements.
 

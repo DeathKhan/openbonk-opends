@@ -17,7 +17,7 @@
 <body>
 <header class="wrap">
   <a class="brand" href="./"><img src="opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a>
-  <nav aria-label="Main"><a href="#setup">Setup</a><a href="#controls">Controls</a><a href="https://github.com/DeathKhan/openbonk-opends">GitHub</a></nav>
+  <nav aria-label="Main"><a href="#setup">Setup</a><a href="#run-setup">Screens</a><a href="#controls">Controls</a><a href="https://github.com/DeathKhan/openbonk-opends">GitHub</a></nav>
 </header>
 <main>
   <section class="hero wrap" aria-label="OpenDS preview">
@@ -46,7 +46,7 @@
   </section>
   <section class="chapter wrap" id="setup">
     <h2>Start your first run</h2>
-    <p class="lead">You’ll need a compatible Android OBB or <strong>OpenBonk-data.zip</strong> made from your copy of Megabonk. Keep the file compressed.</p>
+    <p class="lead">Bring a compatible Android OBB or an <strong>OpenBonk-data.zip</strong> prepared from your copy of Megabonk. Select the OBB directly or leave the ZIP compressed.</p>
     <div class="setup">
       <div>
         <details open>
@@ -59,18 +59,45 @@
           <p><a href="install/opends.html">File requirements and troubleshooting</a> · <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.12">Release notes and checksum</a></p>
         </details>
         <details>
-          <summary>Only have Steam or DroidDeck files?</summary>
-          <p>This APK can’t convert a Steam installation directly. <strong>Queue Megabonk ZIP</strong> adds text and textures to prepared data. A ZIP of the Steam folder alone won’t start the game.</p>
+          <summary>Megabonk is already installed in DroidDeck or Steam</summary>
+          <p>The public APK needs prepared Android data for its first run. <strong>Queue Megabonk ZIP</strong> adds text and textures. A separate converter build offers <strong>Find in DroidDeck</strong> to prepare the installed game directly. <a href="install/opends.html#folder">Use your DroidDeck folder</a>.</p>
         </details>
         <details>
-          <summary>Keep your progress</summary>
-          <p>In your current launcher, choose <strong>Game → Save profile → Export profile</strong>. Keep the ZIP outside the app. Use <strong>Import profile ZIP</strong> in OpenDS, play a run and check your progress before removing the old install.</p>
-          <p>Importing a profile replaces the selected account’s progress on the next launch. Export any existing profile first. Folder access doesn’t connect your Steam account or copy your saves.</p>
+          <summary>Bring your save from DroidDeck</summary>
+          <p>On the <strong>Game</strong> tab, open <strong>Save profile → Sync DroidDeck saves</strong>. Grant access to Megabonk’s <strong>Saves</strong> folder and choose <strong>Import from DroidDeck</strong> to use that progress in OpenDS. Choose <strong>Export to DroidDeck</strong> to copy progress the other way. You choose when to transfer.</p>
+          <p><a href="install/opends.html#droiddeck-saves">DroidDeck save instructions</a> · <a href="install/opends.html#saves">Move a profile ZIP or update OpenDS</a></p>
         </details>
       </div>
       <figure class="setupShot">
         <a class="screen" href="shots/alpha12-game.png"><img loading="lazy" src="shots/alpha12-game.png" width="1920" height="1080" alt="Alpha 12 Game tab showing ready Android data and the enabled Play button"></a>
-        <figcaption id="setupCaption">Alpha 12 with prepared Android data ready. LT and RT switch tabs.</figcaption>
+        <figcaption id="setupCaption">The Game tab in Alpha 12. Import game data in the middle and manage saves on the right. LT and RT switch tabs.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="chapter wrap" id="run-setup" aria-labelledby="screen-guide-heading">
+    <h2 id="screen-guide-heading">Character, stage and pause</h2>
+    <p class="lead">Choose your character and stage on the upper screen. When you pause, the buttons move below. Select either screen for a closer look at Alpha 12 on a Retroid Pocket Duo Lite Plus.</p>
+    <div class="scene-guide">
+      <figure>
+        <div class="scene-pair">
+          <a class="screen" href="shots/character-top.png"><img src="shots/character-top.png" width="1920" height="1080" loading="lazy" alt="Upper screen with the character roster on the left and Fox standing in camp on the right"></a>
+          <a class="screen" href="shots/character-bottom.png"><img src="shots/character-bottom.png" width="1280" height="960" loading="lazy" alt="Lower screen with Fox’s Firestaff, RNG Blessing and run records"></a>
+        </div>
+        <figcaption><h3>Character</h3>Browse portraits, skins and hats above. The lower sheet follows your choice with its weapon, passive ability and records.</figcaption>
+      </figure>
+      <figure>
+        <div class="scene-pair">
+          <a class="screen" href="shots/stage-top.png"><img src="shots/stage-top.png" width="1920" height="1080" loading="lazy" alt="Upper screen with Forest selected beside Fox, tier buttons and Start run"></a>
+          <a class="screen" href="shots/stage-bottom.png"><img src="shots/stage-bottom.png" width="1280" height="960" loading="lazy" alt="Lower screen describing Forest and showing its tier, high score and best time"></a>
+        </div>
+        <figcaption><h3>Stage</h3>Choose the terrain, tier and challenge above. Read the stage record or its unlock requirement below. <strong>Start run</strong> is where <strong>Continue</strong> was on the character screen.</figcaption>
+      </figure>
+      <figure>
+        <div class="scene-pair">
+          <a class="screen" href="shots/alpha12-pause-top.png"><img src="shots/alpha12-pause-top.png" width="1920" height="1080" loading="lazy" alt="Upper display paused in Forest with inventory on the left and stats on the right"></a>
+          <a class="screen" href="shots/alpha12-pause-bottom.png"><img src="shots/alpha12-pause-bottom.png" width="1280" height="960" loading="lazy" alt="Lower display with Resume focused above Map, Settings, Restart and Exit"></a>
+        </div>
+        <figcaption><h3>Pause</h3>Inventory and stats stay above. One set of buttons opens below. Each button has a border. Four bright corners show which one the D-pad will activate. Press Down from <strong>Resume</strong> to reach <strong>Map</strong>.</figcaption>
       </figure>
     </div>
   </section>
@@ -92,9 +119,6 @@
     <h2>On the lower screen</h2>
     <div class="guide">
       <dl>
-        <dt>Choose a character</dt><dd>Pick a portrait, skin and hat on the upper left while the character stays in view on the right. The lower screen shows their abilities, records or unlock requirements. Choose <strong>Continue</strong> when ready.</dd>
-        <dt>Choose a stage</dt><dd>Choose your map, tier, challenge and music in the upper left. <strong>Start run</strong> is in the same place as <strong>Continue</strong>. The lower screen shows the highlighted stage’s description, tier records or unlock requirement. Use <strong>L1/R1</strong> to move between unlocked maps and <strong>B</strong> to go back.</dd>
-        <dt>Pause a run</dt><dd>Use the pause controls below while your stage, inventory and stats stay above. Choose <strong>Map</strong> to view it below, then <strong>Map on top</strong> for the full-size map. Opening another app below moves the pause controls back to the game.</dd>
         <dt>Quests</dt><dd>Open <strong>Quests</strong> below to browse categories, check objectives and claim completed rewards.</dd>
         <dt>Language</dt><dd>Open <strong>Language</strong> below. Use the arrows or <strong>L1/R1</strong> to change pages, select a language and press <strong>Back</strong>.</dd>
         <dt>Explore the map</dt><dd>Pinch to zoom, drag to pan and double-tap to recenter. With heading up, the map and compass turn with your character. Moving the camera alone keeps them steady. With north up, the blue arrow turns instead. For a wider view, choose <strong>Route → Stage map</strong> when available.</dd>
@@ -114,14 +138,6 @@
           <span class="panel-shots">Alpha 10 on the Duo
             <a href="shots/locked-character.png">Locked character</a>
             <a href="shots/quest-focus.png">Quest rewards</a>
-          </span>
-          <span class="panel-shots">Alpha 12 on the Duo
-            <a href="shots/character-top.png">Character controls</a>
-            <a href="shots/character-bottom.png">Character sheet</a>
-            <a href="shots/stage-top.png">Stage controls</a>
-            <a href="shots/stage-bottom.png">Stage details</a>
-            <a href="shots/alpha12-pause-top.png">Paused run</a>
-            <a href="shots/alpha12-pause-bottom.png">Pause controls</a>
           </span>
           <span class="panel-shots">Desktop preview
             <a href="shots/builds-preview.png">Builds</a>

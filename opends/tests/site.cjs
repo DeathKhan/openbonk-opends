@@ -55,7 +55,16 @@ const docs = path.resolve(__dirname, '../../docs');
             assert.equal(await page.locator('dialog').isVisible(),true);
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('dialog').isVisible(),false);
-            const previews=page.locator('.guide .screen, .panel-shots a');
+            await page.locator('nav a[href="#run-setup"]').click();
+            const pairs = page.locator('#run-setup .scene-pair');
+            assert.equal(await pairs.count(), 3);
+            for (const pair of await pairs.all()) {
+                const screens = pair.locator('a');
+                assert.equal(await screens.count(), 2);
+                assert.match(await screens.first().getAttribute('href'), /-top\.png$/);
+                assert.match(await screens.last().getAttribute('href'), /-bottom\.png$/);
+            }
+            const previews=page.locator('.guide .screen, .panel-shots a, .scene-pair .screen');
             assert.equal(await previews.count(),15);
             for(const link of await previews.all()) {
                 await link.click();
@@ -68,6 +77,10 @@ const docs = path.resolve(__dirname, '../../docs');
             await page.locator('summary').nth(1).click();
             await page.locator('a[href="install/opends.html"]').click();
             await page.waitForURL('**/install/opends.html');
+            await page.locator('a[href="#droiddeck-saves"]').click();
+            await page.waitForURL('**/install/opends.html#droiddeck-saves');
+            await page.locator('#save-folder > summary').click();
+            assert.ok(await page.locator('#save-folder code').isVisible());
             assert.ok(await page.locator('#folder').count());
             if (!await page.locator('#converter').evaluate(el=>el.open)) await page.locator('#converter > summary').click();
             await page.locator('#smaller-zip summary').click();
