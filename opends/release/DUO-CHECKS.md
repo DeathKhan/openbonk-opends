@@ -9,11 +9,11 @@ The signed version-code 10 APK installed over the existing OpenDS package and re
 - The cold launch recording passed from the first visible Forest scene through 916 frames. The upper title buttons did not appear in that interval.
 - Three Language round trips passed 716 upper frames. Lower captures confirmed each language page opened.
 - Twelve injected LB/RB presses passed 536 upper frames while paging Quests. The lower list stayed active. Settings and Quests retained the larger centered logo and animated line above.
-- The progressed title fit Builds, Leaderboard and History above gesture navigation. Existing data reached the ready state and Play entered character and stage selection.
+- The progressed title fit Builds, Leaderboard and History above gesture navigation. Existing data reached the ready state and Play entered character and stage selection. A real Forest defeat kept the lower report with run details and Save build while Confirm stayed above.
 
 An unplugged stationary Forest sample, including the first upgrade transition, covered 22.5 seconds after the first two seconds were excluded. It averaged 55.24 presented FPS, 33.33 ms p95 frame interval and 4.05 W of whole-device battery power. Battery temperature was 25 °C and thermal status remained 0. RSS changed from 901 to 927 MiB. This randomized run included a menu and had audio muted. The sample is not a continuous gameplay benchmark and cannot establish a power improvement over earlier runs.
 
-These recordings check the sampled transitions. They do not measure physical controller latency or cover every loading scene. The earlier checks below are retained with their original build numbers.
+These recordings check the sampled transitions. They do not measure physical controller latency or cover every loading scene. The earlier checks below are retained with their original build numbers. After publication, the on-device Updates tab read the OpenDS feed and showed version 0.1.0-alpha.10 as up to date.
 
 ## Installation
 
