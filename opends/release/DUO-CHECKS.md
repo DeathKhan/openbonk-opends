@@ -1,5 +1,15 @@
 # Pocket Duo Lite Plus checks
 
+## Alpha 15 on the Pocket Duo Lite Plus
+
+On 31 December 2026, **Install from DroidDeck** opened the installed Windows game's folder on a Duo with an empty test profile. After Android granted access, the installer produced the 373,763,465-byte game data file in 3 minutes 21 seconds. Windows and Linux installations tested separately on Arch produced the same SHA-256, `ef8c792656b0b0c844a4b8394ae18b89872da7ffbbf41c7a367da8c2a83116c1`. A second clean test selected an older compatible OBB through **Import prepared Android data** and entered Forest.
+
+In the second test, a fixture opened the game's Greed shrine during a run. The Duo's lower display showed the game's gold coin beside both payouts and its skull beside the difficulty cost. On Arch, all three icons were present on the first captured offer frame, and accepting an offer added the displayed amount to the player's gold. The 31 supported effects use 26 images from the player's game and five OpenDS fallback drawings.
+
+The signed `0.1.0-alpha.15.personal` upgrade had SHA-256 `d1ec7b8f1e6208dc6b58687425d5fae150ad0a8bceabdff3a446d463f5e6f35a`. On the existing installation, all six saved files kept their checksums, the previous OBB migrated byte for byte, and Play returned to the two-screen title dashboard. All 80 packaged converter files matched the fixture build. The signed installer passed the Duo rendering checks and a scan of 2,686 entries across three archives for build-machine paths.
+
+The personal installer includes the ARM64 game code, its matching metadata and two conversion templates. Players can build it on Linux from their own files. A public download that prepares the game solely from a normal DroidDeck installation still needs a distributable source for those Android components.
+
 ## Personal installer from DroidDeck, 31 December 2026
 
 A clean installation of the personal ARM64 build `0.1.0-alpha.13.droiddeck` started with Play disabled. **Install from DroidDeck** opened the installed Megabonk folder in Android's picker. After folder approval, the Duo prepared the data and enabled Play. With a fresh profile, Fox entered Green Forest with gameplay on the upper display and the live map below. The device was muted.
