@@ -5,7 +5,7 @@ import shutil
 import struct
 
 PANELS = {'MinimapBorder': 256, 'MyButtonNew': 32, 'MyButton': 64,
-          'BorderOnly': 64, 'BorderWindow': 64, 'BorderSelectionArrow': 64,
+          'BorderOnly': 64, 'BorderWindow': 64,
           'MyButtonOverlay': 64, 'ShinePixel': 32, 'Vignette2': 1024}
 
 

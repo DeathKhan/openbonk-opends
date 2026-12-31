@@ -22,6 +22,7 @@ final class LivePanel implements AutoCloseable {
     volatile LocalSocket client;
     String scene="";
     int tap,area,previousAck;
+    int firstOffer, cardsAtPublish, iconsAtPublish;
     boolean wideAvailable;
     final OpenDsHistory history;
     LivePanel(OpenDsPresentation d,OpenDsRoute r,OpenDsHistory h) {
@@ -111,6 +112,17 @@ final class LivePanel implements AutoCloseable {
                 return ()->{
                     if(!title.equals(scene))Log.i("OpenDsLive","Scene "+(scene=title));
                     if(title.isEmpty())history.capture(area,run,gear);
+                    // Record before update can bind a fallback or request missing art.
+                    int revision=ids.length==0?0:ids[0];
+                    if(revision!=firstOffer){
+                        firstOffer=revision;
+                        cardsAtPublish=iconsAtPublish=0;
+                        for(int i=0;i<Math.min(kinds.length,ids.length);i++){
+                            if(!OpenDsOffers.card(kinds[i]) && kinds[i]!=OpenDsOffers.CHEST_TAKE)continue;
+                            cardsAtPublish++;
+                            if(display.icons.live("choice/"+ids[i])!=null)iconsAtPublish++;
+                        }
+                    }
                     pages.update(title,nearby,run,gear,labels,ids,kinds,colors,info);
                 };
             }

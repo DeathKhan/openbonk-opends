@@ -5,6 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../unity/OpenDsTitleStartup.cs" Link="OpenDsTitleStartup.cs"/>
     <Compile Include="../../unity/OpenDsFlow.cs" Link="OpenDsFlow.cs"/>
     <Compile Include="../../unity/OpenDsPacing.cs" Link="OpenDsPacing.cs"/>
   </ItemGroup>

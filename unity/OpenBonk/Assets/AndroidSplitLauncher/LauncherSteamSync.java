@@ -64,14 +64,14 @@ final class LauncherSteamSync {
         if (action == LauncherSteamCloudPlan.Action.DOWNLOAD) {
             // Never replace save files under a running game, even one in the background.
             if (LauncherSteamCloud.gameRunning(context)) throw new IOException("close the game before syncing");
-            LauncherSteamCloud.download(context, steam, plan.remote);
+            LauncherSteamCloud.download(context, steam, plan.remote, plan.local);
             LauncherSteamAccount.setSyncedHashes(context, LauncherSteamCloud.FILES, plan.remote.sha);
             LauncherSteamAccount.setModdedSinceSync(context, false); // the modded progress was replaced (and backed up)
         } else if (action == LauncherSteamCloudPlan.Action.UPLOAD) {
             if (!complete(plan.local)) throw new IOException("Both save files are required.");
             if (plan.remote.sha[0] != null || plan.remote.sha[1] != null)
                 LauncherSteamCloud.backupRemote(context, steam, plan.remote);
-            String[] uploaded = LauncherSteamCloud.upload(context, steam, account, plan.remote);
+            String[] uploaded = LauncherSteamCloud.upload(context, steam, account, plan.remote, plan.local);
             if (!java.util.Arrays.equals(uploaded, LauncherSteamCloud.localHashes(context))) throw new IOException("save files changed during the upload");
             LauncherSteamAccount.setSyncedHashes(context, LauncherSteamCloud.FILES, uploaded);
             LauncherSteamAccount.setModdedSinceSync(context, false);

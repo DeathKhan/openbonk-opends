@@ -130,9 +130,26 @@ namespace OpenDS {
                     EEncounter kind;
                     switch(key){
                         case "levelup":case "banish":kind=EEncounter.Levelup;break;
-                        case "defeat":
+                        case "cameraonly":case "northeast":case "westnorthwest":
+                            float yaw=key=="northeast"?45f:292.5f;
+                            var input=MyPlayer.Instance.playerInput;
+                            var direction=UnityEngine.Quaternion.Euler(0,yaw,0)*UnityEngine.Vector3.forward;
+                            if(key=="cameraonly")input.SetSpawnDirection(direction,input.cameraRotation.x);
+                            else typeof(PlayerRenderer).GetField("lastValidMoveDirection",
+                                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)
+                                .SetValue(MyPlayer.Instance.playerRenderer,direction);
+                            File.WriteAllText(Path.Combine(control,"result"),"Turned to "+yaw);return;
+                        case "victory":case "defeat":
+                            if(key=="victory") {
+                                // Exercise the final fight's separate event without
+                                // granting a win directly to the journal or Android.
+                                if(!MapController.IsTierFinalStage()) {
+                                    File.WriteAllText(Path.Combine(control,"result"),"Use a tier-final stage for this fixture.");return;
+                                }
+                                FinalFightController.A_BossDefeated?.Invoke(false);
+                            }
                             MyPlayer.Instance.inventory.playerHealth.KillPlayer();
-                            File.WriteAllText(Path.Combine(control,"result"),"Queued defeat");return;
+                            File.WriteAllText(Path.Combine(control,"result"),"Queued "+key);return;
                         case "bench":case "crowd":case "boss":
                             if(Benchmark.Active)result="Benchmark running";
                             else {Benchmark.Begin(key);result="Queued "+key;}

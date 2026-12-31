@@ -10,7 +10,11 @@ final class OpenDsDial {
     private final Paint badges=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint routeLine=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final OpenDsIcons icons;
-    private final Bitmap gameRing;
+    private Bitmap gameRing;
+    void setBorder(Bitmap image) {
+        gameRing=image;
+        vignette=metal=null;
+    }
     private final Paint rimPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final RectF rimBounds=new RectF();
     private final RectF marker=new RectF();

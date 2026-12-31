@@ -51,6 +51,8 @@ final class LauncherSteamCloud {
     private static final String CLOUD_DIR = "Ved/Megabonk/Saves/CloudDir/";
     private static final int FILE_LIMIT = 8 * 1024 * 1024;
     private static final int KEEP_BACKUPS = 5;
+    private static final String LOCAL_BACKUP = ".profile-backup-" + LOCAL_ACCOUNT + "-steam-";
+    private static final String CLOUD_BACKUP = LOCAL_BACKUP + "cloud-";
     /** Sync runs from the launcher and from the background job; never both at once. */
     static final ReentrantLock LOCK = new ReentrantLock();
 
@@ -133,7 +135,7 @@ final class LauncherSteamCloud {
     }
 
     /** Replaces the local save files with the cloud's, keeping the previous ones as a backup. */
-    static void download(Context context, LauncherSteamClient steam, Remote remote) throws IOException {
+    static void download(Context context, LauncherSteamClient steam, Remote remote, String[] expectedLocal) throws IOException {
         byte[][] data = new byte[FILES.length][];
         for (int i = 0; i < FILES.length; i++) {
             if (remote.names[i] == null) throw new IOException("Steam Cloud has no " + FILES[i]);
@@ -142,14 +144,14 @@ final class LauncherSteamCloud {
         }
         // Readable and shaped like a save, or nothing is replaced.
         LauncherSaveCheck.read(data[0], data[1]);
-        publish(context, data);
+        publish(context, data, expectedLocal);
     }
 
     /** Saves the cloud's copy next to the local backups before this device's progress replaces it. */
     static void backupRemote(Context context, LauncherSteamClient steam, Remote remote) throws IOException {
         File root = cloudRoot(context);
-        String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
-        File backup = new File(root, ".profile-backup-" + LOCAL_ACCOUNT + "-steam-cloud-" + stamp);
+        String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(new Date());
+        File backup = new File(root, CLOUD_BACKUP + stamp);
         if (!backup.mkdirs()) throw new IOException("cannot back up the Steam Cloud save");
         try {
             for (int i = 0; i < FILES.length; i++) if (remote.names[i] != null) {
@@ -159,7 +161,7 @@ final class LauncherSteamCloud {
                 write(new File(backup, FILES[i]), data);
             }
         } catch (IOException e) { deleteTree(backup); throw e; }
-        pruneBackups(root);
+        pruneBackups(root, backup, CLOUD_BACKUP);
     }
 
     private static byte[] fetch(LauncherSteamClient steam, String name) throws IOException {
@@ -186,7 +188,7 @@ final class LauncherSteamCloud {
      * Uploads, as one batch, the local save files that differ from the cloud's.
      * Returns the SHA-1 digests of the files now in the cloud.
      */
-    static String[] upload(Context context, LauncherSteamClient steam, LauncherSteamAccount account, Remote remote) throws IOException {
+    static String[] upload(Context context, LauncherSteamClient steam, LauncherSteamAccount account, Remote remote, String[] expectedLocal) throws IOException {
         File dir = localDir(context);
         byte[][] data = new byte[FILES.length][];
         String[] hashes = new String[FILES.length];
@@ -201,6 +203,8 @@ final class LauncherSteamCloud {
             hashes[i] = LauncherSteamDepot.hex(sha1(data[i]));
             if (!hashes[i].equals(remote.sha[i])) names.add(cloudPrefix(account.steamId) + FILES[i]);
         }
+        // Backing up the remote copy can take long enough for another run to save.
+        if (!Arrays.equals(expectedLocal, hashes)) throw new IOException("Local progress changed. Check saves again.");
         // The PC game must never receive mod-only data (FILES is progression, stats).
         LauncherSaveCheck.requireVanilla(data[0], data[1]);
         if (names.isEmpty()) return hashes;
@@ -276,7 +280,7 @@ final class LauncherSteamCloud {
      * account folder is rebuilt in a staging folder and swapped in, and the
      * previous folder is kept as a backup.
      */
-    private static void publish(Context context, byte[][] data) throws IOException {
+    private static void publish(Context context, byte[][] data, String[] expectedLocal) throws IOException {
         File root = cloudRoot(context);
         if (!root.isDirectory() && !root.mkdirs()) throw new IOException("cannot create the save folder");
         File current = new File(root, LOCAL_ACCOUNT), previous = new File(root, ".profile-previous-" + LOCAL_ACCOUNT);
@@ -290,14 +294,18 @@ final class LauncherSteamCloud {
                 write(new File(stage, FILES[i]), data[i]);
                 write(new File(stage, FILES[i] + ".bak"), data[i]);
             }
+            // Recheck after the network transfer and staging, immediately before swapping folders.
+            if (gameRunning(context) || !Arrays.equals(expectedLocal, localHashes(context)))
+                throw new IOException("Local progress changed. Close the game and check saves again.");
             if (current.exists()) { if (!current.renameTo(previous)) throw new IOException("cannot keep the previous save"); moved = true; }
             if (!stage.renameTo(current)) throw new IOException("cannot publish the new save");
             published = true;
             if (moved) {
-                String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
-                if (!previous.renameTo(new File(root, ".profile-backup-" + LOCAL_ACCOUNT + "-steam-" + stamp)))
+                String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(new Date());
+                File backup = new File(root, LOCAL_BACKUP + stamp);
+                if (backup.exists() || !previous.renameTo(backup))
                     android.util.Log.w("OpenBonk", "Previous save kept at " + previous);
-                pruneBackups(root);
+                else pruneBackups(root, backup, LOCAL_BACKUP);
             }
         } finally {
             if (!published && moved && !current.exists()) previous.renameTo(current);
@@ -320,11 +328,9 @@ final class LauncherSteamCloud {
         }
     }
 
-    private static void pruneBackups(File root) {
-        File[] backups = root.listFiles((dir, name) -> name.startsWith(".profile-backup-" + LOCAL_ACCOUNT + "-steam-"));
-        if (backups == null || backups.length <= KEEP_BACKUPS) return;
-        Arrays.sort(backups, (a, b) -> a.getName().compareTo(b.getName()));
-        for (int i = 0; i < backups.length - KEEP_BACKUPS; i++) deleteTree(backups[i]);
+    private static void pruneBackups(File root, File newest, String prefix) {
+        for (File old : LauncherSteamCloudPlan.expiredBackups(root, newest, prefix, KEEP_BACKUPS))
+            deleteTree(old);
     }
 
     private static void write(File file, byte[] data) throws IOException {

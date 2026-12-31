@@ -32,6 +32,13 @@ final class OpenDsOffers {
         if(kind==TARGET || kind==CHEST)return "Banish";
         return kind==BUY?"Buy":"Take";
     }
+    // A normal upgrade has a single full-card target in either layout.
+    static String status(int kind) {
+        if(kind==TAKE)return "";
+        if(kind==OWNED)return "Owned";
+        if(kind==UNAFFORDABLE)return "Too costly";
+        return action(kind);
+    }
     static int index(int[] kinds,int kind) {
         for(int i=0;i<kinds.length;i++)if(kinds[i]==kind)return i;
         return -1;

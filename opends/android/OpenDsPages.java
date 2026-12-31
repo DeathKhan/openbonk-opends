@@ -20,8 +20,6 @@ final class OpenDsPages extends LinearLayout {
     private final ScrollView scroller;
     private final LinearLayout heroPanel;
     private OpenDsHeroes heroes;
-    private boolean rosterOpen;
-    private int rosterPage, rosterPages;
     private ScrollView heroDetails;
     private final View map;
     private final OpenDsPresentation.ActionListener listener;
@@ -43,6 +41,12 @@ final class OpenDsPages extends LinearLayout {
         drawnOffer=OpenDsOffers.ready(kinds,commands,stockOffers,ready);
         boolean standingsReady=request==OpenDsCatalog.STANDINGS && currentOf(43)>=0 &&
             showingMenu() && isShown() && isAttachedToWindow();
+        int play=currentOf(32);
+        if ((request!=0 || historyOverlay) && "Megabonk".equals(scene) && play>=0 &&
+                rows.isShown() && rows.getChildCount()>0 && isAttachedToWindow()) {
+            drawnSetup=commands[play];
+            return;
+        }
         drawnSetup=(ready || standingsReady) && setupDetail!=null && setupDetail.isShown() &&
             setupDetail.getHeight()>0 && setupDetail.getWidth()>0 ? setupToken : 0;
     }
@@ -61,23 +65,25 @@ final class OpenDsPages extends LinearLayout {
         removeCallbacks(dim);controls.clear();
         super.onDetachedFromWindow();
     }
+    boolean acceptsPanelInput() {
+        return isShown() && getWindowVisibility()==VISIBLE && !stockSettings && !stockOffers;
+    }
     boolean controlsDecision(int key) {
-        if(!isShown() || getWindowVisibility()!=VISIBLE)return false;
+        if(!acceptsPanelInput())return false;
+        if(browsingPause && page!=MAP && (key==96 || key==97 || (key>=19 && key<=22)))return true;
+        if(("Language".equals(scene) || "Quests".equals(scene)) && drawnSetup!=0)
+            return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
         if(request==0 && showingMenu() && "Paused".equals(scene) && !quick && key==100)return true;
-        if(settingsOpen() && !stockSettings)return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
+        if(settingsOpen())return key==96 || key==97 || key==102 || key==103 || (key>=19 && key<=22);
+        if((key==102 || key==103) && heroes==null && shoulder(key)!=null)return true;
         if(historyOverlay || request!=0)return key==android.view.KeyEvent.KEYCODE_BUTTON_B ||
             ((showingMenu() || browsingPause) && (key==android.view.KeyEvent.KEYCODE_BUTTON_A || (key>=19 && key<=22)));
         if(!showingMenu())return false;
-        if(commands.length>0 && "Run ended".equals(scene) && (key==android.view.KeyEvent.KEYCODE_BUTTON_A || (key>=19 && key<=22)))return true;
+
         if(key==android.view.KeyEvent.KEYCODE_BUTTON_B && (stageRequirements || confirmation.active()))return true;
         if(drawnSetup!=0 && currentOf(32)>=0 && "Megabonk".equals(scene))
             return (key>=19 && key<=22) || key==android.view.KeyEvent.KEYCODE_BUTTON_A;
-        if(heroes!=null) {
-            if(key==android.view.KeyEvent.KEYCODE_BUTTON_X || key==android.view.KeyEvent.KEYCODE_BUTTON_L1 ||
-               key==android.view.KeyEvent.KEYCODE_BUTTON_R1)return true;
-            if(rosterOpen || heroes.current<0)return (key>=19 && key<=22) ||
-                key==android.view.KeyEvent.KEYCODE_BUTTON_A || key==android.view.KeyEvent.KEYCODE_BUTTON_B;
-        }
+        if (heroes!=null) return false;
         return drawnOffer!=0 && ((key>=19 && key<=22) || key==android.view.KeyEvent.KEYCODE_BUTTON_A ||
             (key==android.view.KeyEvent.KEYCODE_BUTTON_B && (OpenDsOffers.armed(kinds) || OpenDsOffers.decision(kinds))));
     }
@@ -237,7 +243,7 @@ final class OpenDsPages extends LinearLayout {
         ImageView iv=new ImageView(getContext());
         bindIcon(key,()->{
             boolean available=kind!=null || icons.live(key)!=null;
-            iv.setVisibility(available?VISIBLE:GONE);
+            iv.setVisibility(available?VISIBLE:INVISIBLE);
             if(available)iv.setImageDrawable(icons.drawable(getResources(),key,kind,dp(size)));
         });
         LayoutParams p=new LayoutParams(dp(size),dp(size));p.gravity=Gravity.CENTER_HORIZONTAL;where.addView(iv,p);
@@ -256,8 +262,12 @@ final class OpenDsPages extends LinearLayout {
     String nextIcon() {return iconRequests.poll();}
     void iconReady(String id,int[] colors) {
         java.util.List<Runnable> bindings=pendingIcons.remove(id);
-        if(bindings==null || colors==null || colors.length!=4096)return;
+        if(colors==null || colors.length!=4096)return;
+        // Unity sends menu images immediately before the matching page.
+        // Command IDs are unique within this host, even across rerolls.
+        if(bindings==null && !OpenDsIcons.isChoice(id))return;
         icons.accept(id,colors);
+        if(bindings==null)return;
         // Preserve pressed states, scroll position and the active controller target as an image arrives.
         for(Runnable binding:bindings)binding.run();
     }
@@ -294,7 +304,14 @@ final class OpenDsPages extends LinearLayout {
         else {targets.clear();offerIndices.clear();offerTools=null;routeLabels.clear();pendingIcons.clear();iconRequests.clear();rows.removeAllViews();}
     }
     private void render() {
-        drawnSetup=setupToken=0;setupDetail=null;
+        // The preceding frame stays on screen during a local page change.
+        // Publishing zero here looks like an explicit return to Game UI.
+        // Keep only the already drawn revision, never acknowledge new inputs.
+        int owner="Megabonk".equals(scene)?currentOf(32):
+                ("Language".equals(scene) || "Quests".equals(scene) ||
+                 (settingsOpen() && !stockSettings && !quick))?0:-1;
+        if(owner<0 || owner>=commands.length || drawnSetup!=commands[owner])drawnSetup=0;
+        setupToken=0;setupDetail=null;
         int focus=cursor==null || heroes!=null ? -1 : targets.indexOf(cursor);
         clearHeroes();
         cursor=null;targets.clear();offerIndices.clear();offerTools=null;gearControls.clear();rows.removeAllViews();live=null;vitals=null;equipment=null;
@@ -303,6 +320,7 @@ final class OpenDsPages extends LinearLayout {
         else if (showingMenu()) menu();
         else if (page==ROUTE) route();
         else runPage();
+        if (cursor==null && (request!=0 || historyOverlay))focusFirst();
         if (focus>=0 && focus<targets.size() && targets.get(focus).isEnabled()) {
             highlight(targets.get(focus));
         }
@@ -395,7 +413,7 @@ final class OpenDsPages extends LinearLayout {
             footerAction(links,"Damage",()->requestDetails(1));
             footerAction(links,"Effects",()->requestDetails(2));
         }
-        footerAction(links,!inRun && currentOf(33)>=0 ? "Quest progress" : "Quests",()->requestDetails(3));
+        if(inRun || currentOf(33)<0)footerAction(links,"Quests",()->requestDetails(3));
         footerAction(links,"Builds",this::openBuilds);
         return links;
     }
@@ -1120,10 +1138,13 @@ final class OpenDsPages extends LinearLayout {
         LinearLayout icon=column();
         icon.setGravity(Gravity.CENTER_HORIZONTAL);
         parent.addView(icon,new LayoutParams(dp(size+38),-2));
-        if(fields.length>1) {
-            TextView rarity=center(icon,fields[fields.length-1],17,accent(index));
-            rarity.setPadding(0,0,0,dp(2));
-        }
+        // Reserve the same baseline for an offer with no rarity label.
+        TextView rarity=center(icon,fields.length>1?fields[fields.length-1]:"",17,accent(index));
+        rarity.setPadding(0,0,0,dp(2));
+        rarity.setMaxLines(1);
+        rarity.setHeight(dp(21));
+        rarity.setAutoSizeTextTypeUniformWithConfiguration(dp(10),Math.max(dp(11),Math.round(rarity.getTextSize())),
+                1,android.util.TypedValue.COMPLEX_UNIT_PX);
         ImageView image=picture(icon,"choice/"+commands[index],fields[0],size);
         image.setBackground(skin.offerArt(accent(index)));
         image.setPadding(dp(3),dp(3),dp(3),dp(3));
@@ -1208,9 +1229,8 @@ final class OpenDsPages extends LinearLayout {
         }
         offerStats(details,rest(label));
         sharedStat(details,info);
-        if(kinds[index]!=OpenDsOffers.TAKE) {
-            String action=kinds[index]==OpenDsOffers.OWNED ? "Owned" :
-                kinds[index]==OpenDsOffers.UNAFFORDABLE ? "Too costly" : OpenDsOffers.action(kinds[index]);
+        String action=OpenDsOffers.status(kinds[index]);
+        if(!action.isEmpty()) {
             TextView status=center(body,action,21,enabled?GOLD:MUTED);
             LayoutParams cell=new LayoutParams(dp(100),-2);
             cell.gravity=Gravity.CENTER_VERTICAL;
@@ -1261,11 +1281,8 @@ final class OpenDsPages extends LinearLayout {
         level.setPadding(0,0,0,dp(4));
         offerStats(panel,rest(label));
         sharedStat(panel,info);
-        if(kinds[index]!=OpenDsOffers.TAKE) {
-            String action=kinds[index]==OpenDsOffers.OWNED?"Owned":
-                    kinds[index]==OpenDsOffers.UNAFFORDABLE?"Too costly":OpenDsOffers.action(kinds[index]);
-            center(panel,action,20,OpenDsOffers.enabled(kinds[index])?GOLD:MUTED);
-        }
+        String action=OpenDsOffers.status(kinds[index]);
+        if(!action.isEmpty())center(panel,action,20,OpenDsOffers.enabled(kinds[index])?GOLD:MUTED);
     }
     private int currentOf(int chosen) {
         for(int i=0;i<kinds.length;i++) if(kinds[i]==chosen)return i;
@@ -1420,75 +1437,35 @@ final class OpenDsPages extends LinearLayout {
         heroPanel.removeAllViews();heroPanel.setVisibility(GONE);
         scroller.setVisibility(VISIBLE);
     }
-    private Runnable heroCommand(Runnable action) {
-        OpenDsHeroes snapshot=heroes;
-        return ()->{ if(heroes==snapshot)action.run(); };
+    // Only the slots preceding another landmark need a fixed height. Fit long
+    // translations inside the slot without reducing normal-sized labels.
+    private void heroSlot(TextView view,int height) {
+        view.getLayoutParams().height=dp(height);
+        view.setGravity(Gravity.START|Gravity.TOP);
+        view.setAutoSizeTextTypeUniformWithConfiguration(dp(12),Math.max(dp(13),Math.round(view.getTextSize())),
+                1,android.util.TypedValue.COMPLEX_UNIT_PX);
     }
-    private void toggleRoster() {
-        if(heroes.current<0)return;
-        rosterOpen=!rosterOpen;
-        rosterPage=-1;
-        render();
-    }
-    private void browseHero(int step) {
-        int next=heroes.adjacent(step);
-        if(next>=0)choose(next);
-    }
-    private void rosterPage(int page) {
-        if(page<0 || page>=rosterPages)return;
-        rosterPage=page;render();
-    }
-    private Button heroAction(LinearLayout parent,String label,Runnable action,int role,float weight) {
-        Button b=compactButton(parent,label,heroCommand(action),role);
-        LayoutParams p=(LayoutParams)b.getLayoutParams();p.weight=weight;
-        p.height=dp(compact()?46:52);
-        b.setMaxLines(2);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        return b;
-    }
-    private void roster() {
-        int width=getWidth()>0?getWidth():getResources().getDisplayMetrics().widthPixels;
-        int columns=width>=dp(550)?3:2;
-        int count=listCapacity(145,60,5)*columns;
-        rosterPages=(heroes.roster.size()+count-1)/count;
-        if(rosterPage<0)rosterPage=Math.max(0,heroes.roster.indexOf(heroes.current))/count;
-        rosterPage=Math.min(rosterPage,rosterPages-1);
-        OpenDsHeroes snapshot=heroes;
-        listHeader(heroPanel,"Characters",GOLD,rosterPage,rosterPages,page->{
-            if(heroes==snapshot)rosterPage(page);
-        });
-        int start=rosterPage*count, end=Math.min(start+count,heroes.roster.size());
-        LinearLayout line=null;
-        for(int n=start;n<end;n++) {
-            if((n-start)%columns==0)line=rowIn(heroPanel);
-            int i=heroes.roster.get(n);
-            String state=heroes.status(i),name=heroes.name(i);
-            Button b=compactButton(line,state.isEmpty()?name:name+"\n"+state,heroCommand(()->{
-                if(i==heroes.current){toggleRoster();return;}
-                rosterOpen=false;choose(i);
-            }),NORMAL);
-            if(i==heroes.current || n==start){targets.remove(b);targets.add(0,b);}
-            b.setSelected(i==heroes.current);
-            b.setMaxLines(2);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            b.getLayoutParams().height=dp(56);
-            if(!state.isEmpty())b.setTextColor(heroes.locked(i)?MUTED:GOLD);
-            if(!heroes.locked(i))labelIcon(b,"choice/"+commands[i],null,34);
-            b.setContentDescription(name+(state.isEmpty()?"":", "+state)+", view details");
-        }
-        if(line!=null)while(line.getChildCount()<columns)line.addView(new Space(getContext()),new LayoutParams(0,1,1));
-        gap(heroPanel);
-        LinearLayout controls=rowIn(heroPanel);
-        if(heroes.current>=0)heroAction(controls,"Back",this::toggleRoster,NAV,1);
-        else if(heroes.back>=0)heroAction(controls,"Back",()->choose(heroes.back),NAV,1);
-    }
-    private void heroGear(LinearLayout parent,String key,String label,String name,String description) {
-        if(name.isEmpty() && description.isEmpty())return;
+    private void heroGear(LinearLayout parent,String key,String label,String name,String description,boolean last) {
+        // Reserve the icon and text origins before artwork arrives. A missing
+        // weapon or a short tooltip must never pull the passive upward.
         LinearLayout line=rowIn(parent);
-        line.setPadding(dp(18),dp(6),dp(18),dp(6));
-        picture(line,key,null,compact()?45:56).setContentDescription(label);
+        line.setGravity(Gravity.TOP);
+        line.setPadding(dp(14),dp(5),dp(14),dp(5));
+        int height=compact()?82:104,heading=compact()?24:29;
+        if(last)line.setMinimumHeight(dp(height));
+        else line.getLayoutParams().height=dp(height);
+        if(name.isEmpty() && description.isEmpty())return;
+        picture(line,key,null,compact()?48:60).setContentDescription(label);
         LinearLayout slot=side(line,1);
         slot.setPadding(dp(10),0,0,0);
-        text(slot,name,compact()?21:24,GOLD);
-        if(!description.isEmpty())text(slot,description,compact()?19:21,TEXT);
+        TextView title=text(slot,name.isEmpty()?label:label+" · "+name,compact()?21:24,GOLD);
+        title.setPadding(0,0,0,0);
+        heroSlot(title,heading);
+        if(!description.isEmpty()) {
+            TextView body=text(slot,description,compact()?18:20,TEXT);
+            body.setPadding(0,dp(3),0,0);
+            if(!last)heroSlot(body,height-heading-10);
+        }
     }
     // Pick a saturated color from the actual portrait, then lift dark values
     // so the name stays legible against the sheet. Never sample locked art.
@@ -1506,74 +1483,65 @@ final class OpenDsPages extends LinearLayout {
             }
         return best>.12f?android.graphics.Color.HSVToColor(new float[]{hue,.42f,1f}):GOLD;
     }
+    private void lockedPortrait(LinearLayout title,int index,boolean unknown) {
+        ImageView view=new ImageView(getContext());
+        int size=dp(compact()?48:60);
+        title.addView(view,new LayoutParams(size,size));
+        view.setContentDescription(unknown?"Unknown character":"Locked character");
+        // Never substitute another hero or expose a hidden character's outline.
+        view.setImageBitmap(icons.silhouette(null));
+        if(!unknown) {
+            String key="choice/"+commands[index];
+            bindIcon(key,()->{
+                android.graphics.Bitmap portrait=icons.live(key);
+                if(portrait!=null)view.setImageBitmap(icons.silhouette(portrait));
+            });
+        }
+    }
     private void heroSheet() {
         int i=heroes.current;
         String[] data=heroes.fields;
-        LinearLayout header=rowIn(heroPanel);
-        if(heroes.roster.size()>1)pageArrow(header,"character",-1,true,heroCommand(()->browseHero(-1)));
-        LinearLayout center=side(header,1);
-        LinearLayout title=rowIn(center);title.setGravity(Gravity.CENTER);
-        if(!heroes.locked(i))picture(title,"choice/"+commands[i],null,compact()?45:56);
-        LinearLayout caption=column();title.addView(caption,new LayoutParams(-2,-2));
-        TextView name=center(caption,data[0],compact()?28:32,GOLD);
+        LinearLayout title=rowIn(heroPanel);
+        title.setPadding(dp(14),0,dp(14),0);
+        title.getLayoutParams().height=dp(compact()?55:69);
+        if(heroes.locked(i))lockedPortrait(title,i,data[0].startsWith("?"));
+        else picture(title,"choice/"+commands[i],null,compact()?48:60);
+        LinearLayout caption=side(title,1);
+        caption.setPadding(dp(10),0,0,0);
+        TextView name=text(caption,data[0],compact()?28:32,GOLD);
         if(!heroes.locked(i) && plans.getBoolean("heroAccent",true)){
             String key="choice/"+commands[i];
             bindIcon(key,()->name.setTextColor(portraitAccent(icons.live(key))));
         }
-        name.setPadding(dp(6),0,dp(6),0);
+        name.setPadding(0,0,0,0);
+        heroSlot(name,compact()?31:38);
         String subtitle=heroes.locked(i)?"Locked":data[1];
-        if(!subtitle.isEmpty())center(caption,subtitle,19,MUTED).setPadding(dp(6),0,dp(6),0);
-        if(heroes.roster.size()>1)pageArrow(header,"character",1,true,heroCommand(()->browseHero(1)));
-
-        // Long descriptions can scroll independently of the selector and action row.
+        TextView rank=text(caption,subtitle,19,MUTED);
+        rank.setPadding(0,0,0,0);
+        heroSlot(rank,compact()?23:25);
         heroDetails=new ScrollView(getContext());heroDetails.setFillViewport(true);
         heroPanel.addView(heroDetails,new LayoutParams(-1,0,1));
         LinearLayout content=column();heroDetails.addView(content);
-        setupToken=heroes.detailToken(commands,rosterOpen);
-        setupDetail=content;
-        gap(content);
-        if(!data[7].isEmpty())center(content,data[7],23,GOLD);
-        if(!data[2].isEmpty())center(content,data[2],21,TEXT);
-        if(!heroes.locked(i)) {
-            space(content,compact()?4:10);
-            heroGear(content,"weaponpreview/"+commands[i],"Weapon",data[3],data[4]);
-            heroGear(content,"passivepreview/"+commands[i],"Passive",data[5],data[6]);
-        } else if(data[7].isEmpty() && data[0].equals("??")) {
-            center(content,"This character is still hidden.",21,MUTED);
-        }
-        for(int extra:heroes.other)choice(content,extra,NORMAL);
-        gap(content);
 
-        LinearLayout controls=rowIn(heroPanel);
-        if(heroes.back>=0)heroAction(controls,"Back",()->choose(heroes.back),NAV,.8f);
-        Button preferred=heroAction(controls,"Roster",this::toggleRoster,NAV,1);
-        if(heroes.hats>=0 && !heroes.locked(i)) {
-            String label=names[heroes.hats].replace(" · ","\n");
-            heroAction(controls,label,()->choose(heroes.hats),NAV,1.2f);
+        String description=!data[7].isEmpty()?data[7]:data[2].equals(data[6])?"":data[2];
+        if(description.isEmpty() && heroes.locked(i) && data[0].startsWith("?"))
+            description="This character is still hidden.";
+        TextView summary=text(content,description,compact()?19:22,data[7].isEmpty()?TEXT:GOLD);
+        summary.setPadding(dp(14),dp(9),dp(14),dp(6));
+        // A locked requirement has no gear below it and may use the whole sheet.
+        if(!heroes.locked(i))heroSlot(summary,compact()?68:88);
+        if(!heroes.locked(i)) {
+            heroGear(content,"weaponpreview/"+commands[i],"Weapon",data[3],data[4],false);
+            heroGear(content,"passivepreview/"+commands[i],"Passive",data[5],data[6],true);
         }
-        if(heroes.primary>=0)preferred=heroAction(controls,names[heroes.primary],()->choose(heroes.primary),ACTION,1.65f);
-        targets.remove(preferred);targets.add(0,preferred);
-    }
-    private boolean heroControl(int key) {
-        if(key==android.view.KeyEvent.KEYCODE_BUTTON_X){toggleRoster();return true;}
-        if(key==android.view.KeyEvent.KEYCODE_BUTTON_B) {
-            if(rosterOpen && heroes.current>=0)toggleRoster();
-            else if(heroes.back>=0)choose(heroes.back);
-            else return false;
-            return true;
+        gap(content);
+        String[] record=heroes.locked(i)?null:history.heroRecord(data[0]);
+        if(record!=null) {
+            LinearLayout line=rowIn(content);
+            resultValue(line,"Wins",record[0]);
+            resultValue(line,"Best kills",record[1]);
+            resultValue(line,"Longest run",record[2]);
         }
-        if(key==android.view.KeyEvent.KEYCODE_BUTTON_L1 || key==android.view.KeyEvent.KEYCODE_BUTTON_R1) {
-            int step=key==android.view.KeyEvent.KEYCODE_BUTTON_L1?-1:1;
-            if(heroDetails==null)rosterPage(rosterPage+step); else browseHero(step);
-            return true;
-        }
-        if(heroDetails!=null && cursor==null && (key==21 || key==22)){
-            browseHero(key==21?-1:1);return true;
-        }
-        if(heroDetails!=null && (key==19 || key==20) && heroDetails.canScrollVertically(key==19?-1:1)) {
-            heroDetails.smoothScrollBy(0,dp(key==19?-80:80));return true;
-        }
-        return false;
     }
     private void unlocks() {
         ArrayList<Integer> entries=new ArrayList<>();
@@ -1660,7 +1628,7 @@ final class OpenDsPages extends LinearLayout {
         int primary=take>=0?take:currentOf(OpenDsOffers.CHEST_OPEN);
         LinearLayout line=commands.length==0?null:row();
         if(primary>=0) {
-            Button button=choice(line,primary,ACTION);
+            Button button=choice(line,primary,PRIMARY);
             if(primary==take)button.setText("Take");
             button.setMinHeight(dp(compact()?60:76));
             if(button.isEnabled())highlight(button);
@@ -1719,7 +1687,9 @@ final class OpenDsPages extends LinearLayout {
     }
     private boolean settingsScene(){return "Settings".equals(scene) && kinds.length>0 && kinds[0]==100;}
     private boolean settingsOpen(){return quick || settingsScene();}
-    boolean stickNavigation(){return !stockSettings && (settingsOpen() || (showingMenu() && (drawnSetup!=0 || drawnOffer!=0 || "Paused".equals(scene))) || browsingPause);}
+    boolean stickNavigation(){
+        return settingsOpen() || (showingMenu() && (drawnSetup!=0 || drawnOffer!=0 || "Paused".equals(scene))) || browsingPause;
+    }
     boolean stickMap(){return !showingMenu() && page==MAP;}
     void panStick(float x,float y){if(stickMap()){route.pan(-x*.045f,y*.045f);map.invalidate();interaction();}}
     private void openQuick(){quick=true;settingsTab=6;resetOptions();}
@@ -1907,7 +1877,132 @@ final class OpenDsPages extends LinearLayout {
         }
     }
 
+    private void resultValue(LinearLayout line,String label,String value) {
+        LinearLayout column=side(line,1);
+        center(column,value,compact()?25:31,TEXT);
+        center(column,label,compact()?17:20,MUTED);
+    }
+    private void runResults() {
+        String[] result=history.results(reportRecord);
+        gap(rows);
+        if(result!=null) {
+            center(rows,result[0],compact()?31:38,GOLD);
+            center(rows,result[1]+"  ·  "+result[2],compact()?20:24,TEXT);
+            gap(rows);
+            LinearLayout stats=row();
+            resultValue(stats,"Kills",result[3]);
+            resultValue(stats,"Bosses",result[4]);
+            resultValue(stats,"Damage",result[5]);
+            resultValue(stats,"Biggest hit",result[6]);
+        } else {
+            title("Run ended");
+            if(reportRecord>=0)center(rows,history.describe(reportRecord,false),20,TEXT);
+            else center(rows,"Run statistics unavailable",20,MUTED);
+        }
+        gap(rows);
+        if(reportRecord>=0){
+            OpenDsBuilds.Plan replay=history.build(reportRecord);
+            LinearLayout actions=row();
+            compactButton(actions,"Run details",()->openHistory(reportRecord),NAV);
+            if(!replay.gear.isEmpty())compactButton(actions,"Save build",()->showBuild(builds.create(replay)),ACTION);
+        }
+        detailActions(true);
+    }
+    private int languagePage=-1;
+    private void languages() {
+        int back=currentOf(62),selected=currentOf(61);
+        if(back<1)return;
+        int capacity=compact()?6:8;
+        int pages=(back+capacity-1)/capacity;
+        if(languagePage<0)languagePage=Math.max(0,selected)/capacity;
+        languagePage=Math.min(languagePage,pages-1);
+        listHeader(rows,"Language",TEXT,languagePage,pages,n->{languagePage=n;cursor=null;render();});
+        gap(rows);
+        Button first=null,active=null;
+        for(int start=languagePage*capacity;start<Math.min(back,(languagePage+1)*capacity);start+=2) {
+            LinearLayout line=row();
+            for(int i=start;i<start+2;i++) {
+                if(i>=back){line.addView(new Space(getContext()),new LayoutParams(0,1,1));continue;}
+                Button b=compactButton(line,names[i],choiceTap(i),NORMAL);
+                b.setSelected(i==selected);
+                if(first==null)first=b;
+                if(i==selected)active=b;
+            }
+        }
+        gap(rows);
+        compactButton(row(),"Back",choiceTap(back),NAV);
+        // Leave the center of Back above Android’s bottom gesture target.
+        space(rows,26);
+        setupDetail=rows;setupToken=commands[0];
+        if(first!=null)highlight(active!=null?active:first);
+    }
+    private int questPageIndex,questDetail=-1,questFocus=-1;
+    private void questBack() {
+        if (questDetail<0) { choose(currentOf(69));return; }
+        questFocus=questDetail;questDetail=-1;cursor=null;render();
+    }
+    private void questBrowser() {
+        int selected=currentOf(64),back=currentOf(69),sort=currentOf(68);
+        if (selected<0 || back<0) return;
+        setupDetail=rows;setupToken=commands[0];
+        if (questDetail>=0 && questDetail<names.length && kinds[questDetail]>=65 && kinds[questDetail]<=67) {
+            int index=questDetail;
+            String[] data=names[index].split("\t",-1);
+            center(rows,names[selected],23,MUTED);
+            gap(rows);
+            center(rows,data[0],compact()?24:29,TEXT);
+            center(rows,data[1],26,GOLD);
+            gap(rows);
+            if(data.length>2 && !data[2].isEmpty())center(rows,data[2],23,TEXT);
+            if(data.length>3 && !data[3].isEmpty())center(rows,data[3],22,GOLD);
+            if(kinds[index]==67)center(rows,"Claimed",21,MUTED);
+            gap(rows);
+            LinearLayout actions=row();
+            Button close=compactButton(actions,"Back",this::questBack,NAV);
+            highlight(kinds[index]==66?compactButton(actions,"Claim",choiceTap(index),ACTION):close);
+            space(rows,24);
+            return;
+        }
+        ArrayList<Integer> entries=new ArrayList<>();
+        for(int i=0;i<kinds.length;i++)if(kinds[i]>=65 && kinds[i]<=67)entries.add(i);
+        int capacity=compact()?3:4;
+        int pages=Math.max(1,(entries.size()+capacity-1)/capacity);
+        questPageIndex=Math.min(questPageIndex,pages-1);
+        listHeader(rows,"Quests",TEXT,questPageIndex,pages,n->{questPageIndex=n;questFocus=-1;cursor=null;render();});
+        LinearLayout body=row();
+        // Category positions must not depend on the number of objectives.
+        body.setGravity(Gravity.TOP);
+        LinearLayout sections=side(body,1),items=side(body,2.5f);
+        Button focus=null;
+        for(int i=0;i<kinds.length;i++)if(kinds[i]==63 || kinds[i]==64) {
+            Button tab=compactButton(sections,names[i],choiceTap(i),NAV);
+            tab.setSelected(i==selected);
+            tab.getLayoutParams().height=dp(compact()?31:39);
+            skin.size(tab,compact()?16:18);
+            if(i==selected)focus=tab;
+        }
+        if(entries.isEmpty())center(items,"No quests in this category",20,MUTED);
+        for(int n=questPageIndex*capacity;n<Math.min(entries.size(),(questPageIndex+1)*capacity);n++) {
+            int i=entries.get(n);
+            String[] data=names[i].split("\t",-1);
+            String status=kinds[i]==66?"Ready to claim":kinds[i]==67?"Claimed":data[1];
+            Button entry=compactButton(items,data[0]+"\n"+status,()->{questDetail=i;cursor=null;render();},kinds[i]==66?ACTION:NORMAL);
+            entry.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            entry.setPadding(dp(10),0,dp(8),0);
+            entry.setMaxLines(3);entry.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            entry.getLayoutParams().height=dp(compact()?70:80);
+            skin.size(entry,compact()?17:19);
+            if(i==questFocus || (questFocus<0 && n==questPageIndex*capacity))focus=entry;
+        }
+        gap(rows);
+        LinearLayout footer=row();
+        compactButton(footer,"Back",this::questBack,NAV);
+        if(sort>=0)compactButton(footer,kinds[sort]==68 && names[sort].endsWith("last")?"Sort by quest":"Completed last",choiceTap(sort),NAV);
+        if(focus!=null)highlight(focus);
+    }
     private void menu() {
+        if("Language".equals(scene)){languages();return;}
+        if("Quests".equals(scene)){questBrowser();return;}
         if(settingsOpen()){
             settingsControls();
             if(cursor==null && !stockSettings){
@@ -1932,7 +2027,7 @@ final class OpenDsPages extends LinearLayout {
             if(!model.roster.isEmpty()) {
                 heroes=model;
                 scroller.setVisibility(GONE);heroPanel.setVisibility(VISIBLE);
-                if(rosterOpen || heroes.current<0)roster();else heroSheet();
+                if(heroes.current>=0)heroSheet();else {gap(heroPanel);center(heroPanel,"Select a character",26,TEXT);gap(heroPanel);}
                 return;
             }
         }
@@ -1945,7 +2040,16 @@ final class OpenDsPages extends LinearLayout {
             if(stage>=0 && tier>=0) {stage(stage,tier);return;}
         }
         if ("Paused".equals(scene)) { pauseMenu(); return; }
-        boolean titleScreen="Megabonk".equals(scene), ended="Run ended".equals(scene);
+        if ("Run ended".equals(scene)) { runResults(); return; }
+        if ("Loading…".equals(scene) || "Current run".equals(scene)) {
+            gap(rows);
+            title(scene);
+            if(!run.isEmpty()) center(rows,run,22,TEXT);
+            if(!gear.isEmpty()) center(rows,gear,19,GOLD);
+            gap(rows);
+            return;
+        }
+        boolean titleScreen="Megabonk".equals(scene);
         title(scene);
         if(scene.equals("Confirm") && !run.isEmpty())center(rows,run,23,TEXT);
         gap(rows);
@@ -1962,23 +2066,13 @@ final class OpenDsPages extends LinearLayout {
             // Play identifies this exact revision of the live title actions.
             if(titleScreen && kinds[i]==32){setupDetail=b;setupToken=commands[i];highlight(b);}
             if(primary || danger){b.setMinHeight(dp(76));skin.size(b,28);}
+            // Five title rows must leave the shortcut row above gesture navigation.
+            if(titleScreen)b.setMinHeight(dp(compact()?46:58));
             if(kinds[i]==2 || kinds[i]==6)labelIcon(b,"choice/"+commands[i],kinds[i]==2?"gear":"item",40);
             if(s.contains("\n"))skin.size(b,21);
         }
         gap(rows);
-        if(ended) {
-            if(commands.length>0)focusFirst();
-            if(reportRecord>=0) {
-                text(rows,history.label(reportRecord),21,GOLD);
-                OpenDsBuilds.Plan replay=history.build(reportRecord);
-                LinearLayout actions=row();
-                compactButton(actions,"Run details",()->openHistory(reportRecord),NAV);
-                if(!replay.gear.isEmpty())compactButton(actions,"Save build",()->showBuild(builds.create(replay)),ACTION);
-                text(rows,history.describe(reportRecord,false),20,TEXT);
-            }
-            else center(rows,"No summary was recorded for this run.",20,MUTED);
-            detailActions(true);
-        } else if(titleScreen) {
+        if(titleScreen) {
             LinearLayout links=detailActions(false);
             if(currentOf(43)>=0)
                 footerAction(links,"Leaderboard",()->requestDetails(OpenDsCatalog.STANDINGS));
@@ -1995,7 +2089,7 @@ final class OpenDsPages extends LinearLayout {
             return true;
         }
         if(key<19 || key>22)return false;
-        if(cursor==null){focusFirst();return true;}
+        if(cursor==null){focusFirst();if(cursor==null)return true;}
         int[] from=new int[2],pos=new int[2];cursor.getLocationInWindow(from);
         boolean vertical=key==19 || key==20;
         Button best=null;float cost=Float.POSITIVE_INFINITY;
@@ -2027,13 +2121,28 @@ final class OpenDsPages extends LinearLayout {
         cursor=b;cursor.setActivated(true);
         Integer index=offerIndices.get(b);
         if(index!=null)offerAnchor=index;
-        b.requestRectangleOnScreen(new android.graphics.Rect(0,0,b.getWidth(),b.getHeight()));
+        b.requestRectangleOnScreen(new android.graphics.Rect(0,0,b.getWidth(),b.getHeight()),true);
+    }
+    // Use the visible page arrows themselves, including their disabled state.
+    // In multi-column lists the focused column has priority.
+    private Button shoulder(int key) {
+        if (key!=102 && key!=103) return null;
+        String arrow=key==102?"‹":"›";
+        Button fallback=null;
+        for(Button b:targets) {
+            if(!b.isShown() || !arrow.contentEquals(b.getText()))continue;
+            if(cursor!=null && cursor.getParent()==b.getParent())return b;
+            if(cursor!=null && b.getParent() instanceof View &&
+                    ((View)b.getParent()).getParent()==cursor.getParent())return b;
+            if(fallback==null || (!fallback.isEnabled() && b.isEnabled()))fallback=b;
+        }
+        return fallback;
     }
     boolean control(int key) {
+        if(!acceptsPanelInput())return false;
         interaction();
         if(showingMenu() && "Paused".equals(scene) && !quick && request==0 && key==100){openQuick();return true;}
         if(settingsOpen()){
-            if(stockSettings)return false;
             if(key==97){settingsBack();return true;}
             if(key==102 || key==103){
                 int direction=key==102?-1:1;
@@ -2048,6 +2157,8 @@ final class OpenDsPages extends LinearLayout {
             return navigate(key);
         }
         if (key==android.view.KeyEvent.KEYCODE_BUTTON_B && request==0 && showingMenu()) {
+            if("Quests".equals(scene)){questBack();return true;}
+            if("Language".equals(scene)){choose(currentOf(62));return true;}
             if(historyOverlay){leaveHistory();return true;}
             if (stageRequirements) {toggleRequirements();return true;}
             if (confirmation.cancel()) {render();return true;}
@@ -2055,7 +2166,9 @@ final class OpenDsPages extends LinearLayout {
             int cancel=OpenDsOffers.index(kinds,OpenDsOffers.CANCEL);
             if (cancel>=0) {choose(cancel);return true;}
         }
-        if (heroes!=null && heroControl(key)) return true;
+        if (heroes!=null) return false;
+        Button pager=shoulder(key);
+        if(pager!=null){if(pager.isEnabled())pager.performClick();return true;}
         if (request!=0 && key==android.view.KeyEvent.KEYCODE_BUTTON_B) {
             if(request>=4 && request<=7)closeBuildPage();else requestDetails(0);
             return true;
@@ -2128,7 +2241,7 @@ final class OpenDsPages extends LinearLayout {
         boolean changed=!scene.equals(title) || reportRecord!=result;
         reportRecord=result;
         if(changed){
-            rosterOpen=false;rosterPage=-1;
+            languagePage=-1;
             quick=stockSettings=confirmReset=false;settingsPage=settingsTab=0;editingRow=swapButton=-1;
             sliders.clear();
             controls.sticks.replaceAll((device,previous)->{
@@ -2137,7 +2250,11 @@ final class OpenDsPages extends LinearLayout {
                 return next;
             });
         }
-        boolean refresh=changed||!Arrays.equals(offerInfo,info)||!Arrays.equals(colors,accents)||!Arrays.equals(kinds,types)||!Arrays.equals(names,labels)||!Arrays.equals(commands,actions);
+        boolean refresh=changed||("Quests".equals(title) && !run.equals(this.run))||("Current run".equals(title) && (!run.equals(this.run)||!gear.equals(this.gear)))||!Arrays.equals(offerInfo,info)||!Arrays.equals(colors,accents)||!Arrays.equals(kinds,types)||!Arrays.equals(names,labels)||!Arrays.equals(commands,actions);
+        if(changed || (refresh && "Quests".equals(title))) {
+            if(changed || currentOf(64)!=OpenDsOffers.index(types,64))questPageIndex=0;
+            questDetail=questFocus=-1;
+        }
         offerInfo=info;colors=accents;scene=title;this.nearby=nearby;this.run=run;this.gear=gear;names=labels;commands=actions;kinds=types;
         if(refresh) {
             drawnOffer=drawnSetup=0;confirmation.cancel();

@@ -28,7 +28,7 @@ namespace OpenDS
         private static readonly Regex InlineObjects = new Regex(@"<\s*(?:sprite|br)\b[^>]*>|[\uE000-\uF8FF\uFFFC]", RegexOptions.IgnoreCase);
         private static readonly Regex Tags = new Regex(@"</?[a-zA-Z#][^>]*>");
         private static readonly Regex Spaces = new Regex(@"\s+");
-        private static string Plain(string value)
+        internal static string Plain(string value)
         {
             if (string.IsNullOrEmpty(value)) return "";
             return Spaces.Replace(Tags.Replace(InlineObjects.Replace(value, " "), ""), " ").Trim();
@@ -44,7 +44,8 @@ namespace OpenDS
         {
             if (!Valid(tile)) return null;
             var data = tile.characterData;
-            if (!MyAchievements.IsUnlocked(data, out _)) return null;
+            if (!MyAchievements.IsUnlocked(data, out _))
+                return source=="hero" && !data.IsBlackedOutInCharacterSelectionScreen() ? data.GetIcon() : null;
             switch (source) {
                 case "hero": return data.GetIcon();
                 case "weapon": return data.weapon ? data.weapon.GetIcon() : null;

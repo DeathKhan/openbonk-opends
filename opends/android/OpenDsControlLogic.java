@@ -38,9 +38,18 @@ final class OpenDsControlLogic {
     static final class Stick {
         int direction;
         long next;
-        boolean neutral,queued;
+        boolean neutral,queued,hat;
+        void observeGame(float hx,float hy,float x,float y) {
+            direction=0;
+            hat=Math.max(Math.abs(hx),Math.abs(hy))>.5f;
+            neutral=!hat && Math.max(Math.abs(x),Math.abs(y))<.2f;
+        }
         int sample(float hx,float hy,float x,float y,long now) {
-            if(Math.abs(hx)>.5f || Math.abs(hy)>.5f){x=hx;y=hy;}
+            // A fresh D-pad edge wins immediately, even over a moving stick.
+            // Its release must not turn held gameplay movement into a second step.
+            boolean digital=Math.abs(hx)>.5f || Math.abs(hy)>.5f;
+            if(digital!=hat){direction=0;neutral=digital;hat=digital;}
+            if(digital){x=hx;y=hy;neutral=true;}
             float magnitude=Math.max(Math.abs(x),Math.abs(y));
             if(magnitude<.2f) {neutral=true;direction=0;return 0;}
             if(!neutral || magnitude<.55f){direction=0;return 0;}

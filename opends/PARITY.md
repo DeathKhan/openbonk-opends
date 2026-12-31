@@ -1,62 +1,58 @@
-# What OpenDS covers on the second screen
+# What OpenDS puts on each screen
 
-The Retroid Pocket Duo Lite Plus has been tested in Forest with live enemies, character selection, upgrade comparison and Banish. The [Arch test record](studio/ARCH-CHECKS.md) covers the newer map camera, encounters, settings, history, input and performance changes. Those changes have not been tested on the Duo.
+OpenDS keeps the action on the upper screen. The lower screen handles the map, decisions and menus. Character selection is the main exception. Pick your character, cosmetics and confirmation on top, with a read-only summary below.
 
-The reference is the earlier Bonk Duo 0.1.45-beta build. Its [Android behavior inventory](REFERENCE-PANEL.md) records the controls, screens and inputs to compare. The [device record](VERIFICATION.md) describes the runs and probes behind the findings. The comparisons below distinguish three kinds of evidence.
-
-| Evidence | What it establishes | Limits |
-| --- | --- | --- |
-| Duo gameplay | The private OpenDS player imported game data, entered Forest, took a real upgrade and displayed a three-stop route. A later Forest check showed the original blue arrow and landmark sprites with numbered outlines around the selected stops. | Different runs can have different terrain, discoveries and headings. A successful purchase, save or setting change needs its own check. |
-| Arch replay | The [panel test](preview/README.md) displays the earlier Android view on the left and OpenDS on the right using the same recorded camera frame. The title, map, Route, Pause, Run, Gear, upgrade offers, Banish, merchant, chest, character, Unlocks and stage selection were inspected side by side. The earlier view receives local test responses for native callbacks. | A replay tests how the panels render supplied state. It cannot establish live camera, native timing, input latency, power or game-side effects. |
-| Source and automated checks | The [route and controller tests](tests/RouteTest.java) cover stop ordering, manual pins, missed surveys, the six-stop limit, area changes, compass clearance, button zoom timing and paired releases on two gamepads. [Survey tests](tests/survey_test.c) check the fog threshold, bounds and bearings. [Label checks](tests/LabelsTest.java) cover upgrade text. The earlier app’s Android and ARM64 code identifies other behaviors to test. | An implemented code path may still depend on unavailable data, a particular device or a game version. |
-
-## Map and panel artwork
-
-- **Game textures.** The private player stages the player’s own exported interface textures through [the asset importer](panel_art.py). The decoded pixels of `MinimapBorder`, `MyButton`, `MyButtonNew`, `BorderOnly`, `BorderWindow` and `BorderSelectionArrow` matched the corresponding textures in the reference package. The [art loader](android/OpenDsGameArt.java) allows the panel to run with fallback graphics when an export is unavailable. The original package is only needed for the optional comparison.
-- **Compass.** The earlier app loads four letter images. OpenDS deliberately keeps its own Alagard letters and gold north cue. Compare the rim, its four points, letter clearance and alignment at several angles. An intentional font difference should not count as a broken bearing.
-- **Live map.** A captured 256 × 256 Forest frame already contained the player, chests, diamonds and drops. Additional symbols could cover them and a second arrow could disagree with the first. The [renderer](android/OpenDsPresentation.java) now treats the game’s linear colors as linear, retains those sprites, and draws route lines, stop numbers and optional highlights. It clips every route segment around the player and numbered stops, including crossings by later segments. The separate stage view still supplies its own symbol layer. Verify that view independently.
-- **Other screens.** Character portraits and gear can arrive from the running game. The [symbol set](android/OpenDsIcons.java) remains a fallback. The presence of a real button texture does not establish that all menu actions, data or animation match.
+This page describes the Alpha 10 source. The [Duo record](release/DUO-CHECKS.md) and [Arch record](studio/ARCH-CHECKS.md) identify the builds and scenarios actually tested. A result from an earlier build is evidence for that build only.
 
 ## Title comparison
 
-Compare saves with the same run count. The original and the OpenDS single-screen fallback show Play alone in the center and five utility buttons at left on a fresh save. With a second screen, OpenDS moves the menu below when the Android panel confirms it has drawn Play. A visible leaderboard becomes a bottom-row shortcut to the same standings. When the lower display leaves, Unity restores its title buttons and score widget. Four corner marks show controller focus. The game enables Unlocks at one run, leaderboards at two unless hidden, Quests at four, quick quests at five and the shop at six. A populated title compared with a fresh save can look like a display routing error.
+OpenDS puts **Play** and the title shortcuts below. The earlier build kept Play above. If another app takes the lower display, the game can reclaim its native controls on top. The [handoff rules](unity/OpenDsFlow.cs) allow a short interval to draw the new menu and restore native controls if the panel never acknowledges it.
 
-See [Android screen transitions](FLOW.md) and [native state changes](NATIVE-FLOW.md). The [Arch replay](preview/README.md) exercises the two lower panels. It does not run Unity or validate the upper scene, game purchases or saved progress.
+Missing a shortcut? The game [checks your run count](../unity/OpenBonk/Assets/Scripts/Assembly-CSharp/Assets/Scripts/Saves___Serialization/Progression/MenuMeta.cs). Unlocks appears after one run, Leaderboards after two unless hidden, Quests after four, quick quests after five and the shop after six. Viewing standings and submitting scores are separate features. The prepared edition disables score and replay submissions.
 
-## During a run
+| Screen | How it works |
+| --- | --- |
+| Character | The portrait, description, weapon and passive have reserved positions. Locked characters show a silhouette and known requirements. Hidden characters use a generic silhouette. |
+| Quests | Choose a category and objective below. Opening the details leaves rewards untouched. **Claim** asks the game to recheck eligibility and refresh the list. **Back** returns to the list, then the title. |
+| Settings and Language | Use the lower panel to change options or page through languages. **Game UI** hands settings back to the upper display. |
 
-| Feature | What is in OpenDS | What to check or add |
-| --- | --- | --- |
-| Map image and orientation | [Readback](unity/OpenDsController.cs) and [run loop](unity/OpenDsRun.cs) use the active minimap and a separate square camera for wider coverage. Heading up is the default. North up, boss zoom and manual zoom are adjustable. The panel eases button zoom, follows a pinch directly and supports pan, recenter and compass rotation. Blind challenges and active Desert storms currently suppress the run panel. | Compare north-up and heading-up near the edge of the map, with the stage view closed, during interference and after a camera disappears. Verify that losing the panel always returns a usable upper map. |
-| Discovery and points of interest | [Survey](unity/OpenDsSurvey.cs) sends a 64 × 64 exploration grid and live interactables. The [native visibility check](native/survey.c) uses bilinear interpolation and requires more than 35% visibility. [Drawing](android/OpenDsPresentation.java) masks the map and positions pins. | Some shrine types share one label. Chest prices and type-specific details are absent. Compare a paid chest, different shrines, the crypt, boss portal and hidden targets both before and after discovery. |
-| Enemies and boss attacks | The [combat sampler](unity/OpenDsCombat.cs) supplies the closest 512 enemies and up to three active boss bars. Dots and heat were seen in Forest. [Android tests](tests/CombatTest.java) cover projection, bounds, density and directions. | The Arch replay uses synthetic enemies and bosses. Verify the timing, effects and disappearance of boss bars in a real encounter. |
-| Waypoints | [Route](android/OpenDsRoute.java) orders up to six stops. Tap a discovered target or hold the map to add a free waypoint. Clear route removes all stops. Automatic clearing waits for two consecutive misses within 16 m and keeps manual pins. A missing map does not clear the route. New manual pins must be at least 2 m from existing stops. | The reference uses a distinct selected pin and limits automatic clearing to supported objects. Compare filtered targets, two close pins, a missed scan, a distant target and a new stage. Test placement over unexplored terrain while zoomed or rotated. |
-| Title and Unlocks | The lower launch grid has a framed Play button and a separate Quest progress shortcut. [Selected details](unity/OpenDsSetupMask.cs) move below after the matching view draws. The native [screen behavior](REFERENCE-PANEL.md#what-moves-between-displays) separates the character picker, shop and Unlocks. | The reference title keeps Play above, with quick quests, a camera backdrop and five shortcuts below. OpenDS retains its lower launcher. Category changes, paging, selection and Back worked on the Duo. Purchase confirmation was exercised in the replay. |
-| Character and stage | [Character data](unity/OpenDsHeroes.cs) follows the focused tile and the game’s disclosure rules. The roster can inspect visible requirements. The stage picker uses the run configuration. | Fox, Calcium, locked tiers and Forest were checked on the Duo. Shop entry, hidden heroes and affordability were also exercised with sample data. No silver was spent. |
-| Choices and equipment | [Choice validation](unity/OpenDsChoices.cs) rechecks the selected button, mode, label and token. The [upper picker](unity/OpenDsOfferMask.cs) yields once the matching controls are drawn below. A real upgrade, Banish and reroll worked on the Duo. | The second Banish cost 5 gold on the Duo. On Arch, chests, the merchant, shrines and a microwave used live game commands. Shop purchase and refund still need a live check. Check that a stale tap cannot spend currency. |
-| History | [Run history](android/OpenDsHistory.java) retains up to 20 timelines, including up to eight favorites. You can pin a run, compare it and save its equipment as a build. | The journal tracks bosses, milestones, completed quests and damage peaks. Records are grouped by hero, stage and their combination. Full-history rollover and restart handling have automated coverage. |
+## Map and panel artwork
 
-## Between runs
+**Heading up** is the default. The map and compass turn with your character. Moving the camera alone leaves them steady. For a fixed compass and a turning blue arrow, choose **Settings → Panel → Map orientation → North up**. During a run, start from **Pause → Panel**. The stage overview stays north up.
 
-| Feature | What is in OpenDS | What to check or add |
-| --- | --- | --- |
-| Setup, pause and settings | [Pages](android/OpenDsPages.java) displays pause actions, map destinations, gear and history. Shop Buy and Refund ask for the same tap twice. | Verify pause inventory, restart and suspend separately. The lower settings screen uses live sliders, option values, bindings and resets. Game UI hands controls back to the upper screen. |
-| Plans and quests | [Details](unity/OpenDsDetails.cs) exposes a catalog and visible active and completed quests. [Builds](BUILDS.md) imports the three local plans and supports presets, named copies, sharing and offer notes. Tracking puts a quest first on the active page. | Ownership and banish filters, synergy information and imported Steam history still need comparison. Check plan switching, duplicate entries and which progress stays local. |
-| Controls and layout | [Host](android/OpenDsHost.java) routes the D-pad and A to the lower picker, uses Select for map shortcuts, routes supported keys, and yields to a busy lower display. Touch, D-pad and controller shortcuts have separate paths. [Button state](android/OpenDsPadState.java) pairs captured releases by controller and key. | Panel settings include hold or tap focus, remapping, haptics and handedness. Compare saved zoom, density, hero colors, idle dimming, repeated keys and returning from the keyboard. Check normal game input for dropped releases. |
-| Performance options | The map has bounded readback and icon work. It stops drawing when not needed. | Quality leaves game settings unchanged. Balanced adapts resolution under sustained pressure. Eco 60 and Battery use explicit limits. Compare frame times, power, thermal state and image quality under the same load before adopting any tradeoff. |
-| Saves and cloud | [Sync decisions](../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherSteamSync.java), [backups](../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherSteamCloud.java), [save checks](../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherSaveCheck.java) and profile ZIPs cover parts of this flow. | Verify the earlier local-claim protections, backup browsing and restore behavior using disposable profiles. Test an offline change on each side, an incomplete save and a changed Steam account. A DroidDeck folder grant imports game files. It does not grant shared access to saves. |
-| Updates | [Launcher policy](../unity/OpenBonk/Assets/AndroidSplitLauncher/LauncherUpdatePolicy.java) checks the OpenDS channel and package before offering an update. Preview builds are separate. | The earlier in-game updater belongs to another app. Check both manual and automatic requests with an empty index, a foreign feed and a signed OpenDS release. Never point a test installation at another package’s updater. |
+The [map renderer](android/OpenDsPresentation.java) keeps the game’s player arrow, drops and landmark sprites in the nearby map. OpenDS draws the compass letters, highlights north in gold and overlays the route. A private export matched the earlier build’s decoded pixels for `MinimapBorder`, `MyButton`, `MyButtonNew`, `BorderOnly` and `BorderWindow`. The [art loader](android/OpenDsGameArt.java) has fallbacks when those exports are unavailable. The [prepared APK](release/README.md) omits private panel textures.
 
-## Next checks in priority order
+Open **Route** for the full list of discovered places. The map labels the current destination. Tap a discovery or hold the map to add a waypoint, up to six stops. [Discovery](unity/OpenDsSurvey.cs) respects the game’s exploration mask. The list distinguishes free, ghost and corrupt chests, shows live prices and gold shortfalls, and identifies Balance, Challenge, Charge, Cursed, Greed, Magnet and Moai shrines. Microwaves show a price or **Collect**. Crypt entrances show key progress, and final portals and bosses have distinct labels.
 
-1. Replay the same Forest frame at several headings and zoom levels. Check a route that crosses the player, two adjacent chests, an edge marker and a filter with no matches. Compare once with the exploration mask off to isolate color and mask differences.
-2. Use the same captured choices in both panels. Check the number of reachable commands, disabled rows, back navigation, confirmation and focus after a page changes. Exercise the corresponding action in the game before calling it functional.
-3. On the Duo, trigger a storm, move in and out of a boss encounter and let another app take the lower display. Verify that the player can still pause, read the map when available and recover input after each transition.
-4. Measure live frame delivery, battery power and thermal state under matched loads. The Arch replay has no Unity workload and is unsuitable for these measurements.
+Blind challenges and active Desert storms can hide the map. The lower panel can still show run information, pause controls and rewards without a working map camera.
+
+## Upgrades and run history
+
+Upgrades open in columns by default. Rows use the same choices. **Hide comparison** removes the calculated changes and [build advice](BUILDS.md) while keeping the original stats. The game decides when Skip, Refresh and Banish are available. [Selection checks](unity/OpenDsChoices.cs) reject a stale choice after a reroll.
+
+The lower report opens run details, the timeline and **Save build**. History keeps up to 20 runs, including eight favorites. A saved build copies gear preferences. It cannot restore a run.
+
+## Installation, saves and updates
+
+The public APK accepts a matching OBB or prepared `OpenBonk-data.zip`. A queued Steam ZIP supplies text and textures. The separate converter build can read an approved DroidDeck folder and create an OBB. It does not run the game directly from that folder.
+
+**A DroidDeck folder grant does not sync saves.** Automatic sharing needs a save-sync interface from DroidDeck. OpenDS has separate optional Steam Cloud support and profile ZIP export and import. Back up your profile before switching devices. The [sync checks](../tools/tests/LauncherSteamCloudPlanCheck.java) cover conflicts, stale decisions and separate local and cloud backup retention. An end-to-end Steam account recovery test is still outstanding.
+
+The launcher reads the [OpenDS update feed](../updates/android.json). A GitHub prerelease can exist without being offered by the updater. See the [release checks](release/README.md) for package and signing requirements.
+
+## What still needs hardware testing
+
+The Arch rig can move the character and camera independently, check menu transitions and replay identical frames. It cannot establish physical controller latency, headphone behavior or handheld battery life. Longer checks still need to cover boss victory, deep sleep, losing a display mid-encounter and a second dual-screen Android family.
+
+Intermittent audio breakup cleared after a restart. No cause has been confirmed. Reproduction should record the audio output, thermal state and frame timing together before changing audio settings.
 
 ## How the comparison was made
 
-- The reference APK had SHA-256 `be1c3745345c5cae48dd62c4c33bdfa33b187c44a1b933e78f58c004dfb919fe`. All seven DEX class tables were inventoried. The last two contained the 71 relevant definitions, including 20 outer classes. The other 51 were nested or generated types.
-- JADX 1.5.3 was used to follow the Android entry and presentation chain through `Bonk`, `Library`, `Polish`, `Journal`, `Touch`, `Pages`, `Deck`, `Itinerary`, `PanelCache` and `DuoPanel`. The other classes were `Boot`, `ThorTools`, `RunRecord`, `Logbook`, `SteamHistory`, `Vault`, `CloudGuard`, `ClaimPolicy`, `DsUpdates` and `ReleaseOrder`.
-- The ARM64 reference library had SHA-256 `c391be041355ba1b2773f9110942016926e70aa132c034355bf1f72a4ba914ed`. Ghidra 12.2 was used to review the [12 JNI entry points](VERIFICATION.md#how-the-earlier-library-informed-opends) and selected helpers. The [native behavior review](REFERENCE-NATIVE.md) covers the scene dispatcher, fog, run updates and boss data. Inferred registers and types can be wrong. The separate optional pixel-readback library was outside this comparison.
-- These checks identify behavior to reproduce and verify. They do not establish that every recovered branch is reachable, that the renderer is pixel-identical or that a real playthrough succeeds. None of the reference binaries, extracted code or analysis projects are needed to build OpenDS.
+The [Android behavior inventory](REFERENCE-PANEL.md) and [native review](REFERENCE-NATIVE.md) cover the earlier Bonk Duo 0.1.45-beta build. The [verification record](VERIFICATION.md) describes the 12 native entry points and the limits of the analysis. The [paired replay](preview/README.md) feeds both panels a recorded frame. It cannot verify game-side spending or save writes.
+
+| Reference input | SHA-256 |
+| --- | --- |
+| APK | `be1c3745345c5cae48dd62c4c33bdfa33b187c44a1b933e78f58c004dfb919fe` |
+| ARM64 library | `c391be041355ba1b2773f9110942016926e70aa132c034355bf1f72a4ba914ed` |
+
+OpenDS builds without either reference binary or the analysis projects.

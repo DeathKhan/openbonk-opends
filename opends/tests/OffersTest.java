@@ -18,6 +18,13 @@ public final class OffersTest {
         check(OpenDsOfferInfo.deltas("Damage: 1x → 1.08x").equals("Damage: 1x → 1.08x (+0.08x)"));
         String unchanged="Damage: 2 → 3%\nTime: 3s → 3s\n1 → 2 more enemies\nSize: 3 → 4 on hit";
         check(OpenDsOfferInfo.deltas(unchanged).equals(unchanged));
+        OpenDsBuilds.Plan active=OpenDsBuilds.presets().get(0);
+        OpenDsOfferInfo comparison=new OpenDsOfferInfo("weapon/FireStaff\t1","LVL 1",active);
+        check(!comparison.shared.isEmpty() && comparison.detail.equals("Equipped Lv 1"));
+        OpenDsOfferInfo hidden=new OpenDsOfferInfo(null,"LVL 1",active);
+        check(hidden.shared.isEmpty() && hidden.detail.equals("LVL 1"));
+        check(status(TAKE).isEmpty() && status(TARGET).equals("Banish") && status(BUY).equals("Buy"));
+        check(status(UNAFFORDABLE).equals("Too costly") && status(OWNED).equals("Owned"));
         int[] base={TAKE,TAKE,BANISH,5}, armed={CANCEL,TARGET,OWNED,5};
         int[] actions={80,81,82,83};
         check(count(base)==2 && count(armed)==2);

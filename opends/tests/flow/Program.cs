@@ -5,6 +5,30 @@ using OpenDS;
 static void Check(bool value, string message) {
     if (!value) throw new InvalidOperationException(message);
 }
+var launch=new OpenDsTitleStartup(false);
+Check(!launch.Reserve(false,true,0),"single screen must keep upper controls");
+launch=new OpenDsTitleStartup(true);
+Check(!launch.Reserve(false,false,0),"splash must not start the title timer");
+Check(launch.Reserve(false,true,8),"first menu frame precedes Android presentation");
+Check(launch.Reserve(false,true,9.24f),"startup deadline must bridge delayed attach");
+Check(!launch.Reserve(false,true,9.25f),"failed attach restores native controls");
+Check(!launch.Reserve(false,true,10),"startup timeout cannot restart");
+launch=new OpenDsTitleStartup(true);
+Check(launch.Reserve(false,true,1) && !launch.Reserve(true,true,1.1f),"presentation takes ownership");
+Check(!launch.Reserve(false,true,1.2f),"subsequent panel loss restores immediately");
+launch=new OpenDsTitleStartup(true);
+Check(launch.Reserve(false,true,1) && !launch.Reserve(false,false,1.1f) &&
+    !launch.Reserve(false,true,1.2f),"leaving the title cancels the startup wait");
+var gate=new OpenDsHandoff();
+Check(gate.Reserve(1,0,0,0),"first frame reserved before actions");
+Check(gate.Pending(1.24f),"pending during opening");
+Check(!gate.Reserve(1,12,11,1.25f),"stale revision must not suppress fallback");
+Check(gate.Reserve(1,12,12,2),"matching lower frame acknowledged");
+Check(!gate.Reserve(1,12,0,2.01f),"explicit native UI");
+Check(gate.Reserve(1,13,12,2.02f),"edits do not flash native controls");
+Check(!gate.Reserve(1,14,12,3.26f),"updates cannot extend timeout");
+Check(!gate.Reserve(0,0,0,4),"screen removal restores native UI");
+Check(gate.Reserve(1,0,0,5),"return starts a fresh deadline");
 for (int bits=0;bits<512;bits++) {
     bool Flag(int n) => (bits & (1<<n))!=0;
     var flow = new OpenDsFlow(Flag(0),Flag(1),Flag(2),Flag(3),Flag(4),Flag(5),Flag(6),Flag(7),Flag(8));

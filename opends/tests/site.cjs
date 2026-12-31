@@ -56,7 +56,7 @@ const docs = path.resolve(__dirname, '../../docs');
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('dialog').isVisible(),false);
             const previews=page.locator('.guide .screen, .panel-shots a');
-            assert.equal(await previews.count(),6);
+            assert.equal(await previews.count(),9);
             for(const link of await previews.all()) {
                 await link.click();
                 const shot=page.locator('dialog img');
@@ -69,6 +69,7 @@ const docs = path.resolve(__dirname, '../../docs');
             await page.locator('a[href="install/opends.html"]').click();
             await page.waitForURL('**/install/opends.html');
             assert.ok(await page.locator('#folder').count());
+            if (!await page.locator('#converter').evaluate(el=>el.open)) await page.locator('#converter > summary').click();
             await page.locator('#smaller-zip summary').click();
             assert.equal(await page.locator('#smaller-zip code:visible').count(),2);
             for (const link of await page.locator('#smaller-zip a').all()) {

@@ -33,12 +33,18 @@ namespace OpenDS
             Enemy.A_EnemyDied -= Died;
             Enemy.A_EnemySpawned -= Spawned;
             InteractableBossSpawner.A_BossDefeated -= Defeated;
+            FinalFightController.A_BossDefeated -= Defeated;
+            GraveyardBossRoom.A_BossDied -= GhostDefeated;
             if(!on)return;
             GameManager.A_RunStarted += Started;
             Enemy.A_Damage += Hit;
             Enemy.A_EnemyDied += Died;
             Enemy.A_EnemySpawned += Spawned;
+            // Match the game's tier challenge. The final fight and Ghost King
+            // can signal a clear independently of the regular stage spawner.
             InteractableBossSpawner.A_BossDefeated += Defeated;
+            FinalFightController.A_BossDefeated += Defeated;
+            GraveyardBossRoom.A_BossDied += GhostDefeated;
         }
         private void Started() {
             restart=id!=null;
@@ -51,6 +57,7 @@ namespace OpenDS
         private void Hit(Enemy enemy,DamageContainer hit) {
             if(id!=null && hit!=null && hit.damage>peak && !float.IsInfinity(hit.damage))peak=hit.damage;
         }
+        private void GhostDefeated() => Defeated(false);
         private void Defeated(bool portal) {
             if(MapController.IsTierFinalStage())victory=true;
         }

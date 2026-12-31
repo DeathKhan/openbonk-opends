@@ -36,6 +36,27 @@ final class LauncherGameFolder {
         bytes = total;
     }
 
+    // DroidDeck's SAF document IDs are absolute paths. Resolve only descendants
+    // of the selected tree, including when a user grants an intermediate folder.
+    static final String DEFAULT_LIBRARY = "files/linuxfs/root/.local/share/Steam/steamapps";
+    private static final String ALT_LIBRARY = "files/linuxfs/root/.droiddeck-x64/.local/share/Steam/steamapps";
+
+    static java.util.Set<String> libraryPaths(String appRoot, String treeId) {
+        java.util.Set<String> paths = new java.util.LinkedHashSet<>();
+        paths.add("");
+        paths.add("steamapps");
+        if (appRoot != null && treeId != null) {
+            for (String library : new String[]{DEFAULT_LIBRARY, ALT_LIBRARY}) {
+                String path = appRoot + "/" + library;
+                if (path.startsWith(treeId + "/")) paths.add(path.substring(treeId.length() + 1));
+            }
+        }
+        // Also accept a relocated or exported tree with the same structure.
+        paths.add(DEFAULT_LIBRARY);
+        paths.add(ALT_LIBRARY);
+        return paths;
+    }
+
     // Only parse a manifest if it is inside the selected tree. A direct data grant never needs one.
     static String installDirectory(InputStream manifest) throws IOException {
         if (manifest == null) throw new IOException("folder unavailable");

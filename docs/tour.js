@@ -1,9 +1,10 @@
 const scenes = [
-  {id:'run',name:'Map',caption:'Follow your route without covering the fight.',top:'A Forest run on the upper display',bottom:'A route to a shrine 48 metres away, then a chest and a waypoint'},
+  {id:'run',name:'Map',caption:'Follow your route without covering the fight.',top:'A Forest run on the upper display',bottom:'The live Forest map with discovered landmarks and enemies'},
   {id:'route',name:'Route',caption:'Plan up to six stops as you explore.',top:'A fight continues in the Forest',bottom:'Route planner with controls for stops and markers'},
-  {id:'upgrade',name:'Upgrades',caption:'Compare three offers below while your gear and stats stay above.',top:'Fox in Forest with inventory on the left and stats on the right',bottom:'Shield Tome, Firestaff and Size Tome with their stat changes'},
+  {id:'upgrade',name:'Upgrades',caption:'Compare three offers below while your gear and stats stay above.',top:'Fox in Forest with inventory on the left and stats on the right',bottom:'Silver Tome, Firestaff and Golden Tome with their stat changes'},
   {id:'panel',name:'Panel',preview:true,caption:'Adjust zoom, orientation and performance.',top:'Forest backdrop while settings are open',bottom:'Panel settings with Quality, heading up and automatic boss zoom selected'},
-  {id:'stage',name:'Stage',caption:'Choose a stage and tier before you start.',top:'Stage details and preview',bottom:'Stage selection and Start run controls'}
+  {id:'stage',name:'Stage',caption:'Choose a stage and tier before you start.',top:'Stage details and preview',bottom:'Stage selection and Start run controls'},
+  {id:'title',name:'Menus',caption:'Keep the logo above and the menu controls below.',top:'The centered Megabonk logo and tagline over the Forest',bottom:'The title menu with Builds, Leaderboard and History'}
 ];
 const list = document.querySelector('.tour');
 const pair = [...document.querySelectorAll('.stack .screen')];

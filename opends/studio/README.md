@@ -11,6 +11,8 @@ Open **OpenDS Studio** from the Arch application menu or run `opends-studio`. Ch
 
 The reference game does not run alongside Unity. Reference screenshots are recorded, and the paired preview uses a renderer with simulated game responses. A blank comparison means the matching capture is unavailable. Compare equivalent progress and locale before drawing conclusions from a visual difference.
 
+The Linux test player is silent by default. Set `OPENDS_STUDIO_AUDIO=1` when you need to check sound. Close the live session after testing.
+
 ## Try the leaderboard
 
 In **Live Unity**, select **Leaderboard** under title preview, then tap **Leaderboard** in the bottom row. Page through the scores with the arrows and use **Back** or B to return. Choose **Use save** to restore the game's ordinary visibility rules. Fresh and progressed previews only change the current menu objects. They do not edit run counts. The live page reads the title widget's fetched scores. The panel preview uses sample names.

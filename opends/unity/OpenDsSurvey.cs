@@ -6,6 +6,7 @@ using System.Text;
 using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups.Chests;
 using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
+using EItem = Assets.Scripts.Inventory__Items__Pickups.Items.EItem;
 using EChest = Assets.Scripts.Inventory__Items__Pickups.Interactables.EChest;
 using Assets.Scripts.Managers;
 using Assets.Scripts.Utility;
@@ -32,7 +33,8 @@ namespace OpenDS
         private readonly Point[] points = new Point[256];
         private readonly Target[] targets = new Target[256];
         private readonly string[] labels = new string[256];
-        private readonly int[] instanceIds = new int[256];
+        private readonly int[] sources = new int[256];
+        private float characterHeading;
         private int[] ids = Array.Empty<int>();
         private float[] coordinates = Array.Empty<float>();
         private string[] names = Array.Empty<string>();
@@ -89,8 +91,9 @@ namespace OpenDS
             }
             Vector3 here = player.transform.position;
             int count = 0;
-            foreach (var item in objects)
+            for (int index=0; index<objects.Length; index++)
             {
+                var item=objects[index];
                 // Charge shrines trigger by proximity and always reject manual interaction.
                 if (!item || !item.isActiveAndEnabled || (!(item is ChargeShrine) && !item.CanInteract())) continue;
                 string label;
@@ -117,17 +120,24 @@ namespace OpenDS
                         if (d.x*d.x+d.z*d.z > 35*35) continue;
                         label = "Merchant";
                     }
-                    else if (item is InteractablePortal || item is InteractablePortalFinal) label = "Portal";
-                    else if ((item is InteractableBossSpawner boss && Visible(boss.minimapIcon)) || item is InteractableBossSpawnerFinal) label = "Boss";
+                    else if (item is InteractablePortalFinal) label = "Portal · Final";
+                    else if (item is InteractablePortal) label = "Portal";
+                    else if (item is InteractableCrypt) label = "Crypt";
+                    else if (item is InteractableBossSpawnerFinal) label = "Boss · Final";
+                    else if (item is InteractableBossSpawner boss && Visible(boss.minimapIcon)) label = "Boss";
                     else continue;
                 }
                 Vector3 pos = item.transform.position;
                 labels[count] = label;
-                instanceIds[count] = item.GetInstanceID();
+                sources[count] = index;
                 points[count] = new Point { x = pos.x, z = pos.z, id = count };
                 if (++count == points.Length) break;
             }
-            int size = opends_survey(fog, 64, world, here.x, here.z, camera.transform.eulerAngles.y,
+            // Match the map's character-facing heading even when the camera moves independently.
+            Vector3 forward = player.playerRenderer ? player.playerRenderer.transform.forward : player.transform.forward;
+            if (forward.x*forward.x + forward.z*forward.z > .0001f)
+                characterHeading = Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg;
+            int size = opends_survey(fog, 64, world, here.x, here.z, characterHeading,
                 points, count, targets, targets.Length);
             size = Mathf.Max(size, 0);
             if (ids.Length != size)
@@ -138,23 +148,29 @@ namespace OpenDS
             for (int i = 0; i < size; i++)
             {
                 int n = targets[i].id;
-                ids[i] = instanceIds[n];
-                // Price only discovered chests, once per survey, using the live game economy.
-                bool paid = labels[n] == "Chest" || labels[n] == "Chest · Ghost" || labels[n] == "Chest · Corrupt";
-                if (paid && paidChest == null)
-                {
-                    int price = MoneyUtility.GetChestPrice();
-                    paidChest = price < 0 ? "" : price == 0 ? " · Free" : " · " + price + " gold";
-                    if (price > player.inventory.gold)
-                        paidChest += " · Need " + Mathf.CeilToInt(price - player.inventory.gold) + " more";
+                var item=objects[sources[n]];
+                ids[i] = item.GetInstanceID();
+                string name=labels[n];
+                // Only inspect the economy for explored locations. Chest type, not
+                // presentation text, determines whether this purchase costs gold.
+                if (item is InteractableChest chest && chest.chestType!=EChest.Free && chest.chestType!=EChest.FreeCrypt) {
+                    if (paidChest==null) paidChest=Price(MoneyUtility.GetChestPrice(),player.inventory.gold);
+                    name+=paidChest;
+                } else if (item is InteractableMicrowave microwave) {
+                    // The game's Take prompt omits the gold sprite when collection is free.
+                    string prompt=microwave.GetInteractString();
+                    name+=prompt!=null && prompt.Contains("<sprite name=gold>")
+                        ? Price(microwave.GetPrice(),player.inventory.gold) : " · Collect";
+                } else if (item is InteractableCrypt && player.inventory.itemInventory!=null) {
+                    int keys=player.inventory.itemInventory.GetAmount(EItem.CryptKey);
+                    name+=keys>=4 ? " · Open" : " · "+keys+"/4 keys";
                 }
-                names[i] = paid ? labels[n] + paidChest : labels[n];
+                names[i]=name;
                 coordinates[2*i] = points[n].x;
                 coordinates[2*i+1] = points[n].z;
             }
-            var direction = player.playerMovement != null ? player.playerMovement.orientation : null;
             host.Call("landmarks", map.GetInstanceID(), here.x, here.z, camera.orthographicSize,
-                direction ? direction.eulerAngles.y : player.transform.eulerAngles.y, ids, coordinates, names);
+                characterHeading, ids, coordinates, names);
             if (size == 0) return "No landmarks discovered nearby";
             text.Clear();
             for (int i = 0; i < Math.Min(12, size); i++)
@@ -164,6 +180,13 @@ namespace OpenDS
                     .Append(names[i]).Append("    ").Append(Mathf.RoundToInt(t.distance)).AppendLine(" m");
             }
             return text.ToString();
+        }
+
+        private static string Price(int price, float gold)
+        {
+            if (price<=0) return price==0 ? " · Free" : "";
+            string cost=" · "+price+" gold";
+            return price>gold ? cost+" · Need "+Mathf.CeilToInt(price-gold)+" more" : cost;
         }
 
         private static bool Visible(GameObject icon) => icon && icon.activeInHierarchy;

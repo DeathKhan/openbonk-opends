@@ -8,8 +8,16 @@ namespace OpenDS {
     // Reattach input whenever a scene supplies its own EventSystem.
     [DefaultExecutionOrder(-32000)]
     public sealed class StudioInput : MonoBehaviour {
+        static readonly bool silent = System.Environment.GetEnvironmentVariable("OPENDS_STUDIO_AUDIO") != "1";
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+        static void Silence() {
+            if (!silent) return;
+            AudioListener.volume = 0;
+            AudioListener.pause = true;
+        }
         EventSystem previous;
         void Update() {
+            Silence();
             AndroidNativeInput.SampleTriggers();
             var events = EventSystem.current;
             if (events == null || previous == events) return;

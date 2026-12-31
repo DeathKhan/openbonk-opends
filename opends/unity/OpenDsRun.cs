@@ -21,6 +21,7 @@ namespace OpenDS
         private OpenDsController frames;
         private bool running, previousChoices, inRun, previousOver, returnMenu;
         private CanvasGroup mapMask;
+        private MinimapUi minimap;
         private PauseHandler pause;
         private float nextMaskSearch, nextDetail;
         private int previousDetail;
@@ -54,28 +55,48 @@ namespace OpenDS
             if (!mapMask && Time.unscaledTime >= nextMaskSearch)
             {
                 nextMaskSearch = Time.unscaledTime + 1;
-                var minimap = FindFirstObjectByType<MinimapUi>();
+                minimap = FindFirstObjectByType<MinimapUi>();
                 // The camera still feeds the lower panel. Hide only our own UI group.
                 if (minimap && !minimap.GetComponent<CanvasGroup>())
                     mapMask = minimap.gameObject.AddComponent<CanvasGroup>();
             }
+#if UNITY_ANDROID
+            previews.MapBorder(host,minimap);
+#endif
             if (mapMask) mapMask.alpha = 0;
         }
 
         private readonly OpenDsSettings options = new OpenDsSettings();
         private readonly OpenDsOfferMask offers = new OpenDsOfferMask();
+        private readonly OpenDsTitleScene titleScene = new OpenDsTitleScene();
         private readonly OpenDsSetupMask setup = new OpenDsSetupMask();
         private bool suspended;
         private void OnApplicationPause(bool paused) {
             suspended = paused;
-            if (paused) { options.Clear(); choices.Clear(); offers.Restore(); setup.Restore(); ShowUpper(true); }
+            if (paused) { titleStartup=default;titleScene.Restore();options.Release();options.Clear(); choices.Clear(); offers.Restore(); setup.Restore(); ShowUpper(true); }
             nextCheck = nextPage = 0;
         }
 
         private LevelupScreen pendingLevel;
         private float offerDeadline;
+        private OpenDsTitleStartup titleStartup;
+        private Component setupOwner;
+        private float setupDeadline;
+        private Component pendingDecision;
+        private OpenDsHandoff decisionGate;
+        private ChestWindowUi pendingChest;
+        private int chestPhase;
+        private float chestDeadline;
 
         private void LateUpdate()
+        {
+            PresentWindows();
+            if (suspended || !running || host==null) options.Release();
+            else options.Present(host,choices);
+            titleScene.Present(OpenDsChoices.TitleMenu,!suspended && running && MapController.IsMainMenu() &&
+                (options.OwnsMenu || (setup.HasTitle && !OpenDsChoices.Language)));
+        }
+        private void PresentWindows()
         {
             var level = !suspended && running && host != null ? OpenDsChoices.OpeningLevel() : null;
             if (!level || !host.Call<bool>("isPresenting")) pendingLevel = null;
@@ -86,7 +107,10 @@ namespace OpenDS
                     // Includes the game's input delay and two 250 ms panel polls.
                     // Never hide the only usable picker indefinitely on a failed draw.
                     offerDeadline = Time.unscaledTime + 1.25f;
-                    if (!drawn) nextCheck = nextPage = 0;
+                    if (!drawn) {
+                        previews.Warm(level);
+                        nextCheck = nextPage = 0;
+                    }
                 }
                 if (drawn || Time.unscaledTime < offerDeadline) {
                     setup.Restore();
@@ -94,23 +118,67 @@ namespace OpenDS
                     return;
                 }
             }
-            if (!suspended && running && host != null && choices.CurrentChest) {
-                var chest = choices.PresentedChest(host.Call<int>("drawnOffer"));
-                if (!chest && offers.Rolling(choices.CurrentChest) && host.Call<bool>("isPresenting"))
-                    chest = choices.CurrentChest;
-                if (chest) { setup.Restore(); offers.Present(chest); return; }
+            var chest = !suspended && running && host != null ? OpenDsChoices.OpeningChest() : null;
+            if (!chest || !host.Call<bool>("isPresenting")) pendingChest = null;
+            else {
+                // Reserve the footer before ShowOpenButton, through the roll,
+                // and again when Take appears. Only rendered tokens accept input.
+                int phase = chest.b_open.gameObject.activeInHierarchy ? 1 :
+                    chest.b_take.gameObject.activeInHierarchy ||
+                    (chest.b_leave && chest.b_leave.gameObject.activeInHierarchy) ||
+                    (chest.b_banish && chest.b_banish.gameObject.activeInHierarchy) ? 2 : 0;
+                if (pendingChest != chest || phase != chestPhase) {
+                    pendingChest = chest;
+                    chestPhase = phase;
+                    chestDeadline = Time.unscaledTime + 1.25f;
+                    nextCheck = nextPage = 0;
+                }
+                if (phase == 0 || Time.unscaledTime < chestDeadline ||
+                    choices.PresentedChest(host.Call<int>("drawnOffer")) == chest) {
+                    setup.Restore();
+                    offers.Present(chest);
+                    return;
+                }
             }
-            if (!suspended && running && host != null && choices.HasDecision) {
-                var decision=choices.PresentedDecision(host.Call<int>("drawnOffer"));
-                if(decision) { setup.Restore(); offers.PresentDecision(decision);return; }
+            var decision = !suspended && running && host != null ? OpenDsChoices.OpeningDecision() : null;
+            if (!decision || !host.Call<bool>("isPresenting")) { pendingDecision=null;decisionGate=default; }
+            else {
+                if (pendingDecision!=decision) {
+                    pendingDecision=decision;
+
+                    nextCheck=nextPage=0;
+                }
+                int drawn=host.Call<int>("drawnOffer");
+                int revision=choices.PresentedDecision(drawn)==decision ? drawn : 0;
+                if (decisionGate.Reserve(decision.GetInstanceID(),revision,drawn,Time.unscaledTime)) {
+                    setup.Restore();offers.PresentDecision(decision);return;
+                }
             }
-            if (!suspended && running && host != null && choices.HasSetup) {
+            var opening = !suspended && running && host != null ? OpenDsChoices.OpeningSetup() : null;
+            if (opening != setupOwner) {
+                setupOwner=opening;
+                setupDeadline=Time.unscaledTime+1.25f;
+                if (opening) nextCheck=nextPage=0;
+            }
+            if (!suspended && running && host != null && choices.HasSetup && host.Call<bool>("isPresenting")) {
                 offers.Restore();
-                if (choices.PresentSetup(host.Call<int>("drawnSetup"), setup)) return;
+                if (choices.PresentSetup(host.Call<int>("drawnSetup"), setup)) {
+                    setupDeadline=Time.unscaledTime+.35f;
+                    return;
+                }
+            }
+            if (opening && OpenDsChoices.Language && choices.Title=="Language" && choices.Tokens.Length>0 &&
+                host.Call<int>("drawnSetup")==choices.Tokens[0])
+                setupDeadline=Time.unscaledTime+1.25f;
+            bool presenting=opening && host.Call<bool>("isPresenting");
+            bool starting=titleStartup.Reserve(presenting,opening,Time.unscaledTime);
+            if (opening && Time.unscaledTime<setupDeadline && (presenting || starting)) {
+                offers.Restore();
+                if (choices.ReserveSetup(opening,setup)) return;
             }
             offers.Restore(); setup.Restore();
         }
-        private void OnDisable() { options.Clear(); if (frames) performance.Configure(0,false,frames); offers.Restore(); setup.Restore(); ShowUpper(true); }
+        private void OnDisable() { titleScene.Restore();options.Release();options.Clear(); if (frames) performance.Configure(0,false,frames); offers.Restore(); setup.Restore(); ShowUpper(true); }
         private float nextCheck, nextPage, nextProfile;
         private readonly OpenDsPerformance performance = new OpenDsPerformance();
         private int profile;
@@ -147,6 +215,18 @@ namespace OpenDS
             using (var activity = unity.GetStatic<AndroidJavaObject>("currentActivity"))
                 host = activity.Get<AndroidJavaObject>("openDs");
 #endif
+            // Ask Android for the panel before the first menu frame. The
+            // startup mask only borrows native title controls, never the scene.
+#if OPENDS_STUDIO && UNITY_STANDALONE_LINUX
+            bool candidate=true;
+#else
+            bool candidate=host!=null && host.Call<bool>("canStartPanel");
+#endif
+            if (candidate) {
+                titleStartup=new OpenDsTitleStartup(true);
+                running=true;
+                host.Call("setPlaying",true);
+            }
             journal.Listen(true);
             EncounterWindows.A_WindowOpened += EncounterChanged;
             EncounterWindows.A_WindowClosed += EncounterChanged;
@@ -205,19 +285,25 @@ namespace OpenDS
             if (((menu || over) && inRun) || (over && !previousOver)) { host.Call("endRun"); inRun = false; }
             previousOver = over;
             if (inventory && !over && !transitioning) inRun = true;
-            bool wantsPanel = flow.Panel;
+            // The end animation can run for seconds without a usable Continue
+            // button. Keep the existing presentation and let the journal fill it.
+            bool reportPending = over && !modal && transitioning && !LoadingScreen.isLoading;
+            // A paused camera, restricted map or cutscene must not tear down
+            // the secondary display. Android still owns lifecycle and focus.
+            bool wantsPanel = flow.Panel || reportPending || running || transitioning || inventory;
             if (running != wantsPanel)
             {
                 running = wantsPanel;
                 host.Call("setPlaying", running);
                 nextPage = 0;
             }
-            bool canReturn = flow.Decisions;
+            bool canReturn = flow.Decisions || reportPending;
             if (returnMenu != canReturn) {
                 returnMenu=canReturn;
                 host.Call("setMenuOpen", canReturn);
             }
             bool visible = running && host.Call<bool>("isPresenting");
+            if (visible) titleStartup=default;
             if (!visible || !inventory || over) { profile = 0; nextProfile = 0; }
             else if (Time.unscaledTime >= nextProfile)
             {
@@ -227,7 +313,13 @@ namespace OpenDS
             performance.Configure(profile,visible && ready && !paused && !encounter && !modal,frames);
             nextCheck = Time.unscaledTime + (visible ? 0.05f : 0.25f);
             ShowUpper(!visible || !ready || !host.Call<bool>("isDrawingMap"));
-            if (!visible || !wantsPanel) { options.Clear(); offers.Restore(); setup.Restore(); choices.Clear(); combat.Clear(host); frames.enabled = false; nextPage = 0; previousDetail = 0; return; }
+            if (!visible || !wantsPanel) {
+                // LateUpdate releases the setup mask or renews the same
+                // reservation. Destroying and re-adding a CanvasGroup here
+                // would remove it just before Unity renders the frame.
+                options.Clear();offers.Restore();choices.Clear();combat.Clear(host);
+                frames.enabled=false;nextPage=0;previousDetail=0;return;
+            }
 #if UNITY_ANDROID && !UNITY_EDITOR
             var controls=SaveManager.Instance?SaveManager.Instance.config?.cfControlSettings:null;
             if(controls!=null && controls.swap_menu_ab!=lastMenuSwap) {
@@ -235,9 +327,29 @@ namespace OpenDS
                 lastMenuSwap=controls.swap_menu_ab;
             }
 #endif
+            if (!flow.Panel && !reportPending) {
+                if (previousChoices || Time.unscaledTime>=nextPage) {
+                    string state=LoadingScreen.isLoading || menu || !inventory ? "Loading…" : "Current run";
+                    host.Call("publish",state,"",inventory && !LoadingScreen.isLoading ? OpenDsSurvey.Summary(player.inventory) : "",
+                        inventory && !LoadingScreen.isLoading ? survey.Gear(player.inventory) : "",System.Array.Empty<string>(),System.Array.Empty<int>());
+                    nextPage=Time.unscaledTime+.25f;
+                }
+                previousChoices=false;
+                choices.Clear();options.Clear();frames.enabled=false;combat.Clear(host);
+                return;
+            }
+            if (reportPending) {
+                if (previousChoices || Time.unscaledTime >= nextPage) {
+                    host.Call("publish", "Run ended", "", "", "", System.Array.Empty<string>(), System.Array.Empty<int>());
+                    nextPage=Time.unscaledTime+.25f;
+                }
+                previousChoices=false;
+                choices.Clear();options.Clear();frames.enabled=false;
+                return;
+            }
             ReadDetails(inventory ? player.inventory : null);
             bool hasChoices = flow.Decisions;
-            if (hasChoices || ((previousDetail & 15)>=4 && (previousDetail & 15)<=8)) previews.Tick(host,details,choices);
+            if (hasChoices || ((previousDetail & 15)>=4 && (previousDetail & 15)<=11)) previews.Tick(host,details,choices);
             int command = host.Call<int>("takeCommand");
             if (hasChoices && options.Tick(host,command,menu,modal)) {
                 choices.Clear();offers.Restore();setup.Restore();frames.enabled=false;
@@ -251,22 +363,43 @@ namespace OpenDS
             }
             else if (command > 3 && hasChoices)
             {
-                offers.Inspect(true); setup.Inspect(true);
+                offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true);
                 try { choices.Invoke(command); }
-                finally { offers.Inspect(false); setup.Inspect(false); }
+                finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); }
                 nextPage = 0;
             }
             if (Time.unscaledTime >= nextPage || hasChoices != previousChoices)
             {
                 previousChoices = hasChoices;
-                nextPage = Time.unscaledTime + (hasChoices ? .25f : .75f);
+                nextPage = Time.unscaledTime + (choices.CharacterSummary ? .05f : hasChoices ? .25f : .75f);
                 if (hasChoices) {
-                    offers.Inspect(true); setup.Inspect(true);
+                    offers.Inspect(true); setup.Inspect(true); titleScene.Inspect(true);
                     try { choices.Refresh(); }
-                    finally { offers.Inspect(false); setup.Inspect(false); }
+                    finally { offers.Inspect(false); setup.Inspect(false); titleScene.Inspect(false); }
                 }
                 else choices.Clear();
+                // Utilities become interactive before the cards. Do not publish a
+                // transient page containing only Skip, Refresh and Banish.
+                if (hasChoices && OpenDsChoices.OpeningLevel() &&
+                    (!pendingLevel || Time.unscaledTime < offerDeadline) &&
+                    (choices.Tokens.Length == 0 || !choices.PresentedLevel(choices.Tokens[0]))) {
+                    nextPage = 0;
+                    return;
+                }
+                if (hasChoices && !previews.Prepare(host,choices)) {
+                    nextCheck = nextPage = 0;
+                    return;
+                }
+                if (menu && choices.Tokens.Length==0 && setupOwner && Time.unscaledTime<setupDeadline) {
+                    nextCheck=nextPage=0;
+                    return;
+                }
                 bool selecting = (hasChoices) && choices.Title.Length > 0;
+                if (!selecting && (pendingDecision && decisionGate.Pending(Time.unscaledTime) ||
+                    pendingChest && Time.unscaledTime<chestDeadline)) {
+                    nextPage=0;
+                    return;
+                }
                 if ((menu || over) && !selecting)
                 {
                     frames.enabled = false;
@@ -274,7 +407,7 @@ namespace OpenDS
                         System.Array.Empty<string>(), System.Array.Empty<int>());
                 }
                 else if (selecting)
-                    host.Call("publishChoices", choices.Title, choices.RewardInfo, inventory && choices.Title!="Confirm" ? OpenDsSurvey.Summary(player.inventory) : choices.ContextInfo,
+                    host.Call("publishChoices", choices.Title, choices.RewardInfo, inventory && choices.Title!="Confirm" && choices.Title!="Quests" ? OpenDsSurvey.Summary(player.inventory) : choices.ContextInfo,
                         inventory ? survey.Gear(player.inventory) : "", choices.Labels, choices.Tokens, choices.Kinds, choices.Colors, choices.OfferInfo);
                 else if (!ready || encounter || modal)
                     host.Call("publish", encounter ? "Reward" : modal ? "Confirm" : "Paused", "", "", "",
@@ -302,7 +435,8 @@ namespace OpenDS
             frames.overview = useStage;
             frames.mapRenderTexture = camera.targetTexture;
             frames.headingSource = camera.transform;
-            frames.facingSource = player.playerMovement?.orientation ? player.playerMovement.orientation : player.transform;
+            frames.facingSource = player.playerRenderer ? player.playerRenderer.transform : player.transform;
+            frames.playerIcon = player.minimapCameraScript ? player.minimapCameraScript.playerIcon : null;
             frames.viewRadius = camera.orthographicSize;
             frames.enabled = true;
         }

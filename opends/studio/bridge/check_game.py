@@ -31,6 +31,25 @@ def wait(prefix, timeout=20):
 
 
 def tap(prefix):
+    if prefix=="Choose Fox":
+        # Character selection belongs to the native upper window. Never
+        # redirect input to the user's desktop if the isolated rig is absent.
+        env=dict(os.environ,DISPLAY=os.getenv("OPENDS_DISPLAY",":95"),
+                 XAUTHORITY=str(Path.home()/".cache/opends-studio/linux.Xauthority"))
+        def upper(*args):
+            return subprocess.check_output(["xdotool",*args],env=env,text=True).strip()
+        end=time.monotonic()+15
+        while time.monotonic()<end:
+            state=flow.state()
+            if state["scene"]=="Character" and not state["buttons"]: break
+            time.sleep(.1)
+        else: raise RuntimeError("Expected passive character summary")
+        if upper("getwindowfocus","getwindowname")!="OpenDS Studio Player":
+            raise RuntimeError("Studio player is not focused")
+        upper("mousemove","1550","850","click","1")
+        wait("Start run")
+        events.append(dict(scene="Character",button="Confirm on upper display"))
+        return prefix
     state,label = wait(prefix)
     panel.check_avd()
     flow.perform(flow.normalized(label),state)

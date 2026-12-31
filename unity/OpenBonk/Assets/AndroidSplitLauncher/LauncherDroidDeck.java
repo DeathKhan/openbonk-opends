@@ -16,9 +16,6 @@ import java.util.Map;
 /** Android owns the permission prompt. No direct access to the other app's private filesystem. */
 final class LauncherDroidDeck implements LauncherGameFolder.Source {
     static final String AUTHORITY = "com.droiddeck.launcher.documents";
-    private static final String LIBRARY = "steamapps";
-    private static final String DEFAULT = "files/linuxfs/root/.local/share/Steam/" + LIBRARY;
-    private static final String ALT = "files/linuxfs/root/.droiddeck-x64/.local/share/Steam/" + LIBRARY;
     private static final String[] STARTS = {"", "Megabonk_Data", "Megabonk/Megabonk_Data"};
     private static final String[] COLUMNS = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE};
@@ -44,7 +41,7 @@ final class LauncherDroidDeck implements LauncherGameFolder.Source {
         ProviderInfo provider = provider(context);
         if (provider != null && provider.applicationInfo.dataDir != null) {
             // A hint to DocumentsUI only. All file access uses the actual tree returned by Android.
-            Uri hint = DocumentsContract.buildDocumentUri(AUTHORITY, provider.applicationInfo.dataDir + "/" + DEFAULT + "/common/Megabonk/Megabonk_Data");
+            Uri hint = DocumentsContract.buildDocumentUri(AUTHORITY, provider.applicationInfo.dataDir + "/" + LauncherGameFolder.DEFAULT_LIBRARY + "/common/Megabonk/Megabonk_Data");
             pick.putExtra(DocumentsContract.EXTRA_INITIAL_URI, hint);
         }
         return pick;
@@ -81,7 +78,10 @@ final class LauncherDroidDeck implements LauncherGameFolder.Source {
         Item start = new Item(DocumentsContract.getTreeDocumentId(tree), true, -1);
         for (String path : STARTS) consider(child(start, path));
         if (root != null) return;
-        for (String path : new String[]{"", LIBRARY, DEFAULT, ALT}) {
+        ProviderInfo deck = AUTHORITY.equals(tree.getAuthority()) ? provider(context) : null;
+        String appRoot = deck == null || deck.applicationInfo == null ? null : deck.applicationInfo.dataDir;
+        IOException invalidManifest = null;
+        for (String path : LauncherGameFolder.libraryPaths(appRoot, start.id)) {
             Item apps = child(start, path);
             if (apps == null || !apps.directory) continue;
             Item manifest = child(apps, "appmanifest_" + LauncherSteamInventory.APP_ID + ".acf");
@@ -90,10 +90,16 @@ final class LauncherDroidDeck implements LauncherGameFolder.Source {
                 try (InputStream input = resolver.openInputStream(
                         DocumentsContract.buildDocumentUriUsingTree(tree, manifest.id))) {
                     dir = LauncherGameFolder.installDirectory(input);
+                } catch (IOException unavailable) {
+                    // An unfinished download in one Steam home must not hide the
+                    // complete installation in the other. Never use this one.
+                    invalidManifest = unavailable;
+                    continue;
                 }
             }
             consider(child(apps, "common/" + dir + "/Megabonk_Data"));
         }
+        if (root == null && invalidManifest != null) throw invalidManifest;
         if (root == null) throw new IOException("missing game folder");
     }
     private void consider(Item candidate) throws IOException {

@@ -53,6 +53,7 @@ if ! xrandr | grep -q ' connected 1920x1080'; then
     xrandr --addmode screen Studio1080
     xrandr --output screen --mode Studio1080
 fi
+# StudioInput silences the isolated game unless OPENDS_STUDIO_AUDIO=1.
 export HOME="$root/profile/$profile"
 export XDG_CONFIG_HOME=$HOME/.config XDG_DATA_HOME=$HOME/.local/share XDG_CACHE_HOME=$HOME/.cache
 export LD_LIBRARY_PATH="$root:$base/legacy/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

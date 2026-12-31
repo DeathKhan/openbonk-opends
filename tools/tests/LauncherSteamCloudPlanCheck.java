@@ -15,7 +15,31 @@ public final class LauncherSteamCloudPlanCheck {
 
     private static String[] of(String... values) { return values; }
 
-    public static void main(String[] args) {
+    private static void backupRetention() throws Exception {
+        String local = ".profile-backup-0-steam-", cloud = local + "cloud-";
+        java.io.File dir = java.nio.file.Files.createTempDirectory("opends-backup-check").toFile();
+        try {
+            for (String prefix : new String[]{local, cloud}) {
+                for (String stamp : new String[]{"20250101-141500", "20250101-141501", "20250101-141501-200",
+                        "20250101-141501-600", "20250101-141502", "20240101-010101-001", "manual"}) {
+                    if (!new java.io.File(dir, prefix + stamp).mkdir()) throw new AssertionError("fixture");
+                }
+            }
+            for (String prefix : new String[]{local, cloud}) {
+                // The clock moved backwards. The current backup still has to survive.
+                java.io.File current = new java.io.File(dir, prefix+"20240101-010101-001");
+                java.io.File[] expired = LauncherSteamCloudPlan.expiredBackups(dir, current, prefix, 5);
+                if (expired.length != 1 || !expired[0].getName().equals(prefix+"20250101-141500"))
+                    throw new AssertionError("retention crossed sources or removed the newest save");
+            }
+        } finally {
+            for (java.io.File file : dir.listFiles()) java.nio.file.Files.delete(file.toPath());
+            java.nio.file.Files.delete(dir.toPath());
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        backupRetention();
         expect(LauncherSteamCloudPlan.Action.NONE, of(A, B), of(A, B), of(null, null), "already identical, never synced");
         expect(LauncherSteamCloudPlan.Action.NONE, of(null, null), of(null, null), of(null, null), "nothing anywhere");
         expect(LauncherSteamCloudPlan.Action.DOWNLOAD, of(null, null), of(A, B), of(null, null), "fresh device");

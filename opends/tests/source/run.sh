@@ -7,8 +7,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 python3 tools/generate-launcher-steam-inventory.py --check
 javac --release 11 -d "$tmp" "$L"/{LauncherTriggers,LauncherUpdatePolicy,LauncherGameFolder,LauncherSteamInventory,OriginalGameDataValidator,OriginalZipContentCheck,OriginalLocalizationManifest,LauncherSteamCloudPlan,LauncherPreparedSteamImport,LauncherDataBundle,LauncherSteamZipInstaller,SplitFileRecovery,LauncherImportGate}.java \
-  opends/tests/source/TriggerCheck.java opends/tests/source/UpdatePolicyCheck.java opends/tests/source/FolderCheck.java tools/tests/LauncherSteamCloudPlanCheck.java tools/data-bundle-check/{SteamZipInstallerCheck,PreparedSteamImportCheck,ImportGateCheck,BundleCheck}.java
-for test in TriggerCheck UpdatePolicyCheck BundleCheck PreparedSteamImportCheck ImportGateCheck LauncherSteamCloudPlanCheck; do
+  opends/tests/source/TriggerCheck.java opends/tests/source/UpdatePolicyCheck.java opends/tests/source/FolderCheck.java tools/tests/{LauncherSteamCloudPlanCheck,LauncherLibraryPathsCheck}.java tools/data-bundle-check/{SteamZipInstallerCheck,PreparedSteamImportCheck,ImportGateCheck,BundleCheck}.java
+for test in TriggerCheck UpdatePolicyCheck BundleCheck PreparedSteamImportCheck ImportGateCheck LauncherSteamCloudPlanCheck LauncherLibraryPathsCheck; do
     java -cp "$tmp" "com.megabonk.launcher.$test"
 done
 python3 - "$tmp" <<'PYFEED'

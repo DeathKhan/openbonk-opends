@@ -45,6 +45,12 @@ public final class OpenDsDisplayFinderTest {
             "Invalid display must score 0");
 
         // Cardinal compass angle checks (0=top, 90=right, 180=bottom, 270=left)
+        for(int i=0;i<4;i++)for(int step=-720;step<=720;step++) {
+            float heading=step*.5f;
+            float pos=OpenDsPresentation.cardinalScreenAngle(i,heading);
+            check(pos>=0 && pos<360 && Math.abs((pos+heading-i*90f)%360f)<.001f,
+                "Compass follows fractional headings across north");
+        }
         check(OpenDsPresentation.cardinalScreenAngle(0, 0f) == 0f, "N at top when facing N");
         check(OpenDsPresentation.cardinalScreenAngle(1, 0f) == 90f, "E at right when facing N");
         check(OpenDsPresentation.cardinalScreenAngle(3, 270f) == 0f, "W at top when facing W");

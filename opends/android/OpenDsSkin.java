@@ -105,17 +105,23 @@ final class OpenDsSkin {
             rect(c,x+a,y+a,w-x-a,h-z-a,color);
             rect(c,x,y+cut,w-x,h-z-cut,color);
         }
-        private void corner(Canvas c,int x,int y,int dx,int dy,boolean cursor) {
+        private void corner(Canvas c,int x,int y,int dx,int dy) {
             c.save();c.translate(x,y);c.scale(dx*pixel,dy*pixel);
-            if(cursor) {
-                rect(c,0,0,12,5,INK);rect(c,0,0,5,12,INK);
-                rect(c,1,1,11,4,PAPER);rect(c,1,1,4,11,PAPER);
-            } else {
-                rect(c,1,1,9,9,INK);rect(c,2,2,8,8,BRONZE);
-                rect(c,2,2,8,3,TRIM);rect(c,2,2,3,8,TRIM);
-                rect(c,4,4,7,7,INK);rect(c,4,4,6,6,GOLD);
-            }
+            rect(c,1,1,9,9,INK);rect(c,2,2,8,8,BRONZE);
+            rect(c,2,2,8,3,TRIM);rect(c,2,2,3,8,TRIM);
+            rect(c,4,4,7,7,INK);rect(c,4,4,6,6,GOLD);
             c.restore();
+        }
+        // Use the same outline on textured and fallback buttons. Do not tint
+        // rarity-coded cards or draw a selection sprite over the content.
+        private void focusOutline(Canvas c,int w,int h) {
+            if(!focused || disabled)return;
+            float inset=2*pixel, radius=4*pixel;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2*pixel);
+            paint.setColor(PAPER);
+            c.drawRoundRect(inset,inset,w-inset,h-inset,radius,radius,paint);
+            paint.setStyle(Paint.Style.FILL);
         }
         private PorterDuffColorFilter tint;
         private int previous;
@@ -152,7 +158,7 @@ final class OpenDsSkin {
                 art.nine(c,face,w,h,20,dp(18),filter(tint));
                 art.nine(c,art.border,w,h,20,dp(18),null);
             } else art.nine(c,face,w,h,7,dp(9),filter(tint));
-            if (focused) art.nine(c,art.cursor,w,h,20,dp(14),null);
+            focusOutline(c,w,h);
             return true;
         }
         @Override public void draw(Canvas c) {
@@ -181,11 +187,11 @@ final class OpenDsSkin {
                 slab(c,w,h,2*a,y+2*a,shadow+a,3*a,color);
                 if (!disabled&&!pressed)rect(c,5*a,2*a,w-5*a,3*a,0x24f7ffff);
             }
-            if(role==EDGE || role==LARGE || role==PLAY || role==PRIMARY || focused || selected) {
-                boolean cursor=focused;
-                corner(c,0,0,1,1,cursor);corner(c,w,0,-1,1,cursor);
-                corner(c,w,h,-1,-1,cursor);corner(c,0,h,1,-1,cursor);
+            if(role==EDGE || role==LARGE || role==PLAY || role==PRIMARY || selected) {
+                corner(c,0,0,1,1);corner(c,w,0,-1,1);
+                corner(c,w,h,-1,-1);corner(c,0,h,1,-1);
             }
+            focusOutline(c,w,h);
             c.restore();
         }
         @Override public void setAlpha(int a) {}

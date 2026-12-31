@@ -37,7 +37,8 @@ namespace OpenDS
             public bool overview;
             public float radius, yaw, facing, coverage;
         }
-        public Transform facingSource, playerSource;
+        public Transform facingSource, playerSource, playerIcon;
+        private float characterHeading;
         public bool overview;
         public float viewRadius;
         private readonly MapPose[] _pose = new MapPose[2];
@@ -102,9 +103,21 @@ namespace OpenDS
             return surface;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             if (!SystemInfo.supportsAsyncGPUReadback) return;
+            // The standard texture holds the preceding render. Expanded()
+            // instead renders immediately, after the marker has been aligned.
+            float capturedHeading = characterHeading;
+            // The renderer follows the hero, including strafing and grinding.
+            // Keep the last heading while facing straight up a wall.
+            if (facingSource) {
+                Vector3 forward = facingSource.forward;
+                if (forward.x*forward.x + forward.z*forward.z > .0001f)
+                    characterHeading = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            }
+            if (playerIcon && !overview)
+                playerIcon.rotation = Quaternion.Euler(90f, characterHeading, 0f);
             ManageHiddenCameras();
             float now = Time.unscaledTime;
             // Drain every Unity frame. Waiting for another map tick here adds
@@ -141,6 +154,7 @@ namespace OpenDS
                 try
                 {
                     target = Expanded();
+                    capturedHeading = characterHeading;
                     coverage = overview ? 1 : 3;
                 }
                 catch (Exception e)
@@ -160,7 +174,7 @@ namespace OpenDS
                 player = playerSource ? playerSource.position : Vector3.zero,
                 overview = overview, coverage = coverage,
                 yaw = Mathf.Atan2(-right.z, right.x) * Mathf.Rad2Deg,
-                radius = viewRadius * coverage, facing = facingSource ? facingSource.eulerAngles.y : 0f
+                radius = viewRadius * coverage, facing = capturedHeading
             };
             _req = AsyncGPUReadback.RequestIntoNativeArray(ref _ring[_ringIndex],target,0,TextureFormat.RGBA32);
             requested = now;

@@ -62,6 +62,25 @@ final class RouteTest {
         check("Shrine".equals(marks.filter) && marks.matches(marks.known.get(13)));
         marks.cycleFilter();
         check(marks.filter==null);
+        // Live costs and subtype information must not change filter membership
+        // or invalidate a selected stop while its price or availability changes.
+        OpenDsRoute discovered=new OpenDsRoute();
+        String[] locations={"Chest · Ghost · 120 gold · Need 7 more","Microwave · 41 gold","Crypt · 3/4 keys",
+                "Shrine · Magnet","Shrine · Charge","Portal · Final","Boss · Final"};
+        int[] keys={31,32,33,34,35,36,37};
+        float[] poiPositions={11,1,22,2,33,3,44,4,55,5,66,6,77,7};
+        check(discovered.update(42,0,0,50,45,keys,poiPositions,locations));
+        discovered.toggle(31);
+        check(discovered.target().name.equals(locations[0]) && discovered.target().category.equals("Chest"));
+        discovered.filter="Shrine";
+        check(discovered.matches(discovered.known.get(34)) && discovered.matches(discovered.known.get(35)));
+        check(!discovered.matches(discovered.known.get(36)));
+        locations[0]="Chest · Ghost · 120 gold";
+        locations[1]="Microwave · Collect";
+        locations[2]="Crypt · Open";
+        check(discovered.update(42,0,0,50,-67.5f,keys,poiPositions,locations));
+        check(discovered.target().name.equals(locations[0]) && discovered.facing==-67.5f);
+        for(int n=0;n<keys.length;n++)check(discovered.known.get(keys[n]).name.equals(locations[n]));
         int old=OpenDsCatalog.ticket(4);
         check(OpenDsCatalog.page(old)==4 && OpenDsCatalog.ticket(4)!=old);
         check(OpenDsCatalog.ticket(0)==0);

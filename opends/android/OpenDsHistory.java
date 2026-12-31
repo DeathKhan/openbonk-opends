@@ -197,6 +197,19 @@ final class OpenDsHistory {
             return "Encountered "+OpenDsBuilds.display(line.substring("Encountered Miniboss".length()));
         return line;
     }
+    String[] heroRecord(String name) {
+        try {
+            JSONObject b=new JSONObject(preferences.getString("hero/"+name,"{}"));
+            if(!b.has("runs"))return null;
+            return new String[]{String.valueOf(b.optLong("wins")),String.valueOf(b.optLong("kills")),clock(b.optLong("time"))};
+        } catch(JSONException badRecord) { return null; }
+    }
+    String[] results(int index) {
+        JSONObject r=runs.optJSONObject(index);
+        if(r==null || !r.has("hero"))return null;
+        return new String[]{r.optString("outcome","Run ended"),category(r),clock(r.optLong("time")),
+            r.optString("kills"),r.optString("bosses"),r.optString("damage"),r.optString("peak")};
+    }
     String label(int index) {
         JSONObject r=runs.optJSONObject(index);
         if (r==null) return "";

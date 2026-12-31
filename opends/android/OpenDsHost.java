@@ -30,6 +30,9 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
             reconcile();
         }
     };
+    // A display can be loaned to another app without changing Unity's
+    // current choice tokens. Keep the bounded bitmap cache for this game only.
+    private final OpenDsIcons icons = new OpenDsIcons();
     private final OpenDsRoute route = new OpenDsRoute();
     private final OpenDsHistory history;
     private final Runnable restore = this::reconcile;
@@ -44,6 +47,8 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         });
     }
     private final OpenDsPadState pads = new OpenDsPadState();
+    private final boolean launchPanel;
+    public boolean canStartPanel() { return launchPanel; }
 
     private final android.content.SharedPreferences preferences;
     public OpenDsHost(Activity activity) {
@@ -51,6 +56,8 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         game = activity;
         history = new OpenDsHistory(activity);
         screens = game.getSystemService(DisplayManager.class);
+        Display candidate=OpenDsDisplayFinder.findSecondaryDisplay(game,game.getIntent().getStringExtra("opends_display"));
+        launchPanel=candidate!=null && candidate.getDisplayId()!=game.getWindowManager().getDefaultDisplay().getDisplayId();
         gameFont=OpenDsGameFont.load(activity);
         if (Build.VERSION.SDK_INT >= 29) observePanel();
     }
@@ -167,11 +174,12 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         }
         if (map != null && map.isShowing() && map.getDisplay().getDisplayId() == target.getDisplayId()) return;
         dismiss();
-        OpenDsPresentation next = new OpenDsPresentation(game, target, this, route, history, gameFont);
+        OpenDsPresentation next = new OpenDsPresentation(game, target, this, route, history, gameFont, icons);
         next.setOnDismissListener(d -> { if (map == next) { map = null; command.set(0); } });
         try {
             next.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             next.show();
+            if (border!=null) next.setBorder(border);
             if (fog!=null && area==fogArea) next.exploration(worldSize,fog);
             map = next;
         } catch (WindowManager.InvalidDisplayException | WindowManager.BadTokenException | SecurityException unavailable) {
@@ -278,7 +286,7 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         ui.postAtTime(()->{
             stick.queued=false;
             if(map==null || map.pages!=pages || pages.controls.sticks.get(device)!=stick ||
-                    stick.direction==0 || (!focused(device) && !pages.stickNavigation()))return;
+                    stick.direction==0 || !pages.acceptsPanelInput() || (!focused(device) && !pages.stickNavigation()))return;
             long now=android.os.SystemClock.uptimeMillis();
             if(now>=stick.next){
                 stick.next=now+150;
@@ -294,14 +302,23 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         float hx=e.getAxisValue(android.view.MotionEvent.AXIS_HAT_X),hy=e.getAxisValue(android.view.MotionEvent.AXIS_HAT_Y);
         float x=e.getAxisValue(android.view.MotionEvent.AXIS_X),y=e.getAxisValue(android.view.MotionEvent.AXIS_Y);
         OpenDsControlLogic.Stick stick=pages.controls.sticks.computeIfAbsent(device,id->new OpenDsControlLogic.Stick());
-        if(!focused(device) && !pages.stickNavigation()){
-            stick.direction=0;
-            stick.neutral=Math.max(Math.max(Math.abs(x),Math.abs(y)),Math.max(Math.abs(hx),Math.abs(hy)))<.2f;
+        if(!pages.acceptsPanelInput() || (!focused(device) && !pages.stickNavigation())){
+            stick.observeGame(hx,hy,x,y);
             return false;
         }
+        // Android can batch a complete hat tap into one MOVE ending at
+        // neutral. Process the edges in order, then arm just one repeat.
+        for(int i=0;i<e.getHistorySize();i++){
+            int prior=stick.sample(e.getHistoricalAxisValue(android.view.MotionEvent.AXIS_HAT_X,i),
+                e.getHistoricalAxisValue(android.view.MotionEvent.AXIS_HAT_Y,i),
+                e.getHistoricalAxisValue(android.view.MotionEvent.AXIS_X,i),
+                e.getHistoricalAxisValue(android.view.MotionEvent.AXIS_Y,i),e.getHistoricalEventTime(i));
+            if(prior!=0)pages.control(prior);
+        }
         int key=stick.sample(hx,hy,x,y,e.getEventTime());
-        if(key!=0){pages.control(key);repeat(pages,device,stick);}
-        if(stick.neutral && pages.stickMap() && Math.max(Math.abs(rightX),Math.abs(rightY))>.2f)pages.panStick(rightX,rightY);
+        if(key!=0)pages.control(key);
+        repeat(pages,device,stick);
+        if(stick.direction==0 && stick.neutral && pages.stickMap() && Math.max(Math.abs(rightX),Math.abs(rightY))>.2f)pages.panStick(rightX,rightY);
         return true;
     }
     public boolean controller(android.view.KeyEvent event) {
@@ -340,14 +357,26 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
         return true;
     }
 
+    private android.graphics.Bitmap border;
+    public void publishBorder(int[] pixels) {
+        if(pixels==null || pixels.length!=256*256)return;
+        android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(pixels,256,256,android.graphics.Bitmap.Config.ARGB_8888);
+        ui.post(()->{border=image;if(map!=null)map.setBorder(image);});
+    }
     public String nextIcon() {
         OpenDsPresentation current=map;
         return current==null ? null : current.pages.nextIcon();
     }
     public void publishIcon(String key,int[] colors) {
+        if(key==null || colors==null || colors.length!=4096)return;
         OpenDsPresentation current=map;
-        if(current==null || key==null || colors==null || colors.length!=4096)return;
-        ui.post(()->{if(map==current)current.pages.iconReady(key,colors);});
+        ui.post(()->{
+            // Token-scoped art can arrive during a handoff. Never forward
+            // transient details from a dismissed page to a new one.
+            if(map!=null && (map==current || OpenDsIcons.isChoice(key)))
+                map.pages.iconReady(key,colors);
+            else if(OpenDsIcons.isChoice(key))icons.accept(key,colors);
+        });
     }
     public int detailRequest() {
         OpenDsPresentation current = map;

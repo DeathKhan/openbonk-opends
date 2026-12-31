@@ -14,10 +14,39 @@ final class OpenDsIcons {
             STEEL=0xff76909d, SEA=0xff218681, MINT=0xff66ebbd, GREEN=0xff386749, OAK=0xff785533;
     private final LruCache<String,Bitmap> local=new LruCache<>(48);
     private final LruCache<String,Bitmap> live=new LruCache<>(80);
+    static boolean isChoice(String id) {
+        return id!=null && (id.startsWith("choice/") || id.startsWith("weaponpreview/") ||
+                id.startsWith("passivepreview/"));
+    }
     Bitmap live(String id) {return id==null?null:live.get(id);}
     void accept(String key, int[] rgba) {
         if (key!=null && rgba!=null && rgba.length==64*64)
             live.put(key,Bitmap.createBitmap(rgba,64,64,Bitmap.Config.ARGB_8888));
+    }
+    private Bitmap unknown;
+    Bitmap silhouette(Bitmap portrait) {
+        if(portrait==null && unknown!=null)return unknown;
+        Bitmap mask=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+        Canvas c=new Canvas(mask);
+        Paint p=new Paint();
+        p.setColor(Color.BLACK);
+        if(portrait!=null) {
+            p.setColorFilter(new PorterDuffColorFilter(Color.BLACK,PorterDuff.Mode.SRC_IN));
+            c.drawBitmap(portrait,0,0,p);
+        } else {
+            // Generic pixel head and shoulders, independent of any locked art.
+            c.drawRect(22,7,42,39,p);c.drawRect(17,12,47,33,p);
+            c.drawRect(26,35,38,46,p);c.drawRect(16,43,48,56,p);
+            c.drawRect(10,48,54,57,p);
+        }
+        Bitmap result=Bitmap.createBitmap(68,68,Bitmap.Config.ARGB_8888);
+        c=new Canvas(result);
+        p.setColorFilter(new PorterDuffColorFilter(0xff829695,PorterDuff.Mode.SRC_IN));
+        c.drawBitmap(mask,0,2,p);c.drawBitmap(mask,4,2,p);
+        c.drawBitmap(mask,2,0,p);c.drawBitmap(mask,2,4,p);
+        c.drawBitmap(mask,2,2,null);
+        if(portrait==null)unknown=result;
+        return result;
     }
     Bitmap symbol(String kind) {
         Bitmap image=local.get(kind);

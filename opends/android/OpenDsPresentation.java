@@ -50,6 +50,10 @@ public final class OpenDsPresentation extends Presentation {
     volatile boolean mapVisible, drawn;
     private volatile Bitmap displayed;
 
+    void setBorder(Bitmap image) {
+        view.dial.setBorder(image);
+        view.invalidate();
+    }
     void resetMapFrame() {
         bitmap=null;
         displayed=null;
@@ -61,7 +65,7 @@ public final class OpenDsPresentation extends Presentation {
         Bitmap current=bitmap;
         return current!=null && current==displayed && mapVisible && drawn;
     }
-    final OpenDsIcons icons=new OpenDsIcons();
+    final OpenDsIcons icons;
     private final Typeface gameFont;
     private OpenDsSkin skin;
     private MapView view;
@@ -69,7 +73,12 @@ public final class OpenDsPresentation extends Presentation {
 
     OpenDsPresentation(Context context, Display screen, ActionListener listener,
                       OpenDsRoute route, OpenDsHistory history, Typeface gameFont) {
+        this(context,screen,listener,route,history,gameFont,new OpenDsIcons());
+    }
+    OpenDsPresentation(Context context, Display screen, ActionListener listener,
+                       OpenDsRoute route, OpenDsHistory history, Typeface gameFont, OpenDsIcons icons) {
         super(context, screen);
+        this.icons=icons;
         this.gameFont=gameFont;
         this.listener = listener;
         this.route = route;

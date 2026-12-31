@@ -19,6 +19,7 @@ public final class ControlsTest {
         }
         check(slider(-1,0,1)==0 && slider(4,0,1)==1000 && slider(.25f,0,1)==250 && slider(3,3,3)==0);
         Stick stick=new Stick();
+        check(new OpenDsControlLogic.Stick().sample(1,0,0,0,0)==22);
         check(stick.sample(0,0,1,0,0)==0);
         check(stick.sample(0,0,.12f,0,1)==0);
         check(stick.sample(0,0,.48f,0,2)==0);
@@ -28,6 +29,20 @@ public final class ControlsTest {
         check(stick.sample(0,0,.8f,0,517)==0);
         check(stick.sample(0,0,.8f,0,518)==22);
         check(stick.sample(0,-1,.8f,0,520)==19);
+        // A hat overrides an already held stick. Releasing the D-pad must
+        // neither jump into the next item nor suppress the next fresh tap.
+        check(stick.sample(0,0,.8f,0,521)==0 && stick.direction==0);
+        check(stick.sample(0,0,.8f,0,944)==0);
+        check(stick.sample(1,0,.8f,0,945)==22);
+        check(stick.sample(0,0,0,0,946)==0 && stick.neutral);
+        check(stick.sample(0,0,1,0,947)==22);
+        check(stick.sample(1,0,1,0,948)==22);
+        check(stick.sample(1,0,1,0,949)==0);
+        check(stick.sample(0,0,1,0,950)==0);
+        stick.observeGame(0,0,0,0);
+        check(stick.sample(0,-1,0,0,951)==19);
+        check(stick.sample(0,0,0,0,952)==0 && stick.direction==0);
+        check(stick.sample(0,-1,0,0,953)==19);
         OpenDsControlLogic policy=new OpenDsControlLogic();
         policy.toggle(10);policy.toggle(11);policy.toggle(10);
         check(!policy.toggled.contains(10) && policy.toggled.contains(11));

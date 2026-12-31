@@ -37,3 +37,25 @@ python3 opends/studio/bridge/benchmark.py --output /tmp/forest.json --scenes ben
 For the boss sample start a fresh session and use `--scenes boss`. For individual profile samples use `--scenes crowd` and profile 1 for Balanced, 2 for Eco 60 or 3 for Battery. The crowd adds skeletons up to 220 in a seeded 55–65 metre ring. The boss scene adds a miniboss at 45 metres. The script rejects a paused or ended run. Earlier close-range samples included the defeat transition and were discarded, so there is no comparable before-and-after speedup figure.
 
 The private x86-64 test APK has SHA-256 `ceb75b581a4606dac55407402427253f70b8d85d15210c01ca7b1da53d640cf4`. It requires matching local game data. Keep the APK and game assets outside the public repository.
+
+## Alpha 9 menu and map checks
+
+On the isolated English profile, run `python3 opends/studio/bridge/check_menus.py` from the title. It captures both screens for language pages, quest categories, objectives, locked and hidden characters and Fox. In a separate interactive test, opening Items and selecting the completed death objective did not spend or claim anything until Claim was selected. Claim removed the ready indicator and moved the objective into its normal position. Completed last moved it off page one. The native upper quest list stayed hidden.
+
+From the title run `python3 opends/studio/bridge/check_heading.py` once per orientation. Leave the character stationary. The Studio fixture turns the model to 45°, changes only the camera to 292.5°, then turns the model to 292.5°. In Heading up, the first two captures had north at upper left and the third at upper right, with a fixed upward player arrow. In North up the compass stayed fixed and the arrow moved from northeast to west-northwest. North up persisted through a Studio restart. The fixture exercises the game renderer and Android panel, without measuring analog stick latency.
+
+### Menu regression checks
+
+Use a stable adb connection for the live rig. Unity's Android exporter restarted the adb daemon during a concurrent run here. This dropped the panel connection, triggered upper fallback and interrupted the test. Repeat the flow after the export has finished.
+
+The progressed profile produced five character quest pages. The test compared all seven category bounds on each page and found them unchanged, including the shorter last page. The centered logo spanned 331 pixels of bright lettering in a 640-pixel capture in all three Language pages and four quest captures. The carousel uses the existing animated game text. Closing or disconnecting the lower panel restores the native layout.
+
+## Alpha 10 release checks
+
+The menu suite covered all 17 languages, all five character quest pages, category positions, quest details, locked and hidden character summaries and Back. Settings changed and restored Camera Shake and returned ownership from Game UI. Rows and columns described the same upgrade choices, preserved focus, and hid both build advice and calculated comparisons together.
+
+The encounter check verified microwave sacrifice and price, merchant spending, Random, Balance and Greed encounters, Moai, level-ups, Banish, normal, evil, ghost, crypt and free chests, plus a chest followed by a queued upgrade. Every inspected merchant, upgrade and chest revision had its expected artwork on the first published frame.
+
+Separate victory and defeat checks kept the lower report and its run details available for eight seconds. The victory fixture emits the final-fight event on the disposable profile, then follows the game's normal death and reporting sequence. It establishes journal handling of that signal. It does not play the complete boss fight.
+
+The Linux player is silent by default, and the test session was closed when the checks finished. Android source, import interruption, backup retention, changed-save, update policy, Java panel, native linkage and .NET flow checks passed. The site passed seven viewport sizes from 320 to 1920 pixels.

@@ -15,18 +15,25 @@ namespace OpenDS
             for (int i=0; i<reward.Length; i++) reward[i] = new OpenDsPanelLayer();
         }
         private ChestWindowUi previousChest;
-        private UnityEngine.UI.Image fill;
+        private UnityEngine.UI.RawImage fill;
         private void FillTray(RectTransform tray, Camera camera)
         {
             if (fill || !camera || !tray || !tray.parent) return;
-            // Match the camera clear color without scaling the chest render.
-            var go=new GameObject("OpenDS Chest Background",typeof(RectTransform),typeof(UnityEngine.UI.Image));
+            // Sample the actual chest render through the same UI material. A
+            // camera clear color can differ after color conversion and effects.
+            var source = tray.parent.parent?.Find("WindowLayers/Content/RawImage");
+            var image = source ? source.GetComponent<UnityEngine.UI.RawImage>() : null;
+            if (!image || !image.texture) return;
+            var go=new GameObject("OpenDS Chest Background",typeof(RectTransform),typeof(UnityEngine.UI.RawImage));
             go.layer=tray.gameObject.layer;
-            fill=go.GetComponent<UnityEngine.UI.Image>();
+            fill=go.GetComponent<UnityEngine.UI.RawImage>();
             fill.raycastTarget=false;
-            var color=camera.backgroundColor;
-            color.a=1;
-            fill.color=color;
+            fill.texture=image.texture;
+            fill.material=image.material;
+            fill.color=image.color;
+            var uv=image.uvRect;
+            // One texel from the clear lower corner, away from the animated chest.
+            fill.uvRect=new Rect(uv.x+uv.width*.025f,uv.y+uv.height*.025f,0,0);
             var rect=fill.rectTransform;
             rect.SetParent(tray.parent,false);
             rect.SetAsFirstSibling();
@@ -74,16 +81,6 @@ namespace OpenDS
             var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
             arrow.Hide(cursor ? cursor.rectTransform : null);
         }
-
-        // During the roll there is deliberately no command token. Continue
-        // masking only a tray we already handed off, never a new encounter.
-        internal bool Rolling(ChestWindowUi chest)
-        {
-            return chest && chest==previousChest && !Active(chest.b_open) && !Active(chest.b_take)
-                && !Active(chest.b_leave) && !Active(chest.b_banish);
-        }
-        private static bool Active(MyButton target) => target && target.gameObject.activeInHierarchy
-            && target.GetButton() && target.GetButton().IsInteractable();
 
         private void HideReward(int i, Component target)
         {

@@ -32,6 +32,10 @@ public final class HeroesTest {
             new OpenDsHeroes(new String[]{"Fox\n","Choose Fox"},new int[]{CURRENT,CHOOSE}),
             new OpenDsHeroes(new String[]{owned,locked,"Choose Fox"},new int[]{CURRENT,CURRENT_LOCKED,CHOOSE})})
             check(bad.current<0 && bad.primary<0 && bad.adjacent(1)<0);
+        for(String key:new String[]{"choice/23","passivepreview/44","weaponpreview/45"})
+            check(OpenDsIcons.isChoice(key));
+        for(String key:new String[]{null,"","gear/1","weapon/FireStaff","achievement/4"})
+            check(!OpenDsIcons.isChoice(key));
         System.out.println("PASS: character roster, locked requirements, prices and authorized actions");
     }
 }

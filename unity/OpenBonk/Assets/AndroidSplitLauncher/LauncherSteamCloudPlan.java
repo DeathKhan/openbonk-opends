@@ -35,6 +35,20 @@ final class LauncherSteamCloudPlan {
                 java.util.Arrays.equals(expectedLocal, actualLocal) && java.util.Arrays.equals(expectedRemote, actualRemote);
     }
 
+    // Retain each source separately. Sorting the combined filenames ranks every
+    // "-cloud-" backup ahead of even the newest local save, regardless of date.
+    static java.io.File[] expiredBackups(java.io.File root, java.io.File newest, String prefix, int keep) {
+        if (keep < 1) throw new IllegalArgumentException("backup retention");
+        java.util.regex.Pattern match = java.util.regex.Pattern.compile(
+                java.util.regex.Pattern.quote(prefix) + "[0-9]{8}-[0-9]{6}(-[0-9]{3})?");
+        java.io.File[] others = root.listFiles(file -> !file.equals(newest) &&
+                match.matcher(file.getName()).matches() &&
+                java.nio.file.Files.isDirectory(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS));
+        if (others == null || others.length < keep) return new java.io.File[0];
+        java.util.Arrays.sort(others, java.util.Comparator.comparing(java.io.File::getName));
+        return java.util.Arrays.copyOf(others, others.length - keep + 1);
+    }
+
     private static boolean same(String a, String b) { return a == null ? b == null : a.equals(b); }
 
     private LauncherSteamCloudPlan() {}

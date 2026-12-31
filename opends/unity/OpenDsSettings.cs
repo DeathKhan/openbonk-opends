@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using Assets.Scripts.Managers;
+using Assets.Scripts.Utility;
 using Assets.Scripts.Settings___Saves.SaveFiles;
 #if OPENDS_STUDIO && UNITY_STANDALONE_LINUX
 using PanelHost = OpenDS.StudioHost;
@@ -23,6 +24,8 @@ namespace OpenDS
         private Settings owner;
         private MainMenu main;
         private PauseUi pause;
+        private OpenDsHandoff handoff;
+        private readonly OpenDsPanelLayer backdrop=new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer cursor=new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer layer=new OpenDsPanelLayer();
         private readonly List<BetterSetting> rows=new List<BetterSetting>();
@@ -33,7 +36,33 @@ namespace OpenDS
         private static string Clean(string s) => (s??"").Replace('\t',' ').Replace('\n',' ').Trim();
         private static string Num(float f) => f.ToString("R",CultureInfo.InvariantCulture);
         private static int Ticket() { if(++serial>=1048575)serial=1;return -(serial<<11); }
-        internal void Clear() {layer.Restore();cursor.Restore();owner=null;ids=Array.Empty<int>();rows.Clear();refresh=0;}
+        internal bool OwnsMenu { get; private set; }
+        internal void Release() { OwnsMenu=false;handoff=default; layer.Restore();cursor.Restore();backdrop.Restore(); }
+        internal void Present(PanelHost host,OpenDsChoices choices) {
+            OwnsMenu=false;
+            var ui=AlwaysUi.Instance;
+            if (ui && ui.dynamicWindows && ui.dynamicWindows.HasWindows()) { Release();return; }
+            var language=OpenDsChoices.Language;
+            var quests=OpenDsChoices.QuestWindow;
+            var s=Settings.Instance;
+            bool settings=s && s.isActiveAndEnabled && !(s.resolutionWindow && s.resolutionWindow.activeInHierarchy);
+            if (!language && !quests && !settings) {Release();return;}
+            if (!host.Call<bool>("isPresenting")) {Release();return;}
+            if (language && !main && MapController.IsMainMenu()) main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+            var target=language ? ui.languageWindow.transform : quests ? quests.transform : s.transform;
+            int token=language || quests ? (choices.Title==(language ? "Language":"Quests") && choices.Tokens.Length>0 ? choices.Tokens[0] : 0)
+                : owner==s && ids.Length>0 ? ids[0] : 0;
+            if (!handoff.Reserve(target.GetInstanceID(),token,host.Call<int>("drawnSetup"),Time.unscaledTime)) {
+                layer.Restore();cursor.Restore();backdrop.Restore();return;
+            }
+            layer.Hide(target);
+            OwnsMenu=true;
+            if (language && main && main.tabMenu && main.tabMenu.activeInHierarchy) backdrop.Hide(main.tabMenu.transform);
+            else backdrop.Restore();
+            var arrow=ui ? ui.selectionArrow : null;
+            cursor.Hide(arrow ? arrow.rectTransform : null);
+        }
+        internal void Clear() {owner=null;ids=Array.Empty<int>();rows.Clear();refresh=0;}
         private static int Group(Settings s,BetterSetting row) {
             var t=row.transform;
             if(s.videoContent && t.IsChildOf(s.videoContent))return 1;
@@ -135,10 +164,11 @@ namespace OpenDS
         }
         internal bool Tick(PanelHost host,int command,bool menu,bool modal) {
             Settings s=Settings.Instance;
-            if(modal || !s || !s.isActiveAndEnabled || s.settings==null || s.settings.Count==0 ||
+            if(menu && !main && (OpenDsChoices.Language || (s && s.isActiveAndEnabled)))
+                main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+            if(modal || OpenDsChoices.Language || !s || !s.isActiveAndEnabled || s.settings==null || s.settings.Count==0 ||
                     !CurrentSettings.Instance || !SaveManager.Instance ||
                     (s.resolutionWindow && s.resolutionWindow.activeInHierarchy)) {Clear();return false;}
-            if(menu && !main)main=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
             pause=UiManager.Instance?UiManager.Instance.pause:null;
             if(menu ? !main || !main.settings || !main.settings.activeInHierarchy :
                     !pause || !pause.options || !pause.options.activeInHierarchy){Clear();return false;}
@@ -167,11 +197,6 @@ namespace OpenDS
                     }
                     host.Call("publishChoices","Settings","","","",names.ToArray(),ids,types.ToArray());
                 }
-                if(ids.Length>0 && host.Call<int>("drawnSetup")==ids[0]) {
-                    layer.Hide(s.transform);
-                    var arrow=AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
-                    cursor.Hide(arrow ? arrow.rectTransform : null);
-                } else { layer.Restore();cursor.Restore(); }
                 return true;
             } catch(Exception ex) {
                 Debug.LogWarning("OpenDS settings fallback: "+ex.Message);Clear();return false;

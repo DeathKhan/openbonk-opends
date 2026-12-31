@@ -1,6 +1,19 @@
 # Pocket Duo Lite Plus checks
 
-30 December 2026 · Private ARM64 builds
+30 December 2026 · ARM64 Alpha 10
+
+## Alpha 10
+
+The signed version-code 10 APK installed over the existing OpenDS package and reused its game data. The installed APK matched SHA-256 `414e513fd474de2880b33400efe4c88bc985ba698375aac817b91165cf9078d8`. It uses the existing release certificate ending in 91:B6. The game was muted for these tests.
+
+- The cold launch recording passed from the first visible Forest scene through 916 frames. The upper title buttons did not appear in that interval.
+- Three Language round trips passed 716 upper frames. Lower captures confirmed each language page opened.
+- Twelve injected LB/RB presses passed 536 upper frames while paging Quests. The lower list stayed active. Settings and Quests retained the larger centered logo and animated line above.
+- The progressed title fit Builds, Leaderboard and History above gesture navigation. Existing data reached the ready state and Play entered character and stage selection.
+
+An unplugged stationary Forest sample, including the first upgrade transition, covered 22.5 seconds after the first two seconds were excluded. It averaged 55.24 presented FPS, 33.33 ms p95 frame interval and 4.05 W of whole-device battery power. Battery temperature was 25 °C and thermal status remained 0. RSS changed from 901 to 927 MiB. This randomized run included a menu and had audio muted. The sample is not a continuous gameplay benchmark and cannot establish a power improvement over earlier runs.
+
+These recordings check the sampled transitions. They do not measure physical controller latency or cover every loading scene. The earlier checks below are retained with their original build numbers.
 
 ## Installation
 
@@ -38,3 +51,21 @@ On the Duo, a 960 × 540 recording showed the first level-up transition. The sta
 Selecting Restore both screens returned from Settings to the Forest stage selector. Repeating with Termux and the keyboard visible during level-up returned to the same three offers at 0:22. The top task stayed in place. These checks used the companion-aware DualKit build. Older hosts can still release the display through lower Home.
 
 The signed prepared alpha 3 APK has SHA-256 `0189e8d8dc30cd10bf6300accea3acf71e9ff055485a19d0d5edc327d029e45b`. This is a private test artifact.
+
+## Alpha 7–9 follow-up
+
+The unplugged early Forest comparison used distinct runs, 20 polls each, with the initial two seconds excluded from the display interval calculation. Both began at thermal status 0 and a battery temperature of 32 °C. Alpha 7 measured 52.76 FPS, 33.33 ms p95 and 4.95 W. Alpha 8 measured 57.68 FPS, 16.67 ms p95 and 5.11 W. Spawns differed, so these are observations rather than evidence of a power saving. A later session reached severe thermal status. The game's speaker stream and shared output reported zero underruns when inspected. Restarting cleared the reported glitch. Its cause is unknown.
+
+Alpha 8 recordings covered Settings and Language with 169 and 177 frames respectively. The earlier language capture failed the same flash detector. These results do not establish every chest, quest, upgrade or resume transition is free of flashes.
+
+The signed Alpha 9 candidate recognized the existing game data. Opening Quests showed the lower category list, objective progress and sort control. The upper screen showed the scene with no duplicate quest menu. Back restored the title. Fox, Calcium and the hidden character used matching portrait and description origins. The focused entry used a plain outline. The first Alpha 9 layout clipped the bottom shortcuts on a progressed save with five title rows, so the subsequent build reduced the height of those rows.
+
+The first shortcut correction in Alpha 9 matched SHA-256 `11bc77fe86cfb3839f9b31d6dab79c15dd45952d94e0c5ae0f4762100c65ac73`. On the progressed Duo save the complete Builds, Leaderboard and History row fit above the gesture bar. Opening Builds showed presets on the lower screen while Play and the other title controls remained hidden above. These still captures do not establish transition timing.
+
+### Lower menu ownership
+
+The earlier Alpha 9 flashed the native title at frame 180 after closing Language. A full-window detector missed this. The utility-column check caught it at 75.38% coverage. Another recording caught upper Quests at frame 32 during shoulder paging. With stable ownership, three Language round trips passed 718 frames and twelve injected gamepad shoulder presses passed 538 frames. These checks preceded the larger logo change. The automated input used Android's gamepad source. It cannot measure the feel of the physical switches.
+
+### Centered title candidate
+
+The installed signed build matched SHA-256 `66f81ef34621c5769072b0b556869b94df488026189c348556d75a5bee6a2338`. The upper display kept the enlarged logo and animated line on the title, Settings and Quests. All three Language round trips were verified by lower captures. The 716 upper frames passed both checks. A further 538 frames passed while paging Quests with LB and RB. The upper buttons were visible in a separate cold-start capture during the initial dark fade, before the panel took over. These checks do not cover a cold start without any native buttons.
