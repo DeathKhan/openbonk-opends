@@ -10,6 +10,7 @@ namespace OpenDS
     internal sealed class OpenDsControlFrame : MaskableGraphic
     {
         internal bool cornersOnly;
+        internal float OutwardTravel {get;private set;}
         private static readonly Color32 Lit = new Color32(255,244,201,255);
         private static readonly Color32 Dim = new Color32(179,171,141,255);
 #if UNITY_ANDROID
@@ -28,6 +29,7 @@ namespace OpenDS
                     motionEnabled = animator.CallStatic<bool>("areAnimatorsEnabled");
             }
             if (!motionEnabled) {
+                OutwardTravel = 0f;
                 color = Lit;
                 return;
             }
@@ -35,6 +37,7 @@ namespace OpenDS
             // This mesh supplies its own vertex colours. Animate those colours
             // independently of changes to the selected item or its detail panel.
             float phase = .5f + .5f * Mathf.Cos(now * (2f * Mathf.PI / 1.8f));
+            OutwardTravel = 6f * (1f - phase);
             color = Color32.Lerp(Dim, Lit, phase);
         }
 

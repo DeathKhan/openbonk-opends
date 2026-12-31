@@ -7,7 +7,7 @@ import sys
 
 def check(metadata):
     required = (b"CanShowInMenu", b"MenuTitle", b"MenuSubtitle", b"IsUndiscoveredInMenus", b"MaskedIcon", b"Silhouette", b"ShopRows", b"OpenShop",
-                b"get_ActiveUnlocks", b"OpenUnlocks", b"SetPickerOwnsFocus")
+                b"get_ActiveUnlocks", b"OpenUnlocks", b"SetPickerOwnsFocus", b"DashboardClaim")
     missing = [name.decode() for name in required if name + b"\0" not in metadata]
     if missing:
         raise ValueError("Rebuild the Unity player from this checkout for the current menu and controller support. "

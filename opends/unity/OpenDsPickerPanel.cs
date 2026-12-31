@@ -21,6 +21,7 @@ namespace OpenDS
         private readonly List<Action> undo = new List<Action>();
         private readonly List<Action> updates = new List<Action>();
         private RectTransform focusBox;
+        private OpenDsControlFrame focusGraphic;
         private RectTransform focusedRect;
         private RectTransform focusedFrame;
         private ScrollRect focusedScroll;
@@ -267,7 +268,7 @@ namespace OpenDS
             focusBox = Make(Root, "Gamepad focus");
             // Keep changes to the cursor mesh out of the portrait grid's batch.
             focusBox.gameObject.AddComponent<Canvas>();
-            var focusGraphic=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
+            focusGraphic=focusBox.gameObject.AddComponent<OpenDsControlFrame>();
             focusGraphic.raycastTarget=false; focusGraphic.cornersOnly=true;
             focusGraphic.color=new Color32(255,244,201,255);
         }
@@ -299,7 +300,7 @@ namespace OpenDS
                 var max = Root.InverseTransformPoint(corners[2]);
                 // Corner mesh strokes grow inward. Expand past the actual
                 // frame by the stroke width plus a clear gap on every side.
-                float outside=focusedFrame?8f:5.5f;
+                float outside=(focusedFrame?8f:5.5f)+focusGraphic.OutwardTravel;
                 min.x-=outside;min.y-=outside;max.x+=outside;max.y+=outside;
                 var scroll = focusedScroll;
                 if (scroll && scroll.content && rect.IsChildOf(scroll.content)) {

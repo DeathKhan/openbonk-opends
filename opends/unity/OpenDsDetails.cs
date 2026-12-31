@@ -25,6 +25,7 @@ namespace OpenDS
     {
         private readonly Dictionary<string,UnlockableBase> catalog = new Dictionary<string,UnlockableBase>();
         private readonly Dictionary<string,MyAchievement> questIcons = new Dictionary<string,MyAchievement>();
+        internal readonly List<KeyValuePair<string,MyAchievement>> ClaimableQuests = new List<KeyValuePair<string,MyAchievement>>();
         internal Texture Icon(string key)
         {
             if (questIcons.TryGetValue(key, out var quest)) {
@@ -148,6 +149,7 @@ namespace OpenDS
                         }
                     break;
                 case 3:
+                    ClaimableQuests.Clear();
                     if (data != null && data.unsortedAchievements != null)
                         foreach (var quest in data.unsortedAchievements)
                             if (OpenDsQuestVisibility.Listed(quest)) {
@@ -159,6 +161,7 @@ namespace OpenDS
                                 string key=string.IsNullOrEmpty(quest.internalName) ? quest.name : quest.internalName;
                                 key=(complete ? "done/" : "quest/")+key;
                                 questIcons[key]=quest;
+                                if (complete && !claimed) ClaimableQuests.Add(new KeyValuePair<string,MyAchievement>(key,quest));
                                 Add(key, Plain(quest.MenuTitle(complete))+"    "+status+"\n"+Plain(quest.MenuSubtitle(complete)));
                             }
                     break;

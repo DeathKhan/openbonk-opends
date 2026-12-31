@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.opends;
 
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
 import android.database.ContentObserver;
 import android.graphics.Canvas;
@@ -18,9 +15,10 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 /** An independent render node lets the focus corners breathe without repainting the panel. */
 final class OpenDsFocusRing extends View {
     private final Rect button=new Rect(), clip=new Rect();
-    private final ObjectAnimator breath;
+    private final ValueAnimator breath;
     private OpenDsSkin.Face face;
     private boolean menu, systemMotion=true;
+    private float travel;
     private final Runnable recheckMotion=this::syncMotion;
     private final ContentObserver motionPreference=new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override public void onChange(boolean selfChange) {
@@ -35,16 +33,19 @@ final class OpenDsFocusRing extends View {
         super(context);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setFocusable(false);
-        breath=ObjectAnimator.ofFloat(this,View.ALPHA,1f,.70f);
+        breath=ValueAnimator.ofFloat(0f,1f);
         breath.setDuration(900);
         breath.setRepeatCount(ValueAnimator.INFINITE);
         breath.setRepeatMode(ValueAnimator.REVERSE);
         breath.setInterpolator(new AccelerateDecelerateInterpolator());
-        breath.addListener(new AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(Animator animation) {
-                if(!systemMotion || !ValueAnimator.areAnimatorsEnabled())setAlpha(1f);
-            }
-        });
+        breath.addUpdateListener(a->setTravel(a.getAnimatedFraction()));
+    }
+
+    private void setTravel(float fraction) {
+        if(travel==fraction)return;
+        travel=fraction;
+        setAlpha(1f-.30f*fraction);
+        invalidate();
     }
 
     void follow(OpenDsSkin.Face next,Rect bounds,Rect visible,boolean inMenu) {
@@ -65,7 +66,7 @@ final class OpenDsFocusRing extends View {
             if(!breath.isStarted())breath.start();
         } else {
             if(breath.isStarted())breath.cancel();
-            setAlpha(1f);
+            setTravel(0f);
         }
     }
     private void readMotionPreference() {
@@ -87,5 +88,5 @@ final class OpenDsFocusRing extends View {
         super.onWindowVisibilityChanged(visibility);syncMotion();
     }
     @Override public boolean hasOverlappingRendering() { return false; }
-    @Override protected void onDraw(Canvas canvas) { if(face!=null)face.drawFocusOutside(canvas,button); }
+    @Override protected void onDraw(Canvas canvas) { if(face!=null)face.drawFocusOutside(canvas,button,travel); }
 }

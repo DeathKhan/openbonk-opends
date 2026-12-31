@@ -7,7 +7,7 @@ final class OpenDsOffers {
         DISABLED_TOOL=23, BUY=24, UNAFFORDABLE=25, CHEST=26, SHOP_BUY=28, SHOP_REFUND=29, UNLOCK_BUY=38, CHEST_OPEN=40, CHEST_TAKE=41, CHEST_LEAVE=42,
         ENCOUNTER=6, MICROWAVE=44, MICROWAVE_LOCKED=45, LEAVE=46, DECLINE=47, ENCOUNTER_LOCKED=48;
     static final int SETUP_DETAILS=79, SETUP_DETAILS_WITH_ART=80;
-    static final int MENU_BACK=39, OPEN_UNLOCKS=73;
+    static final int MENU_BACK=39, OPEN_UNLOCKS=73, DASHBOARD_CLAIM=74;
     static int titleEntry(String scene) {
         if ("Shop".equals(scene)) return OpenDsShop.OPEN;
         if ("Unlocks".equals(scene)) return OPEN_UNLOCKS;

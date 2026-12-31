@@ -27,11 +27,12 @@ namespace OpenDS
             CurrentPurchasableCharacter = 15, CharacterShop = 16, Hats = 17, ChooseCharacter = 18,
             Banish = 19, CancelBanish, BanishTarget, CannotBanish, DisabledTool, Buy, CannotBuy,
             ChestBanish, CharacterBack, ShopBuy, ShopRefund, LockedStage, LockedTier,
-            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, ShopEntry=70, OpenShop=72, OpenUnlocks, SetupDetails=79, SetupDetailsWithArt=80,
+            Play = 32, Quests, UnlockEntry, FocusedUnlock, UnlockTab, FocusedUnlockTab, UnlockBuy, MenuBack, ChestOpen, ChestTake, ChestLeave, Leaderboard, Microwave, MicrowaveLocked, LeaveReward, Decline, EncounterLocked, Locale=60, SelectedLocale, CloseLanguage, Category=63, ActiveCategory, Objective, Claimable, Claimed, SortQuests, CloseQuests, ShopEntry=70, OpenShop=72, OpenUnlocks, DashboardClaim, SetupDetails=79, SetupDetailsWithArt=80,
             PauseResume, PauseMap, PauseSettings, PauseRestart, PauseExit, PauseMapBack, PauseAccept, PauseCancel }
         private struct Choice
         {
             internal Button button;
+            internal MyAchievement quest;
             internal Kind kind;
             internal string label;
             internal int id;
@@ -681,7 +682,7 @@ namespace OpenDS
             panel=null; shown.Clear(); next.Clear(); children.Clear();
             OfferInfo=Array.Empty<string>(); Colors=Array.Empty<int>(); Tokens=Array.Empty<int>(); Kinds=Array.Empty<int>(); Labels=Array.Empty<string>(); Title="";
         }
-        internal void Refresh()
+        internal void Refresh(OpenDsDetails details)
         {
             var root = ButtonManager.enabled ? ActivePanel() : null;
             if (!root) { Clear(); return; }
@@ -730,15 +731,19 @@ namespace OpenDS
             bool viewingMap = root is PauseUi pause && pause.map && pause.map.activeInHierarchy;
             string title=next.Count==0 && !viewingMap && !(root is ChestWindowUi) && !UpperOwnsSetup(root) ? "" : Heading(root);
             // A local detail action shares the current title revision. It is never a Unity submit target.
-            if(title=="Megabonk" && Board && next.Exists(c=>c.kind==Kind.Play))
-                next.Add(new Choice { label="Leaderboard",kind=Kind.Leaderboard });
+            if(title=="Megabonk" && next.Exists(c=>c.kind==Kind.Play)) {
+                if(Board)next.Add(new Choice { label="Leaderboard",kind=Kind.Leaderboard });
+                foreach(var pair in details.ClaimableQuests)
+                    if (OpenDsQuestVisibility.Listed(pair.Value) && pair.Value.IsCompleted() && !pair.Value.IsClaimed())
+                        next.Add(new Choice {label=pair.Key, quest=pair.Value, kind=Kind.DashboardClaim});
+            }
             if(root is DWindowBase && panel!=root) {
                 // Every prompt owns an independent set of actions, even if its labels are identical.
                 shown.Clear();
             }
             bool changed=root!=panel || Title!=title || next.Count!=shown.Count;
             for (int i=0;!changed && i<shown.Count;i++)
-                changed = shown[i].button!=next[i].button || shown[i].kind!=next[i].kind || shown[i].label!=next[i].label;
+                changed = shown[i].button!=next[i].button || shown[i].quest!=next[i].quest || shown[i].kind!=next[i].kind || shown[i].label!=next[i].label;
             if (!changed) return;
             panel=root; Title=title;
             shown.Clear();
@@ -894,8 +899,9 @@ namespace OpenDS
             Button button = selected.button;
             if (!button || !button.isActiveAndEnabled) return false;
             if (IsTitle && selected.kind==Kind.Play) {
-                bool hasBoard=shown.Count>0 && shown[shown.Count-1].kind==Kind.Leaderboard;
-                int count=shown.Count-(hasBoard?1:0);
+                int count=shown.FindIndex(c=>c.kind==Kind.Leaderboard || c.kind==Kind.DashboardClaim);
+                if(count<0)count=shown.Count;
+                bool hasBoard=count<shown.Count && shown[count].kind==Kind.Leaderboard;
                 for(int i=0;i<count;i++){
                     var b=shown[i].button;
                     if(!b || !b.isActiveAndEnabled || !b.IsInteractable())return false;
@@ -907,16 +913,26 @@ namespace OpenDS
             return false;
         }
 
-        internal void Invoke(int token)
+        internal void Invoke(int token, OpenDsDetails details)
         {
             if (!ButtonManager.enabled || !panel || UpperOwnsSetup(panel) || ActivePanel()!=panel) return;
             // An unchanged button can point at a different reward after a
             // reroll. Revalidate the complete published snapshot before use.
-            Refresh();
+            Refresh(details);
             int i=Array.IndexOf(Tokens,token);
             if (i<0) return;
             Choice choice=shown[i];
             if(choice.kind==Kind.Leaderboard)return;
+            if(choice.kind==Kind.DashboardClaim) {
+                var save=SaveManager.Instance;
+                var quest=choice.quest;
+                if(IsTitle && save && save.progression!=null && OpenDsQuestVisibility.Listed(quest) &&
+                    quest.IsCompleted() && !quest.IsClaimed()) {
+                    save.progression.ClaimAchievement(quest);
+                    save.SaveProgression();
+                }
+                return;
+            }
             if(panel is ShopWindow shop) {
                 if(choice.kind==Kind.MenuBack) { Clear();main.GoToMenu();return; }
                 if(choice.kind!=Kind.ShopBuy && choice.kind!=Kind.ShopRefund)return;

@@ -221,6 +221,26 @@ namespace OpenDS {
                 if(key=="setup-controls") {
                     File.WriteAllText(Path.Combine(control,"result"),SetupControls());return;
                 }
+                if(key=="quest-ready" || key=="quest-state") {
+                    var menu=UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+                    var save=SaveManager.Instance;
+                    var data=DataManager.Instance;
+                    if(!menu || !menu.tabMenu.activeInHierarchy || !save || save.progression==null || !data) {
+                        File.WriteAllText(Path.Combine(control,"result"),"Open the title dashboard first.");return;
+                    }
+                    var progress=save.progression;
+                    string state=$"Quest fixture:\t{progress.silver}\t{progress.claimedAchievements.Count}";
+                    if(key=="quest-ready") {
+                        foreach(var quest in data.unsortedAchievements) {
+                            if(!OpenDsQuestVisibility.Listed(quest) || quest.IsClaimed() ||
+                                string.IsNullOrEmpty(quest.internalName) || quest.GetSilverReward()<=0) continue;
+                            if(!quest.IsCompleted())progress.CompleteAchievement(quest);
+                            state+=$"\t{quest.GetSilverReward()}\t{OpenDsHeroes.Plain(quest.MenuTitle(true))}";
+                            break;
+                        }
+                    }
+                    File.WriteAllText(Path.Combine(control,"result"),state);return;
+                }
                 if(key=="stages-unlocked") {
                     var stage=UnityEngine.Object.FindFirstObjectByType<MapSelectionUi>();
                     if(!stage || !stage.isActiveAndEnabled || !SaveManager.Instance) {

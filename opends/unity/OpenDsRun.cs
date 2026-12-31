@@ -381,8 +381,9 @@ namespace OpenDS
             else if (command > 3 && hasChoices)
             {
                 InspectControls(true);
-                try { choices.Invoke(command); }
+                try { choices.Invoke(command,details); }
                 finally { InspectControls(false); }
+                if ((previousDetail & 15)==3) nextDetail=0;
                 nextPage = 0;
             }
             if (Time.unscaledTime >= nextPage || hasChoices != previousChoices)
@@ -391,7 +392,7 @@ namespace OpenDS
                 nextPage = Time.unscaledTime + (choices.HasSetupDetails ? .05f : hasChoices ? .25f : .75f);
                 if (hasChoices) {
                     InspectControls(true);
-                    try { choices.Refresh(); }
+                    try { choices.Refresh(details); }
                     finally { InspectControls(false); }
                 }
                 else choices.Clear();

@@ -30,7 +30,7 @@ final class OpenDsPages extends LinearLayout {
     private static final int LOCKED=7;
     private final OpenDsOffers.Confirmation confirmation=new OpenDsOffers.Confirmation();
     private boolean stockOffers;
-    private int unlockPage=-1;
+    private int unlockPage=-1, unlockTab=-1, enterUnlockTabAtEnd=-1;
     volatile int drawnOffer, drawnSetup;
     private int setupToken;
     private View setupDetail;
@@ -54,7 +54,7 @@ final class OpenDsPages extends LinearLayout {
             offsetDescendantRectToMyCoords(focused,focusBounds);
             focusBounds.offset(-body.getLeft(),-body.getTop());
             focusClip.offset(focusBounds.left,focusBounds.top);
-            focusClip.inset(-dp(6),-dp(6));
+            focusClip.inset(-dp(9),-dp(9));
             focusRing.follow((OpenDsSkin.Face)focused.getBackground(),focusBounds,focusClip,showingMenu() || page!=MAP || browsingPause);
         } else focusRing.clear();
         super.dispatchDraw(canvas);
@@ -763,10 +763,13 @@ final class OpenDsPages extends LinearLayout {
         else {
             OpenDsBuilds.Plan b=viewed;
             LinearLayout panes=row(), choices=side(panes,.40f), details=side(panes,.60f);
+            Button selectedBuild=null;
             for(int i=start;i<end;i++) {
                 OpenDsBuilds.Plan option=list.get(i);
-                Button button=add(choices,option.name,()->{viewed=option;feedback="";render();},NORMAL);
+                Button button=add(choices,option.name,()->{viewed=option;feedback="";cursor=null;render();},NORMAL);
+                button.setTag(option);
                 skin.size(button,20);button.setSelected(option==b);
+                if(option==b)selectedBuild=button;
             }
             center(details,b.name,25,GOLD);
             String hero=b.hero.isEmpty()?"Any character":OpenDsBuilds.display(b.hero);
@@ -781,13 +784,20 @@ final class OpenDsPages extends LinearLayout {
             }
             if(unavailable)text(details,"* Missing from your unlocked gear",16,MUTED);
             LinearLayout actions=rowIn(details);
-            compactButton(actions,b==builds.active?"Stop using":"Use build",()->{
+            Button use=compactButton(actions,b==builds.active?"Stop using":"Use build",()->{
                 builds.active=b==builds.active?null:b;builds.save();feedback="";render();
-            },ACTION).setEnabled(!b.gear.isEmpty());
-            compactButton(actions,ownBuilds?"Edit":"Customize",()->{
+            },ACTION);
+            use.setEnabled(b==builds.active || !b.gear.isEmpty());
+            Button edit=compactButton(actions,ownBuilds?"Edit":"Customize",()->{
                 if(!ownBuilds)showBuild(builds.create(b));
                 editing=true;requestDetails(OpenDsCatalog.PLAN);
             },NAV);
+            Button primary=use.isEnabled()?use:edit;
+            primary.setId(View.generateViewId());
+            selectedBuild.setId(View.generateViewId());
+            primary.setNextFocusLeftId(selectedBuild.getId());
+            for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setNextFocusRightId(primary.getId());
+            highlight(selectedBuild);
         }
         gap(rows);
         if(!feedback.isEmpty())center(rows,feedback,18,GOLD);
@@ -1630,6 +1640,7 @@ final class OpenDsPages extends LinearLayout {
     private void unlocks() {
         ArrayList<Integer> entries=new ArrayList<>();
         Button activeTab=null, selectedEntry=null;
+        int tabCount=0, active=-1;
         LinearLayout tabs=row();
         for(int i=0;i<kinds.length;i++) {
             int kind=kinds[i];
@@ -1637,7 +1648,8 @@ final class OpenDsPages extends LinearLayout {
             if(kind==36 || kind==37) {
                 Button tab=compactButton(tabs,names[i],choiceTap(i),NAV);
                 tab.setSelected(kind==37);
-                if(kind==37)activeTab=tab;
+                if(kind==37){activeTab=tab;active=tabCount;}
+                tabCount++;
                 skin.size(tab,18);
             }
         }
@@ -1646,6 +1658,10 @@ final class OpenDsPages extends LinearLayout {
         int columns=getWidth()>=dp(530)?3:2;
         int capacity=columns*listCapacity(230,54,4);
         int pages=Math.max(1,(entries.size()+capacity-1)/capacity);
+        if(active>=0 && active!=unlockTab) {
+            unlockPage=active==enterUnlockTabAtEnd ? pages-1 : unlockTab<0 ? -1 : 0;
+            unlockTab=active;enterUnlockTabAtEnd=-1;
+        }
         if(unlockPage<0)unlockPage=Math.max(0,entries.indexOf(selected))/capacity;
         unlockPage=Math.min(unlockPage,pages-1);
         listHeader(rows,"Unlocks",TEXT,unlockPage,pages,index->{
@@ -2126,7 +2142,8 @@ final class OpenDsPages extends LinearLayout {
     /** Put all visible labels inside the single accessible touch and controller target. */
     private Button questRow(LinearLayout list,OpenDsQuest quest,String icon,Runnable action,int height,boolean showSubtitle) {
         FrameLayout frame=new FrameLayout(getContext());
-        LayoutParams bounds=new LayoutParams(-1,dp(height));
+        boolean besideClaim=list.getOrientation()==HORIZONTAL;
+        LayoutParams bounds=new LayoutParams(besideClaim?0:-1,dp(height),besideClaim?1:0);
         bounds.setMargins(dp(2),dp(2),dp(2),dp(3));list.addView(frame,bounds);
         Button target=button("",action,OFFER);
         target.setBackground(skin.surface(OFFER,0xff263734));
@@ -2145,6 +2162,7 @@ final class OpenDsPages extends LinearLayout {
         oneLine(name);name.setLayoutParams(new LayoutParams(0,-2,1));
         if(!showSubtitle || quest.objective.isEmpty()){name.setSingleLine(false);name.setMaxLines(2);}
         TextView count=text(heading,quest.status,compact()?17:19,quest.ready?GOLD:MUTED);
+        if(besideClaim)count.setVisibility(GONE);
         oneLine(count);count.setPadding(dp(5),0,0,0);
         count.setLayoutParams(new LayoutParams(-2,-2));
         if(showSubtitle && !quest.objective.isEmpty()) {
@@ -2182,13 +2200,20 @@ final class OpenDsPages extends LinearLayout {
         String id=homeQuest.id;homeQuest=null;cursor=null;render();
         for(Button b:targets)if(id.equals(b.getTag())){highlight(b);break;}
     }
+    private int dashboardClaim(String id) {
+        for(int i=0;i<kinds.length;i++)
+            if(kinds[i]==OpenDsOffers.DASHBOARD_CLAIM && id.equals(names[i]))return i;
+        return -1;
+    }
     private void questDashboard(int play) {
         if(OpenDsCatalog.page(ticket)!=3)ticket=OpenDsCatalog.ticket(3);
         setupDetail=rows;setupToken=commands[play];
         if(homeQuest!=null) {
             title("Quest");gap(rows);questSummary(homeQuest,homeQuest.id);gap(rows);
             LinearLayout actions=row();
-            highlight(compactButton(actions,"Back",this::closeHomeQuest,NAV));
+            Button back=compactButton(actions,"Back",this::closeHomeQuest,NAV);
+            int claim=homeQuest.ready?dashboardClaim(homeQuest.id):-1;
+            highlight(claim>=0?compactButton(actions,"Claim",choiceTap(claim),ACTION):back);
             if(!homeQuest.claimed && !homeQuest.ready) {
                 String key=homeQuest.id;
                 boolean tracked=key.equals(plans.getString("trackedQuest",""));
@@ -2205,8 +2230,18 @@ final class OpenDsPages extends LinearLayout {
         List<OpenDsQuest> visible=homeLabels==null?java.util.Collections.emptyList():
                 OpenDsQuest.dashboard(homeIds,homeLabels,plans.getString("trackedQuest",""),capacity);
         gap(rows);
-        for(OpenDsQuest quest:visible)
-            questRow(rows,quest,quest.id,()->{homeQuest=quest;cursor=null;render();},height,true);
+        for(OpenDsQuest quest:visible) {
+            int claim=quest.ready?dashboardClaim(quest.id):-1;
+            LinearLayout parent=claim>=0?row():rows;
+            questRow(parent,quest,quest.id,()->{homeQuest=quest;cursor=null;render();},height,true);
+            if(claim>=0) {
+                Button collect=compactButton(parent,"Claim",choiceTap(claim),ACTION);
+                collect.setContentDescription("Claim "+quest.name);
+                collect.setTag("claim/"+quest.id);
+                LayoutParams size=(LayoutParams)collect.getLayoutParams();
+                size.width=dp(82);size.weight=0;
+            }
+        }
         if(visible.isEmpty())center(rows,homeLabels==null?"Loading quests…":"No active quests",22,MUTED);
         gap(rows);
         LinearLayout actions=row();
@@ -2354,7 +2389,7 @@ final class OpenDsPages extends LinearLayout {
         LinearLayout pair=null;
         Button lastEntry=null;
         for(int i=0;i<commands.length;i++) {
-            if(titleScreen && (kinds[i]==43 || (titleMenuOpen && kinds[i]==32)))continue;
+            if(titleScreen && (kinds[i]==43 || kinds[i]==OpenDsOffers.DASHBOARD_CLAIM || (titleMenuOpen && kinds[i]==32)))continue;
             String s=names[i];
             boolean danger=kinds[i]==OpenDsOffers.CHEST || s.equalsIgnoreCase("Leave game") || s.equalsIgnoreCase("Quit");
             boolean play=kinds[i]==32 || (titleScreen && s.equalsIgnoreCase("Play"));
@@ -2394,6 +2429,11 @@ final class OpenDsPages extends LinearLayout {
         }
         if(key<19 || key>22)return false;
         if(cursor==null){focusFirst();if(cursor==null)return true;}
+        int linked=key==21?cursor.getNextFocusLeftId():key==22?cursor.getNextFocusRightId():View.NO_ID;
+        if(linked!=View.NO_ID) {
+            View target=findViewById(linked);
+            if(target instanceof Button && target.isEnabled()){highlight((Button)target);return true;}
+        }
         int[] from=new int[2],pos=new int[2];cursor.getLocationInWindow(from);
         boolean vertical=key==19 || key==20;
         boolean pauseRows=vertical && "Paused".equals(scene) && showingMenu() && request==0 && !quick && !historyOverlay;
@@ -2425,7 +2465,8 @@ final class OpenDsPages extends LinearLayout {
         if(key==20 && !offerColumns && offerIndices.containsKey(cursor) && offerTools!=null &&
                 !offerIndices.containsKey(best))best=offerTools;
         if(best!=null) {
-            if("Shop".equals(scene) && best.getTag() instanceof Integer && (Integer)best.getTag()!=shopItem)
+            if(best.getTag() instanceof OpenDsBuilds.Plan && best.getTag()!=viewed)best.performClick();
+            else if("Shop".equals(scene) && best.getTag() instanceof Integer && (Integer)best.getTag()!=shopItem)
                 selectProduct((Integer)best.getTag());
             else {
                 highlight(best);
@@ -2462,6 +2503,18 @@ final class OpenDsPages extends LinearLayout {
             if(fallback==null || (!fallback.isEnabled() && b.isEnabled()))fallback=b;
         }
         return fallback;
+    }
+    private void stepUnlockTab(boolean forward) {
+        ArrayList<Integer> tabs=new ArrayList<>();
+        int active=-1;
+        for(int i=0;i<kinds.length;i++) if(kinds[i]==36 || kinds[i]==37) {
+            if(kinds[i]==37)active=tabs.size();
+            tabs.add(i);
+        }
+        if(active<0 || tabs.size()<2)return;
+        int next=(active+(forward?1:-1)+tabs.size())%tabs.size();
+        enterUnlockTabAtEnd=forward?-1:next;
+        choose(tabs.get(next));
     }
     boolean control(int key) {
         if(!acceptsPanelInput())return false;
@@ -2505,6 +2558,9 @@ final class OpenDsPages extends LinearLayout {
         }
         if (heroes!=null) return false;
         Button pager=shoulder(key);
+        if((key==102 || key==103) && request==0 && "Unlocks".equals(scene) && (pager==null || !pager.isEnabled())) {
+            stepUnlockTab(key==103);return true;
+        }
         if(pager!=null){if(pager.isEnabled())pager.performClick();return true;}
         if (request!=0 && key==android.view.KeyEvent.KEYCODE_BUTTON_B) {
             if(request==3 && selected>=0){selected=-1;cursor=null;render();}
@@ -2585,6 +2641,7 @@ final class OpenDsPages extends LinearLayout {
             }
             if("Character".equals(title) || "Loading…".equals(title))returningToEntry=-1;
             shopItem=0;
+            unlockPage=unlockTab=enterUnlockTabAtEnd=-1;
             languagePage=-1;
             homeQuest=null;
             if("Character".equals(title) || "Loading…".equals(title) || title.isEmpty()){
@@ -2608,7 +2665,7 @@ final class OpenDsPages extends LinearLayout {
             drawnOffer=drawnSetup=0;confirmation.cancel();
             if(OpenDsCatalog.inspecting(request)){request=ticket=0;keys=new String[0];values=null;}
             if(changed || (OpenDsOffers.count(kinds)==0 && !OpenDsOffers.decision(kinds)))stockOffers=false;
-            if(changed || !settingsScene())cursor=null;unlockPage=-1;
+            if(changed || !settingsScene())cursor=null;
         }
         if(request==OpenDsCatalog.STANDINGS && refresh){
             if(currentOf(43)<0 || currentOf(32)<0)requestDetails(0);
