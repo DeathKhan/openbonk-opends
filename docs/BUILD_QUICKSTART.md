@@ -33,7 +33,7 @@ python3.13 -m venv .venv
 bash opends/stage.sh
 ```
 
-To use the published Alpha 13 source, add `--branch droiddeck-installer-alpha.13` to the clone command. If you downloaded the source archive, run the Python and staging commands from its extracted root. For an APK with **Install from DroidDeck**, continue with the [personal installer build](../opends/release/README.md#personal-droiddeck-installer).
+For the Alpha 15 personal installer, add `--branch release/droiddeck-alpha15` to the clone command. If you downloaded that branch as a ZIP, start in the extracted directory. After installing the dependencies, follow [Build and verify both platforms](../opends/release/README.md#build-and-verify-both-platforms) to create an APK with **Install from DroidDeck**.
 
 To check the included Python tools before a long build, run:
 

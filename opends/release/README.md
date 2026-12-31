@@ -39,7 +39,7 @@ python opends/release/droiddeck.py \
     --keystore "$keystore" --alias "$key_alias" --output "$new_build"
 ```
 
-The key alias must belong to your existing Android signing key. Signing prompts for its password. Omit the two signing arguments to create an unsigned APK. Set `OPENDS_GRADLE_JDK` to JDK 17 when overriding Unity's Java installation and `ANDROID_HOME` to the Android SDK. Add `--check` to validate the inputs before starting the build.
+The key alias must belong to your existing Android signing key. Signing prompts for its password. To verify an upgrade against a known certificate, set `OPENDS_RELEASE_CERT_SHA256` to its SHA-256 digest. Omit the two signing arguments to create an unsigned APK. Set `OPENDS_GRADLE_JDK` to JDK 17 when overriding Unity's Java installation and `ANDROID_HOME` to the Android SDK. Add `--check` to validate the inputs before starting the build.
 
 The signed result is `installer/OpenBonk-OpenDS-personal.apk` inside the output directory. Its checksum appears alongside it after both Steam inputs reconstruct the expected Android data. The command checks the Duo rendering profile and scans the final libraries and both conversion archives for paths from the build machine. A completed conversion can be reused with `--converter`. Use `--player` for a newer compiled player and `--programs` for previously built Unity post-processing bundles.
 
@@ -58,7 +58,7 @@ opends/local/source-converter.sh --game "$linux_game" --windows-game "$windows_g
     --application-id dev.opends.conversionresearch --output "$converter"
 
 player="$converter/dual-launcher/gradle"
-bash opends/release/prepared.sh "$player" "$prepared" 14 0.1.0-alpha.14.personal --duo-rendering
+bash opends/release/prepared.sh "$player" "$prepared" 15 0.1.0-alpha.15.personal --duo-rendering
 
 postprocessing_package="$converter/steam/build/workspace/Library/PackageCache/com.unity.postprocessing@3.4.0"
 "$OPENDS_PYTHON" tools/build-independent-postprocess-study.py --unity "$unity" \
@@ -99,7 +99,7 @@ signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
 On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. If an older DroidDeck build opens the file picker at its home screen, browse to the installed game's `Megabonk_Data` folder in DroidDeck. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
 
-The personal installer reads translated text, animation samples and texture mipmaps from the player's selected Steam installation. It checks the supported game version before conversion. The Android player still includes compiled game code, its matching IL2CPP metadata and other Unity resources. Public Alpha 12 accepts prepared Android data. [Handheld and Arch checks](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026)
+The personal installer reads translated text, animation samples and texture mipmaps from the player's selected Steam installation. It checks the supported game version before conversion. The Android player still includes compiled game code, its matching IL2CPP metadata and other Unity resources. Public Alpha 12 accepts prepared Android data. [Alpha 15 handheld and Arch checks](DUO-CHECKS.md#alpha-15-on-the-pocket-duo-lite-plus)
 
 ## Scope of the December 30 audit
 

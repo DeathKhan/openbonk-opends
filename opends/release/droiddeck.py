@@ -6,12 +6,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
 
+from check import check_notices, identity
 from check_menu_runtime import check as check_menu
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,6 +34,7 @@ def require_file(path):
 
 def check_launcher(apk):
     with zipfile.ZipFile(apk) as archive:
+        check_notices(archive)
         check_menu(archive.read("assets/bin/Data/Managed/Metadata/global-metadata.dat"))
         dex = [archive.read(name) for name in archive.namelist() if name.endswith(".dex")]
         required = (b"Lcom/megabonk/launcher/LauncherDiagnosticGenerator;", b"com.droiddeck.launcher.documents",
@@ -129,6 +132,13 @@ def make(args):
                 signing.extend(["--ks-pass", "file:" + str(args.password_file)])
             command(bt / "apksigner", "sign", *signing, "--out", apk, unsigned, env=env)
             command(bt / "apksigner", "verify", apk, env=env)
+            if env.get("OPENDS_RELEASE_CERT_SHA256"):
+                verify_signer = runpy.run_path(str(TOOLS / "update-android-manifest.py"))["verify_release_signer"]
+                verify_signer(apk, bt / "apksigner", None)
+        command(bt / "zipalign", "-c", "-P", "16", "4", apk, env=env)
+        badging = subprocess.check_output([bt / "aapt", "dump", "badging", apk], text=True, env=env)
+        identity(badging, json.loads((ROOT / "updates/android.json").read_text()),
+                 version=(args.version_code, args.version_name))
         check_launcher(apk)
         command(sys.executable, RELEASE / "check_duo_profile.py", apk, env=env)
         report = result.parent / "build-paths.json"

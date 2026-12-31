@@ -17,6 +17,10 @@ INDEX = {"package": "dev.opends.megabonk", "version_code": 2}
 class Preflight(unittest.TestCase):
     def test_manifest(self):
         identity(BADGING, INDEX)
+        identity(BADGING, INDEX, version=(3, "0.1.0-alpha.1"))
+        for version in ((4, "0.1.0-alpha.1"), (3, "0.1.0-alpha.2")):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                identity(BADGING, INDEX, version=version)
         for bad in (BADGING.replace("megabonk", "megabonk.preview"), BADGING.replace("'3'", "'2'"),
                     BADGING + "application-debuggable\n", BADGING.replace("arm64-v8a", "x86_64"),
                     BADGING + "uses-permission: name='android.permission.READ_PHONE_STATE'\n"):
