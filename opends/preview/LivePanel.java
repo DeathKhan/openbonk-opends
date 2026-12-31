@@ -22,7 +22,7 @@ final class LivePanel implements AutoCloseable {
     volatile LocalSocket client;
     String scene="";
     int tap,area,previousAck,commandsSent;
-    int firstOffer, cardsAtPublish, iconsAtPublish;
+    int firstOffer, cardsAtPublish, iconsAtPublish, shrineEffects, shrineLive, shrineReady;
     boolean wideAvailable;
     final OpenDsHistory history;
     LivePanel(OpenDsPresentation d,OpenDsRoute r,OpenDsHistory h) {
@@ -117,7 +117,19 @@ final class LivePanel implements AutoCloseable {
                     if(revision!=firstOffer){
                         firstOffer=revision;
                         cardsAtPublish=iconsAtPublish=0;
+                        shrineEffects=shrineLive=shrineReady=0;
                         for(int i=0;i<Math.min(kinds.length,ids.length);i++){
+                            if(info!=null && i<info.length && OpenDsOffers.shrine(info[i])) {
+                                for(String line:info[i].split("\n")) {
+                                    String[] fields=line.split("\t",3);
+                                    if(fields.length!=3 || fields[1].isEmpty())continue;
+                                    shrineEffects++;
+                                    if(fields[1].startsWith("shrine/")) {
+                                        shrineLive++;
+                                        if(display.icons.live(fields[1])!=null)shrineReady++;
+                                    }
+                                }
+                            }
                             if(!OpenDsOffers.card(kinds[i]) && kinds[i]!=OpenDsOffers.CHEST_TAKE &&
                                 kinds[i]!=OpenDsOffers.SETUP_DETAILS_WITH_ART)continue;
                             cardsAtPublish++;

@@ -10,6 +10,10 @@ using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.UI.InGame.Rewards;
+using Assets.Scripts.Inventory__Items__Pickups.Stats;
+using Assets.Scripts.Inventory__Items__Pickups.Upgrades;
+using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.UI.InGame.Rewards.Effects;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -217,6 +221,27 @@ namespace OpenDS {
                 File.Delete(file);
                 if(key=="pause-controls") {
                     File.WriteAllText(Path.Combine(control,"result"),PauseControls());return;
+                }
+                if(key=="shrine-art") {
+                    var art=new OpenDsShrineArt();
+                    try {
+                        var report=new StringBuilder("Shrine art:");
+                        var stats=new SortedSet<EStat>(EncounterUtility.upgradableStatsShrines);
+                        var balance=typeof(EncounterUtility).GetField("upgradableStatsBalanceShrine",
+                            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                        stats.UnionWith((List<EStat>)balance.GetValue(null));
+                        void Check(EffectStat effect) {
+                            string id=OpenDsShrineArt.Key(effect);
+                            var texture=id.StartsWith("shrine/",StringComparison.Ordinal) ? art.Resolve(id) : null;
+                            report.Append('\n').Append(id).Append('\t').Append(texture ? texture.name
+                                : id.StartsWith("mark/",StringComparison.Ordinal) ? "drawn" : "missing");
+                        }
+                        Check(new EffectStat {effectType=EEncounterEffect.EGold});
+                        Check(new EffectStat {effectType=EEncounterEffect.EHealth});
+                        foreach (var stat in stats)Check(new EffectStat {statModifier=new StatModifier {stat=stat}});
+                        File.WriteAllText(Path.Combine(control,"result"),report.ToString());
+                    } finally {art.Close();}
+                    return;
                 }
                 if(key=="setup-controls") {
                     File.WriteAllText(Path.Combine(control,"result"),SetupControls());return;

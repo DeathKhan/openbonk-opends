@@ -1839,7 +1839,7 @@ final class OpenDsPages extends LinearLayout {
     }
     private void shrineOffer(int index) {
         String[] lines=offerInfo[index].split("\n");
-        String rarity=lines[0].substring("shrine\t".length());
+        String rarity=lines[0].substring(lines[0].indexOf('\t')+1);
         FrameLayout card=new FrameLayout(getContext());
         LayoutParams bounds=new LayoutParams(-1,-2,1);
         bounds.setMargins(dp(4),dp(4),dp(4),dp(4));
@@ -1854,32 +1854,43 @@ final class OpenDsPages extends LinearLayout {
         content.setPadding(dp(17),dp(9),dp(17),dp(9));
         content.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         card.addView(content,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
-        LinearLayout heading=rowIn(content);
-        heading.setBaselineAligned(true);
         StringBuilder spoken=new StringBuilder();
         for(int n=1;n<lines.length;n++) {
-            String effect=lines[n].substring(2);
+            String[] fields=lines[n].split("\t",3);
+            if(fields.length<2)continue;
+            String effect=fields[fields.length-1];
+            String key=fields.length==3?fields[1]:"";
             boolean cost=lines[n].charAt(0)=='-';
             boolean unavailable=lines[n].charAt(0)=='!';
             int color=unavailable?GOLD:!target.isEnabled()?MUTED:cost?0xffffc0aa:TEXT;
-            TextView label=text(n==1?heading:content,effect,n==1?26:22,color);
-            label.setPadding(0,n==1?0:dp(4),0,0);
-            if(n==1)label.setLayoutParams(new LayoutParams(0,-2,1));
+            LinearLayout line=rowIn(content);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setBaselineAligned(false);
+            if(n>1)line.setPadding(0,dp(4),0,0);
+            int size=compact()?30:36;
+            if(!key.isEmpty()) {
+                ImageView icon=picture(line,key.startsWith("shrine/")?key:null,key,size);
+                ((LayoutParams)icon.getLayoutParams()).setMarginEnd(dp(10));
+            } else if(fields.length==3)line.addView(new Space(getContext()),new LayoutParams(dp(size+10),1));
+            TextView label=text(line,effect,n==1?26:22,color);
+            label.setPadding(0,0,0,0);
+            label.setLayoutParams(new LayoutParams(0,-2,1));
+            if(n==1 && !rarity.isEmpty()) {
+                TextView rank=text(line,rarity,18,accent(index));
+                rank.setPadding(dp(8),0,0,0);
+                rank.setLayoutParams(new LayoutParams(-2,-2));
+            }
             if(spoken.length()>0)spoken.append('\n');
             spoken.append(effect);
         }
-        if(!rarity.isEmpty()) {
-            TextView rank=text(heading,rarity,18,accent(index));
-            rank.setPadding(dp(8),0,0,0);rank.setLayoutParams(new LayoutParams(-2,-2));
-            spoken.append('\n').append(rarity);
-        }
+        if(!rarity.isEmpty())spoken.append('\n').append(rarity);
         target.setContentDescription(spoken);
     }
     private void decision() {
         int exit=OpenDsOffers.exit(kinds);
         boolean shrine=kinds[exit]==OpenDsOffers.DECLINE && kinds.length>1 && offerInfo!=null;
         for(int i=0;shrine && i<kinds.length;i++)
-            if(i!=exit && (offerInfo[i]==null || !offerInfo[i].startsWith("shrine\t")))shrine=false;
+            if(i!=exit && !OpenDsOffers.shrine(offerInfo[i]))shrine=false;
         title(scene);
         if(shrine)space(rows,8);
         else {

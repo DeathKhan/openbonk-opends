@@ -5,6 +5,8 @@ import static dev.opends.OpenDsOffers.*;
 public final class OffersTest {
     private static void check(boolean ok) { if(!ok)throw new AssertionError(); }
     public static void main(String[] args) {
+        check(shrine("shrine2\tRare\n+\tshrine/gold\tGain 15 Gold\n-\tshrine/Difficulty\tGain 10% Difficulty"));
+        check(shrine("shrine\tRare\n+\tGain 15 Gold") && !shrine("shrine2\tRare"));
         OpenDsBuilds.Plan plan=null;
         OpenDsOfferInfo info=new OpenDsOfferInfo("weapon/Frost\t2\tDamage\tSword\tDamage\tBow\tSize\tHammer","LVL 2",plan);
         check(info.detail.equals("Equipped Lv 2") && info.shared.equals("Shares Damage with Sword +1"));

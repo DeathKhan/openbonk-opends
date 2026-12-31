@@ -197,7 +197,9 @@ namespace OpenDS
         private static int OpaqueColor(Color32 color) =>
             unchecked((int)0xff000000) | color.r << 16 | color.g << 8 | color.b;
 
-        private static string ShrineInfo(Choice choice, out int color)
+        internal readonly HashSet<string> ShrineIcons = new HashSet<string>();
+
+        private string ShrineInfo(Choice choice, out int color)
         {
             color=0;
             var button=choice.button.GetComponentInParent<EncounterButton>();
@@ -206,7 +208,7 @@ namespace OpenDS
             if (offer?.effects==null || offer.effects.Length==0) return "";
             bool ranked=button.rarityContainer && button.rarityContainer.activeInHierarchy;
             if (ranked && button.iconBorder) color=OpaqueColor(button.iconBorder.color);
-            var lines=new List<string> { "shrine\t"+(ranked ? OpenDsHeroes.Plain(TextOf(button.t_rarity)) : "") };
+            var lines=new List<string> { "shrine2\t"+(ranked ? OpenDsHeroes.Plain(TextOf(button.t_rarity)) : "") };
             var costs=new List<string>();
             foreach(var effect in offer.effects) {
                 if (effect==null) return "";
@@ -215,11 +217,13 @@ namespace OpenDS
                 bool cost=!effect.isPositiveEffect;
                 if (effect.effectType==EEncounterEffect.StatChangeBalanceShrine) cost=effect.statModifier.modification<1f;
                 if (effect.effectType==EEncounterEffect.EGold || effect.effectType==EEncounterEffect.EHealth) cost=effect.value<0f;
-                if (cost) costs.Add("-\t"+text);
-                else lines.Add("+\t"+text);
+                string key=OpenDsShrineArt.Key(effect);
+                if (key.StartsWith("shrine/",StringComparison.Ordinal)) ShrineIcons.Add(key);
+                if (cost) costs.Add("-\t"+key+"\t"+text);
+                else lines.Add("+\t"+key+"\t"+text);
             }
             lines.AddRange(costs);
-            if (!owner.PanelCanAccept(button.index,out string reason,out _)) lines.Add("!\t"+OpenDsHeroes.Plain(reason));
+            if (!owner.PanelCanAccept(button.index,out string reason,out _)) lines.Add("!\t\t"+OpenDsHeroes.Plain(reason));
             return string.Join("\n",lines);
         }
 
@@ -252,7 +256,8 @@ namespace OpenDS
             switch (shown[index].kind) {
                 case Kind.CurrentLockedCharacter: case Kind.CurrentCharacter:
                 case Kind.CurrentPurchasableCharacter: case Kind.SetupDetailsWithArt:
-                case Kind.UnlockEntry: case Kind.FocusedUnlock: case Kind.Encounter:
+                case Kind.Encounter: return !OfferInfo[index].StartsWith("shrine2\t",StringComparison.Ordinal);
+                case Kind.UnlockEntry: case Kind.FocusedUnlock:
                 case Kind.ChestTake: case Kind.Microwave: case Kind.Buy: case Kind.ShopEntry:
                 case Kind.CannotBuy: case Kind.Upgrade: case Kind.BanishTarget: case Kind.CannotBanish: return true;
                 default: return false;
@@ -711,7 +716,7 @@ namespace OpenDS
         internal void Clear()
         {
             if (!panel && shown.Count==0 && Title=="") return;
-            panel=null; shown.Clear(); next.Clear(); children.Clear();
+            panel=null; shown.Clear(); next.Clear(); children.Clear(); ShrineIcons.Clear();
             OfferInfo=Array.Empty<string>(); Colors=Array.Empty<int>(); Tokens=Array.Empty<int>(); Kinds=Array.Empty<int>(); Labels=Array.Empty<string>(); Title="";
         }
         internal void Refresh(OpenDsDetails details)
@@ -777,7 +782,7 @@ namespace OpenDS
             for (int i=0;!changed && i<shown.Count;i++)
                 changed = shown[i].button!=next[i].button || shown[i].quest!=next[i].quest || shown[i].kind!=next[i].kind || shown[i].label!=next[i].label;
             if (!changed) return;
-            panel=root; Title=title;
+            panel=root; Title=title; ShrineIcons.Clear();
             shown.Clear();
             string runContext=null;
             OfferInfo=new string[next.Count]; Colors=new int[next.Count]; Labels=new string[next.Count]; Tokens=new int[next.Count]; Kinds=new int[next.Count];

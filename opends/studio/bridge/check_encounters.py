@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise the live game with the seeded Forest Studio save and English UI."""
 import re
+import subprocess
 import time
 
-from check_game import LOG, encounter, panel, tap, wait
+from check_game import HERE, LOG, encounter, panel, tap, wait
 from check_stage import open_character
 
 
@@ -38,6 +39,10 @@ def check_shrine(name):
     assert cards and any(b["enabled"] and b["cursor"] for b in cards), (name, cards)
     lines = [b["label"].splitlines() for b in cards]
     assert all(row and all(text in state["text"] for text in row) for row in lines), (name, lines)
+    expected = {"random": 3, "balance": 4, "greed": 3}[name]
+    assert state["shrineEffects"] == expected and state["shrineReady"] == state["shrineLive"], (name, state)
+    if name == "greed":
+        assert state["shrineReady"] == 3, "Missing the game's coin or skull on first paint"
 
     if name == "balance":
         assert len(cards) == 2 and all(len(row) == 2 and row[0].startswith("Double ") and
@@ -58,11 +63,21 @@ def check_shrine(name):
     wait("Zoom in")
 
 
+def check_shrine_catalog():
+    wait("Zoom in")
+    result = subprocess.check_output([HERE / "scenario.sh", "shrine-art"], text=True)
+    arts = dict(line.split("\t", 1) for line in result.splitlines() if "\t" in line)
+    assert len(arts) >= 31 and "missing" not in arts.values(), arts
+    assert arts["shrine/gold"] == "OpenDS inline gold" and arts["shrine/Difficulty"] == "OpenDS inline skull", arts
+    print(f"Resolved {len(arts)} shrine effects from the running game and panel artwork", flush=True)
+
+
 def main():
     panel.check_avd()
     open_character()
     tap("Choose Fox")
     tap("Start run")
+    check_shrine_catalog()
     for name in ("random", "balance", "greed"):
         check_shrine(name)
     encounter("microwave")

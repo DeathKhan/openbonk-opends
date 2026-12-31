@@ -19,8 +19,9 @@ namespace OpenDS
         private int pending;
         private bool closed;
         private readonly int[] argb = new int[Side * Side];
+        private readonly OpenDsShrineArt shrine = new OpenDsShrineArt();
         private float next;
-        internal void Close() { closed=true; }
+        internal void Close() { closed=true; shrine.Close(); }
 
         internal void Tick(PanelHost host, OpenDsDetails details, OpenDsChoices choices)
         {
@@ -45,7 +46,8 @@ namespace OpenDS
                            key.StartsWith("passivepreview/",StringComparison.Ordinal)) {
                     if (!int.TryParse(key.Substring(key.IndexOf('/')+1),out int hero)) return true;
                     icon=choices.CharacterIcon(key[0]=='w' ? "weapon" : "passive",hero);
-                } else icon=details.Icon(key);
+                } else if (key.StartsWith("shrine/",StringComparison.Ordinal)) icon=shrine.Resolve(key);
+                else icon=details.Icon(key);
                 if (icon && art.TryGetValue(icon.GetInstanceID(),out var cached)) {
                     Send(host,key,cached,masked);
                     return true;
@@ -127,6 +129,7 @@ namespace OpenDS
                 // Give cold GPU readbacks a bounded grace period. Cached
                 // offers still publish on this tick, without any fixed delay.
                 deadline=Time.realtimeSinceStartup+(choices.HasLevel || choices.HasDecision ? .20f : .14f);
+                foreach (string key in choices.ShrineIcons) Add(key,shrine.Resolve(key));
                 // Prioritize the visible character before off-page portraits.
                 for (int i=0;i<choices.Tokens.Length;i++) {
                     if (!choices.HeroGear(i)) continue;
