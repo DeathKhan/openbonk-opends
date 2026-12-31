@@ -22,6 +22,12 @@ Staging produces an Android archive containing the display classes, ARM64 librar
 
 For a private game build follow the [upstream toolchain guide](../docs/BUILD_QUICKSTART.md) **from this checkout**. Skip its instructions for cloning another repository. Use a fresh workspace and Android export, with a test application ID such as `dev.opends.megabonk.preview`. Provide both platform inputs for a dual-platform conversion test. The launcher builder’s `--check` flag only tests prerequisites. Keep local research templates out of public packages.
 
+### Test a build with the local converter
+
+On a fresh test installation, finish downloading Megabonk in DroidDeck. Choose **Find in DroidDeck** and grant Android read access to **Megabonk_Data**. If Android opens elsewhere, select DroidDeck in the picker sidebar and open **steamapps → common → Megabonk → Megabonk_Data**. Wait for **Game files: ready**, relaunch, and confirm that **Play** still works.
+
+To exercise manual input, use **Choose game folder** for a copied installation or **Megabonk game files ZIP** for a ZIP containing **Megabonk_Data** at the top level. For a ZIP over 1 GiB, run the [Steam ZIP tool](../tools/create-launcher-steam-zip.py) with its [file list](../tools/launcher-steam-inputs.json) alongside it. Pass your compatible game data folder and a new output ZIP path. The [Duo test record](release/DUO-CHECKS.md#installation) identifies the build tested on hardware.
+
 ## How a run works
 
 - [OpenDsController](unity/OpenDsController.cs) pairs asynchronous readback with the camera origin, heading, view size and player facing from the same frame. The stage option uses an existing square world texture when available. It does not enable another camera. Only one map frame may be awaiting a draw. When the panel is absent or displaying a menu, readback stops. The upper minimap stays visible until a lower frame has drawn.

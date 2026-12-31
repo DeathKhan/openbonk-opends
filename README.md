@@ -4,7 +4,7 @@ Play Megabonk on the upper screen. Track a chest on the map below, then compare 
 
 [**Download Alpha 12 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.12) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
 
-**What you need for Alpha 12.** An ARM64 Android handheld and either a compatible Android OBB or an `OpenBonk-data.zip` prepared from your own copy of Megabonk. DualKit is optional.
+Alpha 12 needs an ARM64 Android handheld and game data already prepared for Android. If your only copy of Megabonk is in DroidDeck or Steam, direct installation from that copy is still in development. DualKit is optional.
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>
@@ -15,15 +15,13 @@ Play Megabonk on the upper screen. Track a chest on the map below, then compare 
 
 ## Start playing
 
-1. Install the APK and open **Game → Import prepared Android data**.
-2. Pick your OBB or `OpenBonk-data.zip` in Android’s file picker. Leave the ZIP compressed.
-3. Wait for **Game files: ready** and press **Play**. You can play offline without signing in.
+1. Copy your compatible Megabonk `.obb` file or prepared `OpenBonk-data.zip` to **Downloads** on the handheld. Leave the ZIP compressed.
+2. Install the APK. On the **Game** tab, tap **Import prepared Android data** and select that file.
+3. When **Game files: ready** appears, press **Play**. You can play offline.
 
 <img src="docs/shots/alpha12-game.png" width="720" alt="Alpha 12 showing existing Android data ready and Play enabled">
 
-**Already have Megabonk in DroidDeck or Steam?** The public APK still needs prepared Android data for its first run. **Queue Megabonk ZIP** adds text and textures. If your build includes the converter, **Find in DroidDeck** can prepare the installed game directly. [File requirements](https://deathkhan.github.io/openbonk-opends/install/opends.html) · [DroidDeck folder instructions for converter builds](https://deathkhan.github.io/openbonk-opends/install/opends.html#folder).
-
-Already have a save? [Bring over your DroidDeck progress or an OpenDS profile ZIP](#keep-your-progress).
+*The Game tab after a successful import.* [Which file can I use?](https://deathkhan.github.io/openbonk-opends/install/opends.html#prepared) · [Bring over a DroidDeck save](#keep-your-progress)
 
 ## Character, stage and pause
 

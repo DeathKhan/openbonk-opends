@@ -74,21 +74,19 @@ const docs = path.resolve(__dirname, '../../docs');
                 assert.ok(await shot.getAttribute('alt'));
                 await page.keyboard.press('Escape');
             }
-            await page.locator('summary').nth(1).click();
-            await page.locator('a[href="install/opends.html"]').click();
+            const setup=page.locator('#setup');
+            assert.match(await setup.innerText(), /only copy of Megabonk is in DroidDeck or Steam/);
+            assert.doesNotMatch(await setup.textContent(), /Find in DroidDeck|converter builds/i);
+            await setup.getByRole('link',{name:'File requirements and troubleshooting'}).click();
             await page.waitForURL('**/install/opends.html');
+            assert.ok(await page.getByRole('heading',{name:'Which file can I use?'}).isVisible());
+            assert.match(await page.locator('#converter').innerText(), /Alpha 12 cannot complete first-time setup/);
+            assert.doesNotMatch(await page.locator('article').textContent(), /Find in DroidDeck|converter builds/i);
             await page.locator('a[href="#droiddeck-saves"]').click();
             await page.waitForURL('**/install/opends.html#droiddeck-saves');
             await page.locator('#save-folder > summary').click();
             assert.ok(await page.locator('#save-folder code').isVisible());
-            assert.ok(await page.locator('#folder').count());
-            if (!await page.locator('#converter').evaluate(el=>el.open)) await page.locator('#converter > summary').click();
-            await page.locator('#smaller-zip summary').click();
-            assert.equal(await page.locator('#smaller-zip code:visible').count(),2);
-            for (const link of await page.locator('#smaller-zip a').all()) {
-                const file = new URL(await link.getAttribute('href')).pathname.split('/').at(-1);
-                assert.ok(fs.existsSync(path.join(docs,'..','tools',file)));
-            }
+            for(const id of ['folder','smaller-zip']) assert.equal(await page.locator('#'+id).count(),1);
             await page.waitForFunction(()=>[...document.images].every(i=>i.complete));
             assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth &&
                 [...document.images].every(i=>i.complete && i.naturalWidth>0)));

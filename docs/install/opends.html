@@ -6,35 +6,21 @@
 </head><body>
 <header class="wrap"><a class="brand" href="../"><img src="../opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a><a href="../#setup">Back to setup</a></header>
 <main class="wrap"><article class="chapter"><h2>Install OpenDS Alpha 12</h2>
-<p>For this ARM64 Android release, start with a compatible OBB or <strong>OpenBonk-data.zip</strong> prepared from your copy of Megabonk. If the game is already set up, you can <a href="#droiddeck-saves">bring over a DroidDeck save</a> or <a href="#saves">update OpenDS and move a profile ZIP</a>.</p>
-<h3 id="prepared">Import your Android files</h3>
-<ol><li>Copy the OBB or ZIP to a folder you can open in Android’s file picker, such as Downloads.</li>
-<li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk">ARM64 APK</a>. Open <strong>Game → Import prepared Android data</strong> and choose the file.</li>
-<li>Keep OpenDS open while it checks the files. When you see <strong>Game files: ready</strong>, press <strong>Play</strong>.</li></ol>
-<figure><a class="screen" href="../shots/alpha12-game.png"><img width="1920" height="1080" src="../shots/alpha12-game.png" alt="Alpha 12 with Android game data ready"></a></figure>
-<h3>What does Queue Megabonk ZIP do?</h3>
-<p>It supplies text and textures from your Steam files. The public APK still needs a prepared OBB or Android ZIP to play. A build with <strong>Find in DroidDeck</strong> can prepare an installed game folder directly.</p>
-<details id="converter"><summary>Other builds with a game converter</summary>
-<p>The following steps only apply if you see <strong>Find in DroidDeck</strong> or <strong>Megabonk game files ZIP</strong>. These options are absent from the public prepared-data APK.</p>
-<h3 id="folder">Use the installed game</h3>
-<p>Finish downloading Megabonk in DroidDeck. In OpenDS, select <strong>Find in DroidDeck</strong>. Confirm that Android is showing <strong>Megabonk_Data</strong> before choosing <strong>Use this folder</strong>, then <strong>Allow</strong>. No ZIP export is necessary.</p>
-<figure><a class="screen" href="../shots/droiddeck-folder.png"><img width="1920" height="1080" src="../shots/droiddeck-folder.png" alt="Android asks to allow OpenBonk OpenDS to read Megabonk_Data in DroidDeck."></a>
-<figcaption>Check the folder name at the top. Android can show an empty view when it’s asking you to select a folder.</figcaption></figure>
-<p style="margin-top:1rem">If the picker opens somewhere else, select DroidDeck in its sidebar. Navigate to your Steam library, then open <strong>steamapps → common → Megabonk → Megabonk_Data</strong>. If you copied the folder to the handheld yourself, use <strong>Choose game folder</strong> when available. Otherwise use a ZIP. Reconnect the folder if you reinstall DroidDeck or move the library.</p>
-<h3>Use a game ZIP</h3>
-<p>Open your Steam library on Windows or Linux. From Megabonk, choose <strong>Manage → Browse local files</strong>. Compress the entire <strong>Megabonk_Data</strong> folder as a ZIP. Open it and check that you see the folder itself at the top level.</p>
-<p>Transfer the ZIP to your handheld. In the Game tab, choose <strong>Megabonk game files ZIP</strong>. Renaming the ZIP is fine. Leave the game open while it prepares the files.</p>
-<p>If the ZIP exceeds 1 GiB, use the game folder directly or make a smaller ZIP with the steps below. Keep files from different game versions separate.</p>
-<details id="smaller-zip"><summary>Make a smaller ZIP on your computer</summary>
-<p>Download the <a href="https://github.com/DeathKhan/openbonk-opends/raw/refs/heads/main/tools/create-launcher-steam-zip.py" download>ZIP tool</a> and its <a href="https://github.com/DeathKhan/openbonk-opends/raw/refs/heads/main/tools/launcher-steam-inputs.json" download>file list</a> to the same folder. Leave their names unchanged. You’ll need Python 3.9 or newer.</p>
-<p>Open a terminal in that folder. Replace the example path with the full path to your <strong>Megabonk_Data</strong> folder. Choose a new output filename each time.</p>
-<strong>Windows</strong>
-<code>py -3 create-launcher-steam-zip.py "D:\SteamLibrary\steamapps\common\Megabonk\Megabonk_Data" Megabonk.zip</code>
-<p><strong>Linux</strong></p>
-<code>python3 create-launcher-steam-zip.py "$HOME/.local/share/Steam/steamapps/common/Megabonk/Megabonk_Data" Megabonk.zip</code>
-<p>The tool checks the required files first. If it succeeds, transfer <strong>Megabonk.zip</strong> to the handheld and choose <strong>Megabonk game files ZIP</strong>. If a file is missing, verify the installation in Steam. If the version is unsupported, keep your current working data.</p>
-</details>
-</details>
+<p>On a new handheld, Alpha 12 needs the Android game data from your own copy of Megabonk. If you’re updating a working OpenDS installation, install the APK over it. The launcher checks for compatible data you already imported.</p>
+<h3 id="prepared">Which file can I use?</h3>
+<p>Use the compatible <strong>.obb</strong> file or <strong>OpenBonk-data.zip</strong> you prepared for OpenDS. Keep the ZIP compressed. If you’re moving to another handheld, you can use the same file there and <a href="#saves">transfer your profile separately</a>.</p>
+<ol>
+  <li>Copy the file to <strong>Downloads</strong> on the handheld.</li>
+  <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.12/OpenBonk-OpenDS.apk">Alpha 12 APK</a>. Open <strong>Game → Import prepared Android data</strong> and select the file.</li>
+  <li>Keep OpenDS open while it checks the import. When you see <strong>Game files: ready</strong>, press <strong>Play</strong>.</li>
+</ol>
+<figure><a class="screen" href="../shots/alpha12-game.png"><img width="1920" height="1080" src="../shots/alpha12-game.png" alt="The Alpha 12 Game tab after a successful import, with Play enabled"></a></figure>
+<section id="converter" aria-labelledby="folder">
+<h3 id="folder">I only have the Steam or DroidDeck installation</h3>
+<p>Direct installation from those PC files is still in development. With those files alone, Alpha 12 cannot complete first-time setup. If you already play OpenDS, you can <a href="#droiddeck-saves">copy your progress from DroidDeck</a>.</p>
+<h3 id="smaller-zip">What does Queue Megabonk ZIP do?</h3>
+<p>It adds text and textures from your Steam files the next time you play. Starting a new installation still requires the compatible Android data file above.</p>
+</section>
 <h3 id="droiddeck-saves">Copy a save between DroidDeck and OpenDS</h3>
 <p>With DroidDeck installed, the public Alpha 12 launcher can copy your Megabonk progress in either direction. Finish playing and close the game before copying.</p>
 <ol>
@@ -55,12 +41,4 @@
 <p><a href="https://github.com/DeathKhan/openbonk-opends/issues/new">Report a setup issue</a> with your device, game version and the displayed message. Keep game files, login details and saves private.</p>
 </article></main>
 <footer class="wrap"><a href="https://www.dafont.com/alagard.font">Alagard by Hewett Tsoi</a></footer>
-<script>
-function openZipSteps() {
-  if (['#folder','#smaller-zip'].includes(location.hash)) document.getElementById('converter').open = true;
-  if (location.hash === '#smaller-zip') document.getElementById('smaller-zip').open = true;
-}
-openZipSteps();
-window.addEventListener('hashchange', openZipSteps);
-</script>
 </body></html>
