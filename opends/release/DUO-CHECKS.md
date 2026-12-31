@@ -18,6 +18,16 @@ The test APK still contained 97,125 nonzero bytes in inline texture payloads and
 
 Using the desktop scenes directly with the Android player also failed before the title. Of 548 managed component types referenced by the Windows data, 504 had a matching serialized layout in the Android player. Three were missing, 16 had no comparable layout in the Android scenes, and 25 had a different layout. The tested converter keeps the Android layouts and obtains compatible field values from the installed game.
 
+### Player-sourced textures and clips on Arch
+
+Both supported Steam installations produced the same 373,763,465-byte file, SHA-256 `ef8c792656b0b0c844a4b8394ae18b89872da7ffbbf41c7a367da8c2a83116c1`. All 95 previously outstanding clips matched on frame times, channels, events and clip settings. They now use the complete animation from the player's game. The converter also reads 147 complete texture mip chains (354 mip levels) from the player's installation. A scan of each platform's packaged template found zero retained nonzero bytes across 1,157 inline textures and 229 animation arrays, with zero skipped objects. Those counts cover the two audited asset classes.
+
+The ARM64 installer uses the same compiled game library and matching metadata as the earlier personal build. The player's desktop game library is x86-64. The Android runtime and additional Unity resources are still part of the personal package.
+
+A fresh x86-64 Android install on Arch opened `Megabonk_Data` through the current DroidDeck file provider. The test packaged the provider separately and placed the Windows game in its private library folder. After Android's folder approval, OpenDS produced the file above in about 62 seconds. All 4,463 converted texture mip levels matched the reference converter. Play started a Fox run in Green Forest with combat above and the live map below. This timing is for the Arch emulator.
+
+The two-display test checked Character and Stage against their approved captures, including the zoomed character, upper-left controls and read-only details below. Selecting on top and tapping the lower summaries kept both screens in the expected flow. Both upper Back buttons worked, and disconnecting and reconnecting the lower display restored the title controls.
+
 ### Battery use on the Pocket Duo
 
 The Pocket Duo Lite Plus ran on battery with both displays at the same low backlight setting, audio muted and screen sharing off. Each trial started from the same Fox profile. A test installation used the public Alpha 12 player or one of the two personal builds with its matching game data. The trials ran in one order and then in reverse. Android reported thermal status 0 throughout.

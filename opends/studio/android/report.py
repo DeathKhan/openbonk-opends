@@ -11,7 +11,11 @@ STEPS = {
     "detached": ("Lower display disconnected", "Unity restores the menu on the upper screen."),
     "reattached": ("Lower display reconnected", "The menu moves below once the panel draws."),
     "character": ("Play tapped below", "The roster opens above and character details open below."),
-    "return": ("Back tapped below", "The title returns with its controls on the lower display."),
+    "character-details": ("Character details", "Tapping the summary keeps the character selection open."),
+    "stage": ("Stage selection", "The upper left holds the map choices. The character is visible beside them and the lower screen shows terrain details."),
+    "stage-details": ("Terrain details", "Tapping the summary keeps the chosen stage open."),
+    "back-to-character": ("Back from Stage", "The upper Back button returns to the character roster."),
+    "return": ("Back from Character", "The title returns with its controls on the lower display."),
 }
 
 
@@ -35,7 +39,7 @@ def write(folder):
         sections.append(f'<section><h2>{heading} {status}</h2><p>{detail}</p>{notes}<div>{"".join(frames)}</div></section>')
     html = f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenDS · Android title checks</title>
+<title>OpenDS · Android menu checks</title>
 <style>
 *{{box-sizing:border-box}} body{{margin:0 auto;background:#121515;color:#eef2f0;font:16px/1.45 system-ui;max-width:1380px;padding:clamp(16px,3vw,42px)}}
 h1,h2,p,figure{{margin:0}} h1{{font-size:clamp(26px,3vw,42px)}} h2{{font-size:22px}} p,figcaption{{color:#b8c4c0}} p{{margin-top:.35em}}

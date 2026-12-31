@@ -35,20 +35,25 @@ FRAGMENT_TYPES = frozenset(('ParticleSystem', 'Material', 'MonoBehaviour', 'Anim
 SHARED0_FONT_NAME = re.compile(r'(?:NotoSans(?:SC|TC|KR|JP|Thai_Condensed)?-Bold|alagard) SDF\Z')
 
 
-def make_fragments(parts, target_offset, target, source_name, source_offset, source):
+def make_fragments(parts, target_offset, target, source_name, source_offset, source, whole=False):
     if target_offset < 0 or source_offset < 0 or len(target) != len(source) or not target: raise ValueError('invalid animation range')
+    if whole and target != source:
+        raise ValueError('Complete clip differs from the installed copy')
     rows, base = [], 0
     for info in parts:
         lo, hi = max(target_offset, base), min(target_offset + len(target), base + info.file_size)
         if lo < hi:
             start, size = lo - target_offset, hi - lo
             original = target[start:start + size]; src = source[start:start + size]
-            masked, bits, count = animation.mask_equal(original, src)
-            if count:
-                rows.append({'entry': info.filename, 'target_offset': lo - base, 'size': size,
-                             'source': source_name, 'source_offset': source_offset + start,
-                             'original_sha256': animation.digest(original), 'masked_sha256': animation.digest(masked),
-                             'mask': base64.b64encode(bits).decode('ascii'), 'masked_bytes': count})
+            row = dict(entry=info.filename, target_offset=lo - base, size=size, source=source_name,
+                       source_offset=source_offset + start, original_sha256=animation.digest(original))
+            if whole:
+                rows.append(dict(row, whole=True, masked_sha256=animation.digest(bytes(size))))
+            else:
+                masked, bits, count = animation.mask_equal(original, src)
+                if count:
+                    rows.append(dict(row, masked_sha256=animation.digest(masked),
+                                     mask=base64.b64encode(bits).decode('ascii'), masked_bytes=count))
         base += info.file_size
     if target_offset + len(target) > base: raise ValueError('animation exceeds splits')
     return rows
@@ -119,10 +124,19 @@ def apply(raw, rows, sources, restore=False):
                 source_offset < 0 or row['source'] not in sources or source_offset + size > len(sources[row['source']])):
             raise ValueError('invalid or overlapping animation ranges')
         src = sources[row['source']][source_offset:source_offset + size]
+        current = bytes(out[offset:offset + size])
+        if 'whole' in row:
+            blank = bytes(size)
+            if (row['whole'] is not True or 'mask' in row or 'masked_bytes' in row
+                    or current != (blank if restore else src)
+                    or animation.digest(blank) != row['masked_sha256'] or animation.digest(src) != row['original_sha256']):
+                raise ValueError('complete animation span differs')
+            out[offset:offset + size] = src if restore else blank
+            end = offset + size
+            continue
         bits = base64.b64decode(row['mask'], validate=True)
         if len(bits) != (size + 7) // 8 or (size % 8 and bits[-1] >> (size % 8)) or sum(x.bit_count() for x in bits) != row['masked_bytes']:
             raise ValueError('invalid animation mask')
-        current = bytes(out[offset:offset + size])
         if restore:
             if animation.digest(current) != row['masked_sha256']: raise ValueError('masked animation differs')
             result = animation.restore_masked(current, src, bits)
@@ -212,8 +226,9 @@ def generate(args):
                         if len({c[3] for c in matches}) != 1: outcomes['ambiguous'] += 1; continue
                         selected = sorted(matches, key=lambda c: (c[0], c[1]))[0]
                     source_name, source_id, source_offset, src = selected
-                    fragments = make_fragments(parts, offset, target, source_name, source_offset, src)
-                    if getattr(args, 'reordered_bindings', False) and obj.type.name == 'AnimationClip':
+                    whole = getattr(args, 'whole_clips', False) and obj.type.name == 'AnimationClip' and target == src
+                    fragments = make_fragments(parts, offset, target, source_name, source_offset, src, whole=whole)
+                    if not whole and getattr(args, 'reordered_bindings', False) and obj.type.name == 'AnimationClip':
                         try:
                             candidate = reordered_fragments(parts, offset, obj, source_name, source_offset,
                                                             source_objects[source_name][1][source_id],
@@ -242,7 +257,9 @@ def generate(args):
         (output / 'plan.json').write_text(json.dumps(plan, separators=(',', ':')) + '\n')
     except BaseException:
         shutil.rmtree(output); raise
-    print(f'Masked {sum(r["masked_bytes"] for r in rows)} nonzero bytes; other game data remains.')
+    copied = sum(row['size'] for row in rows if row.get('whole'))
+    masked = sum(row.get('masked_bytes', 0) for row in rows)
+    print(f'Bound {copied} complete clip bytes and {masked} individual bytes to the Steam copy.')
     print('Object outcomes:', dict(outcomes))
 
 
@@ -285,6 +302,7 @@ def main():
         p = sub.add_parser(command); p.add_argument('--steam-data', type=Path, required=True); p.add_argument('--output', type=Path, required=True)
         if command == 'generate':
             p.add_argument('--obb', type=Path, required=True)
+            p.add_argument('--whole-clips', action='store_true', help='copy byte-identical clips in full from the installed game')
             p.add_argument('--shared0-fonts', action='store_true', help='experimentally match sharedassets0 SDF font metadata')
             p.add_argument('--reordered-bindings', action='store_true', help='experimentally match equal bytes in reordered Transform curves')
             p.add_argument('--neighboring-animation-keys', action='store_true', help='also match exact bytes from adjacent keys of the same Transform channel')

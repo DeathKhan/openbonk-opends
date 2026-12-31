@@ -144,6 +144,7 @@ def commands(a):
     if getattr(a, 'precise_color_blocks', False): chain += ['--precise-color-blocks']
     if getattr(a, 'small_color_block_fallback', False): chain += ['--small-color-block-fallback']
     if getattr(a, 'steam_chest_rgba', False): chain += ['--steam-chest-rgba']
+    if getattr(a, 'player_assets', False): chain += ['--player-assets']
     if getattr(a, 'steam_water_rgba', False): chain += ['--steam-water-rgba']
     if getattr(a, 'steam_ghost_rgba', False): chain += ['--steam-ghost-rgba']
     if getattr(a, 'small_color_block_aliases', False): chain += ['--small-color-block-aliases']
@@ -217,6 +218,7 @@ def commands(a):
         if getattr(a, 'precise_color_blocks', False): windows_chain += ['--precise-color-blocks']
         if getattr(a, 'small_color_block_fallback', False): windows_chain += ['--small-color-block-fallback']
         if getattr(a, 'steam_chest_rgba', False): windows_chain += ['--steam-chest-rgba']
+        if getattr(a, 'player_assets', False): windows_chain += ['--player-assets']
         if getattr(a, 'steam_water_rgba', False): windows_chain += ['--steam-water-rgba']
         if getattr(a, 'steam_ghost_rgba', False): windows_chain += ['--steam-ghost-rgba']
         if getattr(a, 'small_color_block_aliases', False): windows_chain += ['--small-color-block-aliases']
@@ -255,6 +257,7 @@ def main():
     p.add_argument('--gradle-online', action='store_true', help='allow Gradle to download missing dependencies')
     p.add_argument('--include-rewired', action='store_true', help='experimentally include local Rewired plugins in both Unity builds')
     p.add_argument('--quality-textures', action='store_true', help='experimentally use higher-quality ETC2 for selected textures')
+    p.add_argument('--player-assets', action='store_true', help='read matching complete motion clips and texture mipmaps from the installed game')
     p.add_argument('--normal-fallback', action='store_true', help='experimentally recover RGB normal maps that pass every mip direction check')
     p.add_argument('--normal-block-fallback', action='store_true', help='experimentally substitute individually bounded normal-map blocks; requires --normal-fallback and --partial-etc2-byte')
     p.add_argument('--normal-block-extra', action='store_true', help='try extra ETC2 metrics for bounded normal blocks; requires --normal-block-fallback and --partial-etc2-extra')
@@ -305,6 +308,7 @@ def main():
     p.add_argument('--shared0-fonts', action='store_true', help='experimentally relocate sharedassets0 and reconstruct selected fonts and the default skybox')
     p.add_argument('--check', action='store_true', help='check only initial inputs')
     a = p.parse_args(); output = a.output.expanduser().absolute()
+    if a.player_assets and not (a.quality_textures and a.partial_rgba): p.error('--player-assets requires --quality-textures and --partial-rgba')
     if a.steam_water_rgba and not a.steam_chest_rgba: p.error('--steam-water-rgba requires --steam-chest-rgba')
     if a.steam_ghost_rgba and not a.steam_chest_rgba: p.error('--steam-ghost-rgba requires --steam-chest-rgba')
     if a.localization_cab and not a.partial_rgba: p.error('--localization-cab requires --partial-rgba')

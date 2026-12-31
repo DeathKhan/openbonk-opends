@@ -200,7 +200,7 @@ def main():
     parser.add_argument("--rebuild",action="store_true",help="Force a fresh Unity export")
     args=parser.parse_args()
     HOME.mkdir(parents=True,exist_ok=True)
-    if args.mode in ("run","build"):
+    if args.mode in ("run","build","launch"):
         subprocess.run([HERE/"build.sh"]+(["--rebuild"] if args.rebuild else []),check=True)
         if args.mode=="build": return
     if args.mode in ("attach","detach"):

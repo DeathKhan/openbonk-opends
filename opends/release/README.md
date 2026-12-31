@@ -37,7 +37,7 @@ opends/local/source-converter.sh --game "$linux_game" --windows-game "$windows_g
     --application-id dev.opends.conversionresearch --output "$converter"
 
 player="$converter/dual-launcher/gradle"
-bash opends/release/prepared.sh "$player" "$prepared" 13 0.1.0-alpha.13.droiddeck --duo-rendering
+bash opends/release/prepared.sh "$player" "$prepared" 14 0.1.0-alpha.14.personal --duo-rendering
 
 postprocessing_package="$converter/steam/build/workspace/Library/PackageCache/com.unity.postprocessing@3.4.0"
 "$OPENDS_PYTHON" tools/build-independent-postprocess-study.py --unity "$unity" \
@@ -54,7 +54,14 @@ The Unity step builds the post-processing programs from package 3.4.0 in an empt
 
 The packager also finds the original Steam inputs and Android scenes in a standard converter export. If you keep these in separate directories, pass `--steam-scenes "$converted_data" "$converter"` to the same command. At installation, OpenDS takes matching scene fields from the player's chosen game folder. It preserves the Android version of any field that changed in the port.
 
-**Updating an earlier personal build.** If the earlier player used different Android data, pass its prepared Gradle directory as the first argument to `droiddeck.sh` and add `--equivalent-data "$previous_final_obb" "$converted_data"`. The builder compares each retained entry, including the decompressed Unity localization data, and checks the Android catalog before accepting removal of desktop duplicates. It preserves the earlier checksum so existing installations and manual imports still work. A changed game asset requires a matching player build.
+**Updating an earlier personal build.** Use its prepared player as the first argument. For an update that switches clips and textures to the player's copy, add the following arguments to the packaging command. The packager repeats the conversion from the earlier data, verifies every retained archive entry and keeps the earlier data checksums for existing players.
+
+```sh
+--player-assets "$previous_final_obb" "$converted_data" "$linux_game/Megabonk_Data" \
+    "$converter/research/texture-study/report.json" "$converter/research/native/libopenbonk_texture.so"
+```
+
+For updates that only repack equivalent data, use `--equivalent-data "$previous_final_obb" "$converted_data"`.
 
 Sign the APK with your Android keystore. An in-place update requires the same signing key as the installed app. To install beside the public APK, add `--test` to `droiddeck.sh` and use a separate output directory. That installation has its own saves, game data and folder permissions.
 
@@ -65,9 +72,9 @@ signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 "$signer" verify --verbose "$personal/OpenBonk-OpenDS.apk"
 ```
 
-On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
+On the handheld, choose **Install from DroidDeck**. Android opens the game folder for approval on first use. If an older DroidDeck build opens the file picker at its home screen, browse to the installed game's `Megabonk_Data` folder in DroidDeck. OpenDS verifies the installed files and prepares them on the device. **Play** becomes available when preparation finishes. The manual ZIP and prepared Android data imports are also available.
 
-The converter reads translated values by table and entry ID from the selected Steam installation, including tables that Unity renamed between exports. The personal APK still carries some inline game textures and animation samples. Its native player also contains compiled game code and metadata. The public Alpha 12 download uses the prepared-data installation. [Pocket Duo install test](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026)
+The personal installer reads translated text, animation samples and texture mipmaps from the player's selected Steam installation. It checks the supported game version before conversion. The Android player still includes compiled game code, its matching IL2CPP metadata and other Unity resources. Public Alpha 12 accepts prepared Android data. [Handheld and Arch checks](DUO-CHECKS.md#personal-installer-from-droiddeck-31-december-2026)
 
 ## Scope of the December 30 audit
 

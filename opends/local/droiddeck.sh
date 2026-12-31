@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 usage() {
-    echo "Usage: $0 PREPARED_GRADLE CONVERTER_GRADLE NEW_DIRECTORY [--test] [--equivalent-data PREVIOUS_OBB CONVERTED_OBB] [--unity-programs BUNDLES CONVERTED_OBB] [--steam-scenes CONVERTED_OBB CONVERTER_ROOT]" >&2
+    echo "Usage: $0 PREPARED_GRADLE CONVERTER_GRADLE NEW_DIRECTORY [--test] [--equivalent-data PREVIOUS_OBB CONVERTED_OBB | --player-assets PREVIOUS_OBB CONVERTED_OBB STEAM_DATA TEXTURE_MANIFEST ENCODER] [--unity-programs BUNDLES CONVERTED_OBB] [--steam-scenes CONVERTED_OBB CONVERTER_ROOT]" >&2
     exit 2
 }
 [[ $# -ge 3 ]] || usage
@@ -22,6 +22,11 @@ while (( $# )); do
         --equivalent-data)
             [[ $# -ge 3 && ${#contract_args[@]} -eq 0 ]] || usage
             contract_args=(--equivalent-data "$(realpath -e "$2")" "$(realpath -e "$3")"); shift 3 ;;
+        --player-assets)
+            [[ $# -ge 6 && ${#contract_args[@]} -eq 0 ]] || usage
+            contract_args=(--player-assets)
+            for input in "${@:2:5}"; do contract_args+=("$(realpath -e "$input")"); done
+            shift 6 ;;
         --unity-programs)
             [[ $# -ge 3 && ${#engine_args[@]} -eq 0 ]] || usage
             engine_args=("$(realpath -e "$2")" "$(realpath -e "$3")"); shift 3 ;;

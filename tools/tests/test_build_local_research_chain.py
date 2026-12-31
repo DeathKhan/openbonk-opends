@@ -14,6 +14,20 @@ spec.loader.exec_module(module)
 
 
 class ResearchChainTests(unittest.TestCase):
+    def test_player_assets_supply_both_plans_before_packaging(self):
+        with tempfile.TemporaryDirectory() as temp:
+            args = self.args(Path(temp))
+            args.player_assets = args.quality_textures = args.partial_rgba = args.localization_cab = True
+            steps = module.commands(args)
+            commands = dict(steps)
+            labels = list(commands)
+            self.assertLess(labels.index('read player clips and textures'), labels.index('individual audio plan'))
+            self.assertIn(str(args.output / 'player-assets/converted.obb'), commands['individual audio plan'])
+            self.assertIn('--whole-clips', commands['animation plan'])
+            self.assertIn(str(args.output / 'player-assets/textures.json'), commands['bind complete player textures'])
+            self.assertIn(str(args.output / 'plans/partial-rgba/template.obb'), commands['localization plan'])
+            self.assertNotIn('partial RGBA plan', labels)
+
     def test_steam_chest_rgba_precedes_plans_and_replaces_manifest(self):
         with tempfile.TemporaryDirectory() as temp:
             args = self.args(Path(temp))

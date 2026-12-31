@@ -10,11 +10,11 @@ From the repository root, run `opends/studio/android/run.sh`. The first build cr
 | --- | --- |
 | `build` | Build and inspect the APK without starting Android. Add `--rebuild` to force the managed export. |
 | `boot` | Start only the dedicated AVD with both displays. |
-| `launch` | Install the last checked APK and matching game data, then use the launcher. |
+| `launch` | Check the current source, rebuild when needed and start the matching player. |
 | `detach` or `attach` | Remove or reconnect the second display on the running AVD. |
-| `verify` | From the title screen, check both displays, detach and restore, open character selection with lower Play and return with lower Back. |
+| `verify` | From the title, check display disconnect and restore, then open Character and Stage. Both put choices on the upper left, the character in the scene on the right and read-only details below. Use the upper Back button to return. |
 
-Run the verification on the default fresh-save layout at the standard resolution. It checks image regions for the logo, the center and side controls, the lower grid and the character screen. It records actual PNGs, a self-contained `review.html` and pass/fail observations under `studio-android/checks/`. It does not simulate a successful purchase or change the player's progression.
+Run the verification with the default Fox profile at the standard resolution. It checks the title on both displays and waits for the camera to reach the approved character size on each picker. It checks the contents of both lower summaries and taps each to verify selection stays on top. The resulting screenshots, pass/fail observations and `review.html` are in `studio-android/checks/`.
 
 The local emulator is `OpenDS_Studio` on `emulator-5586`, package `dev.opends.megabonk.studio`. Display 0 is 1920 × 1080. The lower 1280 × 960 public presentation has a dynamic logical ID for input and a separate SurfaceFlinger ID for captures. Read `display-id` and `display-sf-id` again after each connection. They are removed on detach. The launcher explicitly chooses **Emulator 2D Display** through Settings, so automatic display selection in production is unchanged.
 

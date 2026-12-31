@@ -17,7 +17,7 @@ public final class SteamPlannedTextures {
         int inputSize, outputSize, width, height, mips, sourceFormat, targetFormat, blendUnit = 16; boolean normal, normalRgba, quality; byte[] blend, blendRgba; byte[][] extraChoices;
     }
     private static final class Fragment {
-        Texture texture; String entry, maskedHash, originalHash; byte[] mask; int targetOffset, convertedOffset, size;
+        Texture texture; String entry, maskedHash, originalHash; byte[] mask; boolean whole; int targetOffset, convertedOffset, size;
     }
     // Plans select bytes by bit index. Avoid expensive alternate ETC2 encoding
     // when this mip has no selected bytes for that encoder.
@@ -196,11 +196,17 @@ public final class SteamPlannedTextures {
                     if (partial) {
                         if (fragment.convertedOffset < 0 || fragment.convertedOffset > t.outputSize - fragment.size) throw new IOException("invalid converted offset");
                         fragment.maskedHash = checkedHash(f.getString("masked_sha256")); fragment.originalHash = checkedHash(f.getString("original_sha256"));
-                        try { fragment.mask = Base64.getDecoder().decode(f.getString("mask")); }
-                        catch (IllegalArgumentException e) { throw new IOException("invalid partial mask", e); }
-                        if (fragment.mask.length != (fragment.size + 7) / 8 || ((fragment.size & 7) != 0 && ((fragment.mask[fragment.mask.length - 1] & 255) >>> (fragment.size & 7)) != 0)) throw new IOException("invalid partial mask size");
-                        int count = 0; for (byte b : fragment.mask) count += Integer.bitCount(b & 255);
-                        if (count <= 0 || count != f.getInt("masked_bytes")) throw new IOException("invalid partial mask count");
+                        fragment.whole = f.has("whole");
+                        if (fragment.whole) {
+                            if (!Boolean.TRUE.equals(f.get("whole")) || f.has("mask") || f.has("masked_bytes"))
+                                throw new IOException("invalid complete texture span");
+                        } else {
+                            try { fragment.mask = Base64.getDecoder().decode(f.getString("mask")); }
+                            catch (IllegalArgumentException e) { throw new IOException("invalid partial mask", e); }
+                            if (fragment.mask.length != (fragment.size + 7) / 8 || ((fragment.size & 7) != 0 && ((fragment.mask[fragment.mask.length - 1] & 255) >>> (fragment.size & 7)) != 0)) throw new IOException("invalid partial mask size");
+                            int count = 0; for (byte b : fragment.mask) count += Integer.bitCount(b & 255);
+                            if (count <= 0 || count != f.getInt("masked_bytes")) throw new IOException("invalid partial mask count");
+                        }
                     }
                     position = fragment.convertedOffset + fragment.size; byEntry.computeIfAbsent(fragment.entry, k -> new ArrayList<>()).add(fragment);
                 }
@@ -325,8 +331,13 @@ public final class SteamPlannedTextures {
                                 byte[] old = Arrays.copyOfRange(patched, f.targetOffset, f.targetOffset + f.size), source = new byte[f.size];
                                 if (!hex(sha().digest(old)).equals(f.maskedHash)) throw new IOException("partial template differs");
                                 converted.readFully(source);
-                                for (int i = 0; i < f.size; i++) if ((f.mask[i / 8] & (1 << (i & 7))) != 0) {
-                                    if (old[i] != 0 || source[i] == 0) throw new IOException("invalid partial byte"); old[i] = source[i];
+                                if (f.whole) {
+                                    for (byte oldByte : old) if (oldByte != 0) throw new IOException("complete texture span is not blank");
+                                    old = source;
+                                } else {
+                                    for (int i = 0; i < f.size; i++) if ((f.mask[i / 8] & (1 << (i & 7))) != 0) {
+                                        if (old[i] != 0 || source[i] == 0) throw new IOException("invalid partial byte"); old[i] = source[i];
+                                    }
                                 }
                                 if (!hex(sha().digest(old)).equals(f.originalHash)) throw new IOException("partial texture differs");
                                 System.arraycopy(old, 0, patched, f.targetOffset, f.size);

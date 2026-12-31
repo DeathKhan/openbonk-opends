@@ -52,11 +52,12 @@ fi
 tmp=$(mktemp -d "$studio/.stage.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 rewards=Scripts/Assembly-CSharp/Assets/Scripts/UI/InGame/Rewards
-managed=$(digest opends/unity unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton}.cs "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs unity/OpenBonk/Assets/AndroidSplitLauncher unity/il2cpp-patches tools/refresh-preserved-runtime.py)
-native=$(digest opends/native/{opends_blit.c,survey.c,opends.h} native/lua/{build.sh,megabonk_lua.c,lua-5.4.9.tar.gz} tools/build-android-texture-library.py)
+game_scripts=(unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton,UnlocksFooter,CharacterMenu,MapSelectionUi,MapGenerationController}.cs)
+managed=$(digest opends/unity "${game_scripts[@]}" "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs unity/OpenBonk/Assets/AndroidSplitLauncher unity/il2cpp-patches tools/refresh-preserved-runtime.py)
+native=$(digest opends/native/{opends_blit.c,survey.c,opends.h} native/lua/{build.sh,megabonk_lua.c,lua-5.4.9.tar.gz} tools/{build-android-texture-library,build-etc2-quality-jni}.py)
 java=$(digest opends/panel_art.py opends/android opends/interop opends/stage.sh docs/fonts)
 build="$managed $native $java $seed"
-if [[ -f "$studio/player.apk" && -f "$studio/build.stamp" && $(<"$studio/build.stamp") == "$build" && ${1:-} != --rebuild ]]; then
+if [[ -f "$studio/player.apk" && -f "$studio/build.stamp" && $(<"$studio/build.stamp") == "$build $(sha256sum "$studio/player.apk" | cut -d" " -f1)" && ${1:-} != --rebuild ]]; then
     echo 'Using checked OpenDS x86-64 build.'
     exit 0
 fi
@@ -66,9 +67,7 @@ if [[ ! -f "$studio/native.stamp" || $(<"$studio/native.stamp") != "$native" ]];
     sed -e 's/aarch64-linux-/x86_64-linux-/g' -e '/^"\$compiler" -O2 -I/d' native/lua/build.sh > "$tmp/lua.sh"
     OPENBONK_LUA_OUTPUT="$tmp/out" bash "$tmp/lua.sh" > "$studio/lua.log" 2>&1
     cp "$tmp/out/libmegabonk_lua.so" "$libs/"
-    # Keep source-pin verification. The x86 ETC encoder also calls Dither.
-    sed "s/ROOT = Path(__file__).resolve().parent.parent/ROOT = Path.cwd()/;s/aarch64-linux-/x86_64-linux-/;s/!= 183/!= 62/;s/ARM64/x86_64/g;s/str(source \/ 'ProcessRGB.cpp')/str(source \/ 'Dither.cpp'), str(source \/ 'ProcessRGB.cpp')/" tools/build-android-texture-library.py > "$tmp/texture.py"
-    python3 "$tmp/texture.py" --ndk "$player/NDK" --output "$tmp/libopenbonk_texture.so" > "$studio/texture.log" 2>&1
+    python3 tools/build-etc2-quality-jni.py --target android --android-abi x86_64 --ndk "$player/NDK" --output "$tmp/libopenbonk_texture.so" > "$studio/texture.log" 2>&1
     cp "$tmp/libopenbonk_texture.so" "$libs/"
     # Keep the production scalar tail for every pixel on non-NEON hosts.
     sed '/#include <arm_neon.h>/d;/const uint32x4_t alpha_mask/d;/for (; x + 4 <= width;/,/^        }/d' opends/native/opends_blit.c > "$tmp/blit.c"
@@ -77,7 +76,7 @@ if [[ ! -f "$studio/native.stamp" || $(<"$studio/native.stamp") != "$native" ]];
 fi
 if [[ ! -f "$studio/managed.stamp" || $(<"$studio/managed.stamp") != "$managed" || ${1:-} == --rebuild ]]; then
     echo 'Exporting Unity player and compiling x86-64 IL2CPP'
-    cp unity/OpenBonk/Assets/Scripts/Assembly-CSharp/{OpenBonkLeaderboard,LeaderboardUiNew,UpgradeButton,BetterSetting,AndroidPerformanceSettings,AndroidControllerBindings,EncounterUi,MicrowaveItemButton}.cs "$workspace/Assets/Scripts/Assembly-CSharp/"
+    cp "${game_scripts[@]}" "$workspace/Assets/Scripts/Assembly-CSharp/"
     cp "unity/OpenBonk/Assets/$rewards"/{EncounterData,EffectStat}.cs "$workspace/Assets/$rewards/"
     for file in opends/unity/*.cs; do
         dest="$workspace/Assets/OpenDS"
@@ -114,7 +113,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     for lib in ("unity","main","il2cpp","opends","megabonk_lua","openbonk_texture","game"):
         if z.read(f"lib/x86_64/lib{lib}.so")[:20][18:] != b"\x3e\x00": raise SystemExit(f"Wrong architecture: {lib}")
     meta=z.read("assets/bin/Data/Managed/Metadata/global-metadata.dat")
-    if b'OpenDsRun' not in meta: raise SystemExit("Missing OpenDS managed source")
+    for component in (b'OpenDsRun', b'OpenDsSetupDetailsLayout', b'OpenDsPickerPanel', b'OpenDsSetupNavigation'):
+        if component not in meta:
+            raise SystemExit("Studio APK is missing the current OpenDS player component " + component.decode())
     for path in z.namelist():
         if not path.endswith((".so",".dex","global-metadata.dat")): continue
         data=z.read(path)
@@ -123,5 +124,5 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 PY
 cp "$apk" "$tmp/player.apk"
 mv "$tmp/player.apk" "$studio/player.apk"
-echo "$build" >"$studio/build.stamp"
+printf '%s %s\n' "$build" "$(sha256sum "$studio/player.apk" | cut -d' ' -f1)" >"$studio/build.stamp"
 echo "Built $studio/player.apk"

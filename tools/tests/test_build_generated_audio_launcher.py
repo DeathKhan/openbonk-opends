@@ -388,6 +388,26 @@ class GeneratedAudioBuildTest(unittest.TestCase):
                                     'template_sha256': MODULE.digest(template), 'records': [row]}))
         with self.assertRaises(ValueError): MODULE.verify_textures(template, plan, intermediate, cubemaps=True)
 
+    def test_complete_player_span_accepts_zero_source_bytes_and_rejects_embedded_data(self):
+        template, intermediate, plan = (self.root / n for n in ('blank.obb', 'restored.obb', 'clip.json'))
+        entry = 'assets/bin/Data/sharedassets1.assets.split0'
+        restored = bytes([1, 0, 2])
+        with zipfile.ZipFile(intermediate, 'w') as z:
+            z.writestr(entry, b'x' + restored)
+        def verify(blank, **extra):
+            with zipfile.ZipFile(template, 'w') as z:
+                z.writestr(entry, b'x' + blank)
+            row = dict(entry=entry, target_offset=1, size=3, whole=True,
+                       original_sha256=hashlib.sha256(restored).hexdigest(), masked_sha256=hashlib.sha256(blank).hexdigest())
+            row.update(extra)
+            plan.write_text(json.dumps(dict(schema=1, kind='experimental-animation-fragment-mask',
+                                            template_sha256=MODULE.digest(template), records=[row])))
+            MODULE.verify_animations(template, plan, intermediate)
+        verify(bytes(3))
+        with self.assertRaises(ValueError): verify(restored)
+        with self.assertRaises(ValueError): verify(bytes(3), mask='AA==')
+        with self.assertRaises(ValueError): verify(bytes(3), whole='true')
+
     def test_animation_plan_checks_mask_and_surrounding_bytes(self):
         template, intermediate, plan = (self.root / n for n in ('anim-template.obb', 'anim-intermediate.obb', 'anim.json'))
         entry = 'assets/bin/Data/sharedassets1.assets.split0'

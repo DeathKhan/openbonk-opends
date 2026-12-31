@@ -346,11 +346,16 @@ def verify_animations(template, plan_path, intermediate, partial_rgba=False):
             for row in sorted(grouped[name], key=lambda r: r['target_offset']):
                 start, size = row['target_offset'], row['size']
                 if type(start) is not int or type(size) is not int or start < end or size <= 0 or start + size > len(a): raise ValueError('invalid animation range')
+                if a[end:start] != b[end:start] or hashlib.sha256(a[start:start + size]).hexdigest() != row['masked_sha256'] or hashlib.sha256(b[start:start + size]).hexdigest() != row['original_sha256']:
+                    raise ValueError('animation fragment checksum differs')
+                if 'whole' in row:
+                    if row['whole'] is not True or 'mask' in row or 'masked_bytes' in row or any(a[start:start + size]):
+                        raise ValueError('invalid complete player span')
+                    end = start + size
+                    continue
                 bits = base64.b64decode(row['mask'], validate=True)
                 if (len(bits) != (size + 7) // 8 or (size % 8 and bits[-1] >> (size % 8)) or
                         sum(x.bit_count() for x in bits) != row['masked_bytes'] or row['masked_bytes'] <= 0): raise ValueError('invalid animation mask')
-                if a[end:start] != b[end:start] or hashlib.sha256(a[start:start + size]).hexdigest() != row['masked_sha256'] or hashlib.sha256(b[start:start + size]).hexdigest() != row['original_sha256']:
-                    raise ValueError('animation fragment checksum differs')
                 for i in range(size):
                     if bits[i // 8] & (1 << (i % 8)):
                         if a[start + i] != 0 or b[start + i] == 0: raise ValueError('invalid masked animation byte')

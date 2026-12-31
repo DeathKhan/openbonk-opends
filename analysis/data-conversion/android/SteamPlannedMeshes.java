@@ -11,7 +11,7 @@ import org.json.*;
 public final class SteamPlannedMeshes {
     private static final long MAX_FILE = 1024L * 1024 * 1024, MAX_TOTAL = 256L * 1024 * 1024;
     private static final int MAX_SPLIT = 1024 * 1024, MAX_OBJECT_ENTRY = 32 * 1024 * 1024, MAX_ENTRIES = 20000, MAX_ROWS = 10000;
-    private static final class Fragment { String entry, source, hash, maskedHash, originalHash; byte[] mask; long sourceOffset; int targetOffset, size; }
+    private static final class Fragment { String entry, source, hash, maskedHash, originalHash; byte[] mask; boolean whole; long sourceOffset; int targetOffset, size; }
     private static MessageDigest sha() {
         try { return MessageDigest.getInstance("SHA-256"); } catch (NoSuchAlgorithmException e) { throw new AssertionError(e); }
     }
@@ -97,7 +97,11 @@ public final class SteamPlannedMeshes {
                 int entryLimit = !f.entry.matches(".*\\.split(?:0|[1-9][0-9]*)") ? MAX_OBJECT_ENTRY : MAX_SPLIT;
                 if (!f.entry.matches(pattern) || !sourceHashes.containsKey(f.source) ||
                         f.size <= 0 || f.size > entryLimit || f.targetOffset < 0 || f.targetOffset > entryLimit - f.size || f.sourceOffset < 0 || f.sourceOffset > MAX_FILE - f.size) throw new IOException("invalid mesh fragment");
-                if (animations) {
+                f.whole = animations && row.has("whole");
+                if (f.whole) {
+                    if (!Boolean.TRUE.equals(row.get("whole")) || row.has("mask") || row.has("masked_bytes"))
+                        throw new IOException("invalid complete animation span");
+                } else if (animations) {
                     try { f.mask = Base64.getDecoder().decode(row.getString("mask")); }
                     catch (IllegalArgumentException e) { throw new IOException("invalid animation mask", e); }
                     if (f.mask.length != (f.size + 7) / 8 || ((f.size & 7) != 0 && ((f.mask[f.mask.length - 1] & 255) >>> (f.size & 7)) != 0)) throw new IOException("invalid animation mask size");
@@ -152,14 +156,15 @@ public final class SteamPlannedMeshes {
                             if (animations) {
                                 MessageDigest h = sha(); h.update(patched, f.targetOffset, f.size);
                                 if (!hex(h.digest()).equals(f.maskedHash)) throw new IOException("animation template differs");
-                            } else for (int i = f.targetOffset; i < f.targetOffset + f.size; i++) if (patched[i] != 0) throw new IOException("mesh template not blank");
-                            byte[] sourceBytes = animations ? new byte[f.size] : null;
+                            }
+                            if (!animations || f.whole) for (int i = f.targetOffset; i < f.targetOffset + f.size; i++) if (patched[i] != 0) throw new IOException("mesh template not blank");
+                            byte[] sourceBytes = animations && !f.whole ? new byte[f.size] : null;
                             try (RandomAccessFile source = new RandomAccessFile(files.get(f.source).toFile(), "r")) {
                                 if (f.sourceOffset + f.size > source.length()) throw new IOException("mesh source out of bounds");
                                 source.seek(f.sourceOffset);
-                                if (animations) source.readFully(sourceBytes); else source.readFully(patched, f.targetOffset, f.size);
+                                if (sourceBytes != null) source.readFully(sourceBytes); else source.readFully(patched, f.targetOffset, f.size);
                             }
-                            if (animations) for (int i = 0; i < f.size; i++) if ((f.mask[i / 8] & (1 << (i % 8))) != 0) {
+                            if (sourceBytes != null) for (int i = 0; i < f.size; i++) if ((f.mask[i / 8] & (1 << (i % 8))) != 0) {
                                 if (patched[f.targetOffset + i] != 0 || sourceBytes[i] == 0) throw new IOException("invalid masked animation byte");
                                 patched[f.targetOffset + i] = sourceBytes[i];
                             }

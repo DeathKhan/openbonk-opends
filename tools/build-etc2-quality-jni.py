@@ -21,9 +21,11 @@ QUALITY_HASH = 'ba661f81c69fa4eecb2654afcacb0639617a619d964d6baf2310997c75f4381b
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--target', choices=('host', 'android'), required=True)
+    p.add_argument('--android-abi', choices=('arm64-v8a', 'x86_64'), help='Android ABI (default: arm64-v8a)')
     p.add_argument('--java-home', type=Path); p.add_argument('--ndk', type=Path)
     p.add_argument('--compiler', default='g++'); p.add_argument('--runner'); p.add_argument('--output', required=True, type=Path)
     a = p.parse_args(); out = a.output.expanduser().absolute()
+    if a.android_abi and a.target != 'android': p.error('--android-abi requires an Android target')
     if out.exists() or out.is_symlink() or not out.parent.is_dir(): p.error('output must be new')
     out = out.parent.resolve() / out.name
     if out.is_relative_to(ROOT): p.error('output must be outside the source checkout')
@@ -37,7 +39,8 @@ def main():
     if a.runner and not runner: p.error('runner not found')
     if a.target == 'android':
         if not a.ndk: p.error('Android NDK is required')
-        compiler = a.ndk.expanduser().resolve(strict=True) / 'toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++'
+        triple = 'x86_64' if a.android_abi == 'x86_64' else 'aarch64'
+        compiler = a.ndk.expanduser().resolve(strict=True) / 'toolchains/llvm/prebuilt/linux-x86_64/bin' / (triple + '-linux-android26-clang++')
         if not compiler.is_file() or not os.access(compiler, os.X_OK): p.error('Android compiler missing')
         jni_includes = []
     else:
@@ -55,14 +58,18 @@ def main():
         if not sources: raise ValueError('ETC2 sources missing')
         result = temp / 'libopenbonk_quality.so'
         cmd = ([runner] if runner else []) + [str(compiler), '-std=c++17', '-O2', '-pthread', '-shared', '-fPIC', '-DOPENBONK_JNI', '-Wl,--no-undefined']
-        if a.target == 'android': cmd += ['-static-libstdc++', '-U__ARM_NEON']
+        if a.target == 'android':
+            cmd += ['-static-libstdc++', '-U__ARM_NEON']
+            if a.android_abi == 'x86_64':
+                # Match the scalar ETC block decisions used by the checked ARM and host converters.
+                cmd.append('-mno-sse3')
         cmd += jni_includes + ['-I' + str(pak), '-I' + str(etc / 'Etc'), '-I' + str(etc / 'EtcCodec'),
                                '-I' + str(ROOT / 'third_party/texture2ddecoder-unitycrunch'), str(quality_source),
                                str(ROOT / 'analysis/data-conversion/android/steam_unity_crunch_jni.cpp'),
                                str(pak / 'ProcessRGB.cpp'), str(pak / 'Tables.cpp'), *map(str, sources), '-o', str(result)]
         subprocess.run(cmd, check=True)
         with result.open('rb') as stream: header = stream.read(20)
-        if len(header) != 20 or header[:6] != b'\x7fELF\x02\x01' or struct.unpack_from('<H', header, 18)[0] != (183 if a.target == 'android' else 62):
+        if len(header) != 20 or header[:6] != b'\x7fELF\x02\x01' or struct.unpack_from('<H', header, 18)[0] != (183 if a.target == 'android' and a.android_abi != 'x86_64' else 62):
             raise ValueError('compiler output has unexpected architecture')
         os.link(result, out)
     print('Built experimental ETC2 JNI library:', out, flush=True)

@@ -143,15 +143,24 @@ def commands(a):
         py('experimental Steam chest RGBA', 'experimental-steam-chest-rgba.py', '--steam-data', steam, '--obb', converted, '--manifest', texture_manifest, '--output', out / 'steam-chest-rgba', *water, *ghost)
         converted = out / 'steam-chest-rgba/converted.obb'
         texture_manifest = out / 'steam-chest-rgba/manifest.json'
+    player_assets = getattr(a, 'player_assets', False)
+    if player_assets:
+        py('read player clips and textures', 'player-owned-assets.py', 'prepare', '--steam-data', steam,
+           '--obb', converted, '--manifest', texture_manifest, '--quality-library', hostlib, '--output', out / 'player-assets')
+        converted = out / 'player-assets/converted.obb'
     toolplan('individual audio plan', 'experimental-steam-audio-plan.py', converted, plans / 'audio')
     toolplan('packed audio plan', 'experimental-packed-audio-plan.py', plans / 'audio/template.obb', plans / 'packed')
     toolplan('texture plan', 'experimental-converted-texture-plan.py', plans / 'packed/template.obb', plans / 'texture', '--manifest', texture_manifest, *(['--quality-library', hostlib] if quality else []))
     toolplan('mesh plan', 'experimental-mesh-buffer-plan.py', plans / 'texture/template.obb', plans / 'mesh')
     toolplan('cubemap plan', 'experimental-cubemap-plan.py', plans / 'mesh/template.obb', plans / 'cubemap', '--manifest', out / 'cubemap-study/report.json', '--decoder', decoder, *wrapped)
-    toolplan('animation plan', 'experimental-animation-fragment-plan.py', plans / 'cubemap/template.obb', plans / 'animation', *(['--shared0-fonts'] if getattr(a, 'shared0_fonts', False) else []), *(['--reordered-bindings'] if getattr(a, 'reordered_animation_bindings', False) else []), *(['--neighboring-animation-keys'] if getattr(a, 'neighboring_animation_keys', False) else []))
+    toolplan('animation plan', 'experimental-animation-fragment-plan.py', plans / 'cubemap/template.obb', plans / 'animation', *(['--whole-clips'] if player_assets else []), *(['--shared0-fonts'] if getattr(a, 'shared0_fonts', False) else []), *(['--reordered-bindings'] if getattr(a, 'reordered_animation_bindings', False) else []), *(['--neighboring-animation-keys'] if getattr(a, 'neighboring_animation_keys', False) else []))
     toolplan('exact object plan', 'experimental-exact-object-plan.py', plans / 'animation/template.obb', plans / 'objects', *(['--font-payloads', '--shared0-cubemap'] if getattr(a, 'shared0_fonts', False) else []))
     partial = getattr(a, 'partial_rgba', False)
-    if partial:
+    if player_assets:
+        py('bind complete player textures', 'player-owned-assets.py', 'plan', '--steam-data', steam,
+           '--obb', plans / 'objects/template.obb', '--manifest', out / 'player-assets/textures.json',
+           '--quality-library', hostlib, '--output', plans / 'partial-rgba')
+    elif partial:
         etc2 = ['--etc2-quality-library', hostlib] if getattr(a, 'partial_etc2', False) else []
         small = ['--include-small-etc2'] if getattr(a, 'partial_etc2_small', False) else []
         tiny = ['--include-tiny-etc2'] if getattr(a, 'partial_etc2_tiny', False) else []
@@ -165,8 +174,8 @@ def commands(a):
         extra = ['--extra-etc2'] if getattr(a, 'partial_etc2_extra', False) else []
         py('partial RGBA plan', 'experimental-partial-rgba-plan.py', 'generate', '--steam-data', steam, '--obb', plans / 'objects/template.obb', '--output', plans / 'partial-rgba', *etc2, *small, *tiny, *aliases, *emission1_alias, *normal_rgba, *fast, *blend, *byte, *rgba, *extra)
         py('bind Android partial RGBA plan', 'experimental-partial-rgba-plan.py', 'export-android', '--steam-data', steam, '--template', plans / 'partial-rgba/template.obb', '--plan', plans / 'partial-rgba/plan.json', '--output', plans / 'partial-rgba/android-plan.json', *etc2)
-        if localization:
-            py('localization plan', 'experimental-localization-obb-plan.py', '--steam-data', steam, '--obb', plans / 'partial-rgba/template.obb', '--platform', a.platform, '--output', plans / 'localization', *small_localization)
+    if localization:
+        py('localization plan', 'experimental-localization-obb-plan.py', '--steam-data', steam, '--obb', plans / 'partial-rgba/template.obb', '--platform', a.platform, '--output', plans / 'localization', *small_localization)
     classes = ['SteamPlannedMeshes.java', 'SteamPlannedTextures.java', 'SteamPackedAudio.java', 'SteamGeneratedAudio.java',
                'SteamPlannedObjectsCheck.java', 'SteamPlannedAnimationsCheck.java', 'SteamPlannedCubemapsCheck.java',
                'SteamPlannedMeshesCheck.java', 'SteamPlannedTexturesCheck.java', 'SteamPartialRgbaCheck.java', 'SteamPackedAudioCheck.java', 'SteamGeneratedAudioCheck.java']
@@ -232,6 +241,7 @@ def main():
     p.add_argument('--version-name', help='override the Android package version name')
     p.add_argument('--platform', choices=('linux', 'windows'), default='linux', help='Steam data platform (Windows support is experimental)')
     p.add_argument('--quality-textures', action='store_true', help='experimentally use the high-quality ETC2 encoder for selected textures')
+    p.add_argument('--player-assets', action='store_true', help='read matching complete motion clips and texture mipmaps from the installed game')
     p.add_argument('--normal-fallback', action='store_true', help='experimentally recover RGB normal maps that pass every mip direction check')
     p.add_argument('--normal-block-fallback', action='store_true', help='experimentally substitute individually bounded normal-map blocks; requires --normal-fallback and --partial-etc2-byte')
     p.add_argument('--normal-block-extra', action='store_true', help='try extra ETC2 metrics for bounded normal blocks; requires --normal-block-fallback and --partial-etc2-extra')
@@ -286,6 +296,7 @@ def main():
     a = p.parse_args()
     if a.steam_water_rgba and not a.steam_chest_rgba: p.error('--steam-water-rgba requires --steam-chest-rgba')
     if a.steam_ghost_rgba and not a.steam_chest_rgba: p.error('--steam-ghost-rgba requires --steam-chest-rgba')
+    if a.player_assets and not (a.quality_textures and a.partial_rgba): p.error('--player-assets requires --quality-textures and --partial-rgba')
     if a.localization_cab and not a.partial_rgba: p.error('--localization-cab requires --partial-rgba')
     if a.partial_normal_rgba and not a.partial_rgba: p.error('--partial-normal-rgba requires --partial-rgba')
     if a.localization_small and not a.localization_cab: p.error('--localization-small requires --localization-cab')
