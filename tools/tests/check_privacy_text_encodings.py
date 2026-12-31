@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check that the APK scanner finds text across encodings and block boundaries."""
 import getpass
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -34,6 +35,22 @@ def main():
         assert ('fixture.apk!/username.bin', 'local_username_utf_16_be') in matches
         assert not data['incomplete']
         assert home not in result.stdout and user not in result.stdout
+        nested = io.BytesIO()
+        with zipfile.ZipFile(nested, 'w') as inner:
+            inner.writestr('padding', bytes(33 * 1024 * 1024))
+            inner.writestr('record', marker, compress_type=zipfile.ZIP_DEFLATED)
+        template = 'assets/openbonk-diagnostic/windows/generated-audio-template.openbonk'
+        with zipfile.ZipFile(apk, 'w', zipfile.ZIP_DEFLATED) as outer:
+            outer.writestr(template, nested.getbuffer())
+            outer.writestr('unrelated.zip', nested.getbuffer())
+        nested_report = root / 'nested.json'
+        check = subprocess.run([sys.executable, str(SCANNER), str(apk), str(nested_report),
+                                '--droiddeck-templates'], capture_output=True)
+        assert check.returncode == 2
+        data = json.loads(nested_report.read_text())
+        assert data['nested_archives'] == 1
+        assert any(entry['entry'].endswith(template + '!/record') for entry in data['matches'])
+        assert [entry['entry'] for entry in data['incomplete']] == ['fixture.apk!/unrelated.zip']
     print('UTF-16 and block-boundary checks passed.')
 
 

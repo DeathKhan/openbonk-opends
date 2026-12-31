@@ -26,6 +26,27 @@ The signed check requires a single matching signer, the production ID, a version
 
 ## Personal DroidDeck installer
 
+On the handheld, **Install from DroidDeck** opens the installed game's folder. Approve it once. OpenDS checks the files, prepares the Android data and enables **Play**. The Game tab also accepts a Steam ZIP or a prepared Android import. Saves can be brought across separately with **Sync DroidDeck saves**.
+
+### Build and verify both platforms
+
+On Linux x86-64, install the [build prerequisites](../../docs/BUILD_QUICKSTART.md#prerequisites) and activate the project's Python environment. The following command builds the player and converter together. For this two-platform build, supply compatible Windows and Linux Steam folders. The handheld only needs its own installed copy.
+
+```sh
+python opends/release/droiddeck.py \
+    --game "$linux_game" --windows-game "$windows_game" \
+    --unity "$unity" --assetripper "$ripper" --json-jar "$json_jar" \
+    --keystore "$keystore" --alias "$key_alias" --output "$new_build"
+```
+
+The key alias must belong to your existing Android signing key. Signing prompts for its password. Omit the two signing arguments to create an unsigned APK. Set `OPENDS_GRADLE_JDK` to JDK 17 when overriding Unity's Java installation and `ANDROID_HOME` to the Android SDK. Add `--check` to validate the inputs before starting the build.
+
+The signed result is `installer/OpenBonk-OpenDS-personal.apk` inside the output directory. Its checksum appears alongside it after both Steam inputs reconstruct the expected Android data. The command checks the Duo rendering profile and scans the final libraries and both conversion archives for paths from the build machine. A completed conversion can be reused with `--converter`. Use `--player` for a newer compiled player and `--programs` for previously built Unity post-processing bundles.
+
+This produces a personal APK with the Android-compiled game runtime, its matching metadata and conversion templates. The public APK and the personal installer have different first-run requirements.
+
+### Individual build stages
+
 Start with the OpenDS checkout, Python environment and staging step in the [Linux setup guide](../../docs/BUILD_QUICKSTART.md#build). Set `linux_game` and `windows_game` to the Steam install folders containing `Megabonk_Data`. Set `ripper`, `unity` and `json_jar` to the tools listed under [prerequisites](../../docs/BUILD_QUICKSTART.md#prerequisites). Choose four new directories outside the checkout for `converter`, `prepared`, `engine` and `personal`.
 
 To check the inputs before the long export, add `--check` to the first converter command. When Gradle needs to fetch missing dependencies, add `--gradle-online` to the build.

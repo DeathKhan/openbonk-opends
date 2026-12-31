@@ -115,7 +115,8 @@ tools=${OPENDS_BUILD_TOOLS:-${ANDROID_HOME:-$HOME/Android/sdk}/build-tools/36.0.
         org.gradle.launcher.GradleMain --offline --no-daemon :launcher:assembleRelease -x :unityLibrary:BuildIl2CppTask
 )
 apk="$out/OpenDS-DroidDeck-personal-unsigned.apk"
-"$tools/zipalign" -P 16 4 "$project/launcher/build/outputs/apk/release/launcher-release-unsigned.apk" "$apk"
+python3 opends/release/clean_paths.py "$project/launcher/build/outputs/apk/release/launcher-release-unsigned.apk" "$out/clean-raw.apk"
+"$tools/zipalign" -P 16 4 "$out/clean-raw.apk" "$apk"
 if [[ $duo_profile == true ]]; then
     python3 opends/release/check_duo_profile.py "$apk"
 fi

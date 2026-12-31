@@ -16,6 +16,10 @@ MAX_TOTAL = 1024 * 1024 * 1024
 MAX_NESTED = 32 * 1024 * 1024
 MAX_ENTRIES = 3000
 MAX_DEPTH = 3
+CONVERTER_TEMPLATES = {
+    'assets/openbonk-diagnostic/generated-audio-template.openbonk',
+    'assets/openbonk-diagnostic/windows/generated-audio-template.openbonk',
+}
 EMAIL_PATTERN = re.compile(rb'(?i)(?<![a-z0-9._%+-])[a-z0-9][a-z0-9._%+-]{1,63}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,24}(?![a-z0-9._%+-])')
 SCRUBBED_OBB_SHA = '29af2d72a6982f2cf8905020498127a384a467ef1c56ddeb57dd80e17961055c'
 MASKED_OBB_SHAS = {'d1cd0e69e2690cb7e289962c5646a4aa3ef3b9b1a60e1838c4e4edf8bbb83431',
@@ -31,6 +35,7 @@ def main():
     parser.add_argument('--steam-cloud-root', type=Path, help='optional local Steam CloudDir, to search for its unique nonzero account ID')
     parser.add_argument('--search-local-username', action='store_true', help='also search for the exact local username (may produce false positives)')
     parser.add_argument('--count-email-patterns', action='store_true', help='count scanned files with ASCII email-like patterns without recording values')
+    parser.add_argument('--droiddeck-templates', action='store_true', help='inspect both full-size DroidDeck conversion archives')
     args = parser.parse_args()
     if not args.apk.is_file() or args.report.exists() or args.report.is_symlink() or not args.report.parent.is_dir():
         parser.error('APK must exist and report must be a new file in an existing directory')
@@ -63,9 +68,10 @@ def main():
             for encoding in ('utf-16-le', 'utf-16-be'):
                 needles[key + '_' + encoding.replace('-', '_')] = text.encode(encoding)
     keep = max(max(map(len, needles.values())) - 1, 512 if args.count_email_patterns else 0)
+    total_limit = MAX_TOTAL + (512 * BLOCK if args.droiddeck_templates else 0)
     result = {'apk_sha256': None, 'entries_scanned': 0, 'nested_archives': 0, 'bytes_scanned': 0,
               'search_kinds': sorted(needles),
-              'matches': [], 'expected_scrubbed_entries': [], 'masked_crc_entries': [], 'incomplete': [], 'limits': {'bytes': MAX_TOTAL, 'nested_entry_bytes': MAX_NESTED, 'entries': MAX_ENTRIES, 'depth': MAX_DEPTH},
+              'matches': [], 'expected_scrubbed_entries': [], 'masked_crc_entries': [], 'incomplete': [], 'limits': {'bytes': total_limit, 'nested_entry_bytes': MAX_NESTED, 'entries': MAX_ENTRIES, 'depth': MAX_DEPTH},
               'scope': 'Exact byte matches, including UTF-16 for selected text; not a complete privacy or rights audit.'}
     if args.count_email_patterns:
         result['email_pattern_files'] = {'outer': 0, 'nested': 0}
@@ -78,14 +84,17 @@ def main():
                 return '[entry name contains searched data]'
         return name
 
-    def scan(label, stream, size, allow_nested):
-        tail = b''; collected = bytearray() if allow_nested and size <= MAX_NESTED else None; first = True; zip_like = False; found = set(); email_found = False
+    if args.droiddeck_templates:
+        result['limits']['droiddeck_template_bytes'] = 96 * BLOCK
+
+    def scan(label, stream, size, allow_nested, nested_limit=MAX_NESTED):
+        tail = b''; collected = bytearray() if allow_nested and size <= nested_limit else None; first = True; zip_like = False; found = set(); email_found = False
         while True:
             chunk = stream.read(BLOCK)
             if not chunk:
                 break
             result['bytes_scanned'] += len(chunk)
-            if result['bytes_scanned'] > MAX_TOTAL:
+            if result['bytes_scanned'] > total_limit:
                 raise ValueError('total scan size exceeds limit')
             sample = tail + chunk
             if args.count_email_patterns and not email_found and EMAIL_PATTERN.search(sample):
@@ -145,7 +154,9 @@ def main():
                 continue
             try:
                 with z.open(item) as stream:
-                    nested, zip_like = scan(child, stream, item.file_size, depth < MAX_DEPTH)
+                    limit = (96 * BLOCK if args.droiddeck_templates and depth == 0
+                             and item.filename in CONVERTER_TEMPLATES else MAX_NESTED)
+                    nested, zip_like = scan(child, stream, item.file_size, depth < MAX_DEPTH, limit)
                 if zip_like and nested is None:
                     result['incomplete'].append({'entry': safe_name(child), 'reason': 'nested size or depth limit'})
                 if nested is not None:
