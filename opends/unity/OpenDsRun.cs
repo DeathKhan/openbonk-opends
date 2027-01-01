@@ -208,11 +208,52 @@ namespace OpenDS
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Low-RAM devices (e.g. 1 GB RG DS Plus with GammaOS): halve GPU texture mip level
+            // and drop real-time shadows so the game stays well under the OOM threshold.
+            bool lowRam = SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 1600;
+            if (lowRam)
+            {
+                QualitySettings.globalTextureMipmapLimit = 1;
+                QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
+            }
+            UnloadUnusedCjkAtlases();
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, __) =>
+            {
+                UnloadUnusedCjkAtlases();
+                if (lowRam) Resources.UnloadUnusedAssets();
+            };
+#endif
             if (!SystemInfo.supportsAsyncGPUReadback) return;
             var root = new GameObject("OpenDS");
             DontDestroyOnLoad(root);
             root.AddComponent<OpenDsRun>();
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // BootScene loads 86 CJK NotoSans SDF font atlases (~90 MB) unconditionally.
+        // Unload unused CJK atlases unless the active system/game language needs them;
+        // Unity reloads them on demand if the player switches to CJK later.
+        private static void UnloadUnusedCjkAtlases()
+        {
+            var lang = Application.systemLanguage;
+            bool keepKr = lang == SystemLanguage.Korean;
+            bool keepJp = lang == SystemLanguage.Japanese;
+            bool keepZh = lang == SystemLanguage.Chinese || lang == SystemLanguage.ChineseSimplified || lang == SystemLanguage.ChineseTraditional;
+            foreach (var tex in Resources.FindObjectsOfTypeAll<Texture2D>())
+            {
+                if (!tex) continue;
+                string n = tex.name;
+                if (n == null || !n.StartsWith("NotoSans", System.StringComparison.Ordinal)) continue;
+                if ((!keepKr && n.StartsWith("NotoSansKR", System.StringComparison.Ordinal)) ||
+                    (!keepJp && n.StartsWith("NotoSansJP", System.StringComparison.Ordinal)) ||
+                    (!keepZh && (n.StartsWith("NotoSansTC", System.StringComparison.Ordinal) || n.StartsWith("NotoSansSC", System.StringComparison.Ordinal))))
+                {
+                    Resources.UnloadAsset(tex);
+                }
+            }
+        }
+#endif
 
         // A queued reward may reuse both the very same view and identical
         // labels. Retire all previous commands immediately at the boundary.

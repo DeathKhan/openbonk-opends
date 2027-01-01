@@ -11,8 +11,9 @@ final class DirectUnitySerializedFile {
 
     static final int CLASS_SHADER = 48;
     static final int CLASS_TEXTURE2D = 28;
-    static final int CLASS_CUBEMAP = 89;
     static final int CLASS_COMPUTE_SHADER = 72;
+    static final int CLASS_AUDIO_CLIP = 83;
+    static final int CLASS_CUBEMAP = 89;
     static final int CLASS_MONO_BEHAVIOUR = 114;
     static final int CLASS_MONO_SCRIPT = 115;
 

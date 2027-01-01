@@ -20,7 +20,7 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
     static final String GGM_PARTS_ASSET = DIRECT_ROOT + "android-ggm-parts.bin";
     static final String SCRIPTS_ASSET = DIRECT_ROOT + "android-scripts.txt";
     static final String MARKER_ENTRY = "opends-direct-obb.marker";
-    static final String MARKER_VALUE = "OPENDS_DIRECT_OBB_V4";
+    static final String MARKER_VALUE = "OPENDS_DIRECT_OBB_V5";
 
     private static final String[] ASSET_FILES = {
         "level0", "level1", "level2", "level3", "level4",
@@ -219,6 +219,11 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
                                             }
                                         }
                                     }
+                                } else if (o.classId == DirectUnitySerializedFile.CLASS_AUDIO_CLIP) {
+                                    byte[] rawObj = sf.readObjectData(raf, o);
+                                    if (optimizeAudioClipLoadType(rawObj)) {
+                                        o.data = rawObj;
+                                    }
                                 } else if (o.classId == DirectUnitySerializedFile.CLASS_COMPUTE_SHADER) {
                                     byte[] rawObj = sf.readObjectData(raf, o);
                                     int[] p = {0};
@@ -416,6 +421,48 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
         o.spillSize = out.length;
         spillRaf.write(out);
         o.data = null;
+    }
+
+    /**
+     * Prevents Unity from decompressing ~686 MB of music and long SFX into RAM on load.
+     * Music/ambience (>= 10s) streams directly from the ZIP_STORED .resource in the OBB (~0 MB RAM);
+     * medium SFX (>= 256 KB PCM) stays CompressedInMemory (~10x smaller); short SFX stays DecompressOnLoad.
+     */
+    private static boolean optimizeAudioClipLoadType(byte[] raw) {
+        if (raw.length < 56) return false;
+        int[] p = {0};
+        DirectUnitySerializedFile.readAlignedString(raw, p); // m_Name
+        int q = p[0];
+        if (q + 48 > raw.length) return false;
+        ByteBuffer b = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN);
+        int loadType = b.getInt(q);
+        if (loadType != 0) return false; // already CompressedInMemory or Streaming
+        int channels = b.getInt(q + 4);
+        int frequency = b.getInt(q + 8);
+        int bitsPerSample = b.getInt(q + 12);
+        float length = b.getFloat(q + 16);
+        if (channels <= 0 || frequency <= 0 || length <= 0f) return false;
+
+        // Verify clip is backed by a .resource stream before switching away from DecompressOnLoad.
+        int[] rp = {q + 32};
+        if (rp[0] + 4 > raw.length) return false;
+        DirectUnitySerializedFile.readAlignedString(raw, rp); // m_Resource.m_Source
+        if (rp[0] + 16 > raw.length) return false;
+        long rSize = b.getLong(rp[0] + 8);
+        if (rSize <= 0L) return false;
+
+        double pcmBytes = (double) channels * frequency * Math.max(1, bitsPerSample / 8) * length;
+        if (length >= 10.0f) {
+            b.putInt(q, 2);      // m_LoadType = Streaming
+            raw[q + 28] = 0;     // m_PreloadAudioData = false
+            return true;
+        }
+        if (pcmBytes >= 256.0 * 1024.0) {
+            b.putInt(q, 1);      // m_LoadType = CompressedInMemory
+            raw[q + 29] = 1;     // m_LoadInBackground = true
+            return true;
+        }
+        return false;
     }
 
     private static void swapShaderPreservingTail(DirectUnitySerializedFile.ObjectEntry o, byte[] cleanHead, int extCount) {
