@@ -60,7 +60,7 @@ namespace OpenDS
         private GameObject cueRoot;
         private Component cueOwner;
         private TMP_Text cueTitle;
-        private static Sprite borderSprite, buttonSprite;
+        private static Sprite borderSprite;
         private static bool spritesLoaded;
 
         internal OpenDsOfferMask()
@@ -76,7 +76,6 @@ namespace OpenDS
             {
                 if (!s) continue;
                 if (s.name == "BorderOnly" && !borderSprite) borderSprite = s;
-                else if (s.name == "MyButtonNew" && !buttonSprite) buttonSprite = s;
             }
         }
 
@@ -132,8 +131,7 @@ namespace OpenDS
             box.offsetMin = box.offsetMax = Vector2.zero;
 
             var bg = cueRoot.AddComponent<Image>();
-            bg.color = new Color32(24, 41, 35, 240);
-            if (buttonSprite) { bg.sprite = buttonSprite; bg.type = Image.Type.Sliced; }
+            bg.color = new Color32(22, 34, 30, 255);
             bg.raycastTarget = false;
 
             var borderObj = new GameObject("Border", typeof(RectTransform));

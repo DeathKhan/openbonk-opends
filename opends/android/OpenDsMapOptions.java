@@ -8,7 +8,7 @@ final class OpenDsMapOptions {
     private OpenDsMapOptions(){}
     static void load(OpenDsRoute r,SharedPreferences p) {
         r.profile=Math.min(3,Math.max(0,p.getInt("mapProfile",0)));
-        r.northUp=p.getBoolean("mapNorthUp",false);
+        r.northUp=p.getBoolean("mapNorthUp",true);
         r.autoBossZoom=p.getBoolean("mapBossZoom",true);
         r.onPreference=()->p.edit().putInt("mapProfile",r.profile)
                 .putBoolean("mapNorthUp",r.northUp).putBoolean("mapBossZoom",r.autoBossZoom)

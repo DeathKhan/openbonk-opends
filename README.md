@@ -2,9 +2,9 @@
 
 Play Megabonk on the upper screen. Track a chest on the map below, then compare your next upgrade while your inventory stays in view. OpenDS is a dual-screen Android edition of [OpenBonk](https://github.com/martin2844/OpenBonk).
 
-[**Download Alpha 22 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.22/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.22) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
+[**Download Alpha 23 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.23/OpenBonk-OpenDS.apk) · [Release notes and checksum](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.23) · [See both screens](https://deathkhan.github.io/openbonk-opends/)
 
-The Alpha 22 public APK runs on ARM64 Android and installs directly from your **DroidDeck** copy of Megabonk on-device — no PC build required. It also accepts a prepared Megabonk `.obb` or `OpenBonk-data.zip`. DualKit is optional.
+The Alpha 23 public APK runs on ARM64 Android and installs directly from your **DroidDeck** copy of Megabonk on-device — no PC build required. It also accepts a prepared Megabonk `.obb` or `OpenBonk-data.zip`. DualKit is optional.
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest combat with enemies approaching on the upper screen"><br>
@@ -18,18 +18,18 @@ The Alpha 22 public APK runs on ARM64 Android and installs directly from your **
 **With DroidDeck (recommended):**
 
 1. Install Megabonk from your Steam library in **DroidDeck**.
-2. Install the [Alpha 22 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.22/OpenBonk-OpenDS.apk) and open the **Game** tab.
+2. Install the [Alpha 23 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.23/OpenBonk-OpenDS.apk) and open the **Game** tab.
 3. Tap **Install from DroidDeck** and approve the game folder once. OpenDS converts your Steam files on-device (preserving full mipmaps, distance fog and GPU-instanced Vulkan shaders). When **Game files: ready** appears, press **Play**. You can play offline.
 
 **With a prepared Android file:** copy your compatible `.obb` or `OpenBonk-data.zip` to **Downloads**, tap **Import prepared Android data**, and press **Play** once ready.
 
-<img src="docs/shots/alpha21-game.png" width="720" alt="Alpha 22 Game tab showing Data ready from DroidDeck and Play enabled">
+<img src="docs/shots/alpha21-game.png" width="720" alt="Alpha 23 Game tab showing Data ready from DroidDeck and Play enabled">
 
-*The Alpha 22 Game tab after installing from DroidDeck.* [Setup and troubleshooting](https://deathkhan.github.io/openbonk-opends/install/opends.html) · [Bring over a DroidDeck save](#keep-your-progress)
+*The Alpha 23 Game tab after installing from DroidDeck.* [Setup and troubleshooting](https://deathkhan.github.io/openbonk-opends/install/opends.html) · [Bring over a DroidDeck save](#keep-your-progress)
 
 ## Character, stage and pause
 
-| In Alpha 22 | Upper screen | Lower screen |
+| In Alpha 23 | Upper screen | Lower screen |
 | --- | --- | --- |
 | Title | Centered Megabonk logo and animated tagline over the live Forest scene. | **Quest progress** dashboard with live progress bars, **Play**, **Quests** and **Menu**. |
 | Character | Choose a portrait, skin or hat on the left (square 1:1 portraits). Your character stays in view on the right. | Read their weapon, passive ability and records, or the requirement for a locked character. |
@@ -116,7 +116,7 @@ Close the game and open the **Game** tab in the launcher.
 
 - **Copy progress between DroidDeck and OpenDS.** Under **Save profile**, choose **Sync DroidDeck saves**. Grant access to Megabonk’s **Saves** folder. **Import from DroidDeck** brings that progress into OpenDS. **Export to DroidDeck** sends OpenDS progress the other way. You confirm each transfer. [Folder selection, conflicts and backups](https://deathkhan.github.io/openbonk-opends/install/opends.html#droiddeck-saves).
 - **Move between OpenDS installations.** Choose **Export profile** and keep the ZIP outside the app. Back up any destination profile first, then choose **Import profile ZIP** in the new launcher. Import replaces the selected account’s progress at the next launch. Check your unlocks before removing the earlier installation.
-- **Update this installation.** Choose **Updates → Check for updates**, or install the [Alpha 22 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.22/OpenBonk-OpenDS.apk) over the current version.
+- **Update this installation.** Choose **Updates → Check for updates**, or install the [Alpha 23 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.23/OpenBonk-OpenDS.apk) over the current version.
 
 OpenDS also offers its own Steam Cloud sign-in. Cloud sync starts off for new profiles.
 

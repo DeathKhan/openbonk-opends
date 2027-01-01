@@ -96,7 +96,7 @@ final class RouteTest {
         check(OpenDsCatalog.visible(all,7,chosen).equals(Arrays.asList(0,3)));
         check(OpenDsCatalog.visible(all,4,chosen).size()==4);
         OpenDsRoute camera=new OpenDsRoute();
-        check(!camera.northUp && camera.profile==0 && camera.cameraFlags()==0);
+        check(camera.northUp && camera.profile==0 && camera.cameraFlags()==0);
         camera.boss(true);
         check(Math.abs(camera.zoom-1f/1.55f)<.001f && camera.cameraFlags()==8);
         camera.boss(false);

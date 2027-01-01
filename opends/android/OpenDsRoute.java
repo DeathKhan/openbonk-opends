@@ -51,7 +51,7 @@ final class OpenDsRoute {
     }
     volatile int profile;
     volatile boolean autoBossZoom=true;
-    boolean northUp,boss,manualZoom;
+    boolean northUp = true, boss, manualZoom;
     Runnable onPreference;
     volatile float zoom=1;
     float preferredZoom=1,panX,panY,markerScale=1;
