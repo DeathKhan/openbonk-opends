@@ -766,8 +766,10 @@ namespace OpenDS
                 }
                 // Scrolling a large grid can put tiles outside the upper viewport.
                 // Browsing those tiles only changes focus. Purchases always need a live hit.
+                // On CharacterMenu, upper owns input; a toast popup over a locked portrait must not drop it.
                 bool browse = InUnlocks && root == main.tabUnlocks.transform && GridEntry(b);
-                bool reachable = browse ? b.isActiveAndEnabled :
+                bool heroTile = root is CharacterMenu && b.GetComponent<MyButtonCharacter>();
+                bool reachable = (browse || heroTile) ? b.isActiveAndEnabled :
                     (root is MicrowaveUi && b.GetComponentInParent<MicrowaveItemButton>()) ?
                     b.isActiveAndEnabled && b.IsInteractable() : Accessible(b);
                 if (!reachable) continue;

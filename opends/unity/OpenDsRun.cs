@@ -175,7 +175,7 @@ namespace OpenDS
             if (!suspended && running && host != null && choices.HasSetup && host.Call<bool>("isPresenting")) {
                 offers.Restore();
                 if (choices.PresentSetup(host.Call<int>("drawnSetup"), setup)) {
-                    setupDeadline=Time.unscaledTime+.35f;
+                    setupDeadline=Time.unscaledTime+1f;
                     return;
                 }
                 if (Time.unscaledTime < setupDeadline && choices.KeepingDetails(setup)) {

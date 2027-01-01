@@ -83,9 +83,10 @@ namespace OpenDS
             out bool unlocked, out bool purchased)
         {
             focused = unlocked = purchased = false;
-            if (!Valid(tile)) return "";
-            var data = tile.characterData;
+            if (!tile || !tile.isActiveAndEnabled || !SaveManager.Instance || SaveManager.Instance.progression == null) return "";
             focused = Focused(menu) == tile;
+            var data = tile.characterData;
+            if (!data || !data.isEnabled) return focused ? "???\n\n\n\n\n\n\n" : "";
             unlocked = MyAchievements.IsUnlocked(data, out string requirements);
             purchased = unlocked && MyAchievements.IsPurchased(data);
             bool hidden = !unlocked && data.IsBlackedOutInCharacterSelectionScreen();
