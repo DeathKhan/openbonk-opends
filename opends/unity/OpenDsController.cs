@@ -90,7 +90,7 @@ namespace OpenDS
                 obj.transform.SetParent(transform, false);
                 extra = obj.AddComponent<Camera>();
                 extra.enabled = false;
-                int mapSide = Screen.width <= 800 ? 256 : 512;
+                int mapSide = Screen.width <= 1024 ? 256 : 512;
                 surface = new RenderTexture(mapSide, mapSide, 16, RenderTextureFormat.ARGB32);
                 surface.name = "OpenDS map";
                 if (!surface.Create()) throw new InvalidOperationException("Map texture unavailable");

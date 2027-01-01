@@ -2,7 +2,7 @@
 
 Dual-screen Android port of Megabonk, based on [OpenBonk](https://github.com/martin2844/OpenBonk). Play up top while your live map, route planner, menus, and upgrade choices run on the lower screen.
 
-[**Download Alpha 29 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.29/OpenBonk-OpenDS.apk) · [Release notes & SHA-256](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.29) · [Website](https://deathkhan.github.io/openbonk-opends/)
+[**Download Alpha 30 APK**](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.30/OpenBonk-OpenDS.apk) · [Release notes & SHA-256](https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.30) · [Website](https://deathkhan.github.io/openbonk-opends/)
 
 <p align="center">
   <img src="docs/shots/run-top.png" width="600" alt="Forest run on upper screen"><br>
@@ -14,7 +14,7 @@ Dual-screen Android port of Megabonk, based on [OpenBonk](https://github.com/mar
 **From DroidDeck (recommended):**
 
 1. Install Megabonk from Steam in **DroidDeck**.
-2. Install the [Alpha 29 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.29/OpenBonk-OpenDS.apk) and open the **Game** tab.
+2. Install the [Alpha 30 APK](https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.30/OpenBonk-OpenDS.apk) and open the **Game** tab.
 3. Tap **Install from DroidDeck**, approve Megabonk's folder, wait ~15–20 seconds for conversion, and press **Play**.
 
 **Manual import:** Copy a compatible `.obb` or `OpenBonk-data.zip` to **Downloads** and use **Import prepared Android data** (or zip your PC `Megabonk_Data` folder and use **Megabonk game files ZIP**).

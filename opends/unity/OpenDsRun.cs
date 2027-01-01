@@ -209,18 +209,17 @@ namespace OpenDS
         private static void Install()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            // Low-RAM devices (e.g. 1 GB RG DS Plus with GammaOS): halve GPU texture mip level
-            // and drop real-time shadows so the game stays well under the OOM threshold.
+            // Low-RAM devices (e.g. 1 GB RG DS Plus with GammaOS): disable real-time shadows
+            // for Mali-G52 GPU headroom and unload unused assets on scene changes.
             bool lowRam = SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 1600;
             if (lowRam)
             {
-                QualitySettings.globalTextureMipmapLimit = 1;
                 QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
             }
-            UnloadUnusedCjkAtlases();
+            UnloadUnusedFontAssets();
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, __) =>
             {
-                UnloadUnusedCjkAtlases();
+                UnloadUnusedFontAssets();
                 if (lowRam) Resources.UnloadUnusedAssets();
             };
 #endif
@@ -231,25 +230,32 @@ namespace OpenDS
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-        // BootScene loads 86 CJK NotoSans SDF font atlases (~90 MB) unconditionally.
-        // Unload unused CJK atlases unless the active system/game language needs them;
-        // Unity reloads them on demand if the player switches to CJK later.
-        private static void UnloadUnusedCjkAtlases()
+        // BootScene loads 86 CJK/Thai NotoSans SDF font atlases (~92 MB) and ~29 MB of raw CJK TTFs.
+        // Unload unused non-active language font assets; Unity reloads them on demand if switched.
+        private static void UnloadUnusedFontAssets()
         {
             var lang = Application.systemLanguage;
             bool keepKr = lang == SystemLanguage.Korean;
             bool keepJp = lang == SystemLanguage.Japanese;
             bool keepZh = lang == SystemLanguage.Chinese || lang == SystemLanguage.ChineseSimplified || lang == SystemLanguage.ChineseTraditional;
-            foreach (var tex in Resources.FindObjectsOfTypeAll<Texture2D>())
+            bool keepTh = lang == SystemLanguage.Thai;
+            UnloadFontType<Texture2D>(keepKr, keepJp, keepZh, keepTh);
+            UnloadFontType<Font>(keepKr, keepJp, keepZh, keepTh);
+        }
+
+        private static void UnloadFontType<T>(bool keepKr, bool keepJp, bool keepZh, bool keepTh) where T : UnityEngine.Object
+        {
+            foreach (var obj in Resources.FindObjectsOfTypeAll<T>())
             {
-                if (!tex) continue;
-                string n = tex.name;
+                if (!obj) continue;
+                string n = obj.name;
                 if (n == null || !n.StartsWith("NotoSans", System.StringComparison.Ordinal)) continue;
                 if ((!keepKr && n.StartsWith("NotoSansKR", System.StringComparison.Ordinal)) ||
                     (!keepJp && n.StartsWith("NotoSansJP", System.StringComparison.Ordinal)) ||
-                    (!keepZh && (n.StartsWith("NotoSansTC", System.StringComparison.Ordinal) || n.StartsWith("NotoSansSC", System.StringComparison.Ordinal))))
+                    (!keepZh && (n.StartsWith("NotoSansTC", System.StringComparison.Ordinal) || n.StartsWith("NotoSansSC", System.StringComparison.Ordinal))) ||
+                    (!keepTh && n.StartsWith("NotoSansThai", System.StringComparison.Ordinal)))
                 {
-                    Resources.UnloadAsset(tex);
+                    Resources.UnloadAsset(obj);
                 }
             }
         }

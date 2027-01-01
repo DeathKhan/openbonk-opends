@@ -16,10 +16,6 @@
 #include <stdint.h>
 #include <string.h>
 
-static inline uint8_t clamp_u8(int v) {
-    return (uint8_t)(v < 0 ? 0 : (v > 255 ? 255 : v));
-}
-
 static inline void set_bits_lo(uint64_t *lo, uint64_t *hi, int bitpos, int count, uint64_t val) {
     uint64_t mask = (count >= 64) ? ~0ULL : ((1ULL << count) - 1ULL);
     val &= mask;
