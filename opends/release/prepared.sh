@@ -59,7 +59,7 @@ boot = Path(sys.argv[4])
 if sys.argv[5] == '--duo-rendering':
     cfg = boot.read_text()
     cfg = re.sub(r"(?m)^gfx-disable-mt-rendering=1$", "gfx-disable-mt-rendering=0", cfg)
-    for k, v in (("job-worker-count", "3"), ("background-job-worker-count", "2")):
+    for k, v in (("job-worker-count", "3"), ("background-job-worker-count", "2"), ("gc-max-time-slice", "3")):
         if not re.search(rf"(?m)^{re.escape(k)}=", cfg):
             if cfg and not cfg.endswith("\n"):
                 cfg += "\n"

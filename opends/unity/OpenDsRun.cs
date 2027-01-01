@@ -110,8 +110,10 @@ namespace OpenDS
         }
         private void PresentWindows()
         {
-            var level = !suspended && running && host != null ? OpenDsChoices.OpeningLevel() : null;
-            if (!level || !host.Call<bool>("isPresenting")) pendingLevel = null;
+            bool active = !suspended && running && host != null;
+            bool presentingHost = active && host.Call<bool>("isPresenting");
+            var level = active ? OpenDsChoices.OpeningLevel() : null;
+            if (!level || !presentingHost) pendingLevel = null;
             else {
                 bool drawn = choices.HasLevel && choices.PresentedLevel(host.Call<int>("drawnOffer")) == level;
                 if (drawn || pendingLevel != level) {
@@ -130,8 +132,8 @@ namespace OpenDS
                     return;
                 }
             }
-            var chest = !suspended && running && host != null ? OpenDsChoices.OpeningChest() : null;
-            if (!chest || !host.Call<bool>("isPresenting")) pendingChest = null;
+            var chest = active ? OpenDsChoices.OpeningChest() : null;
+            if (!chest || !presentingHost) pendingChest = null;
             else {
                 // Reserve the footer before ShowOpenButton, through the roll,
                 // and again when Take appears. Only rendered tokens accept input.
@@ -152,8 +154,8 @@ namespace OpenDS
                     return;
                 }
             }
-            var decision = !suspended && running && host != null ? OpenDsChoices.OpeningDecision() : null;
-            if (!decision || !host.Call<bool>("isPresenting")) { pendingDecision=null;decisionGate=default; }
+            var decision = active ? OpenDsChoices.OpeningDecision() : null;
+            if (!decision || !presentingHost) { pendingDecision=null;decisionGate=default; }
             else {
                 if (pendingDecision!=decision) {
                     pendingDecision=decision;
@@ -166,13 +168,13 @@ namespace OpenDS
                     setup.Restore();offers.PresentDecision(decision);return;
                 }
             }
-            var opening = !suspended && running && host != null ? OpenDsChoices.OpeningSetup() : null;
+            var opening = active ? OpenDsChoices.OpeningSetup() : null;
             if (opening != setupOwner) {
                 setupOwner=opening;
                 setupDeadline=Time.unscaledTime+1.25f;
                 if (opening) nextCheck=nextPage=0;
             }
-            if (!suspended && running && host != null && choices.HasSetup && host.Call<bool>("isPresenting")) {
+            if (presentingHost && choices.HasSetup) {
                 offers.Restore();
                 if (choices.PresentSetup(host.Call<int>("drawnSetup"), setup)) {
                     setupDeadline=Time.unscaledTime+1f;
@@ -186,7 +188,7 @@ namespace OpenDS
             if (opening && OpenDsChoices.Language && choices.Title=="Language" && choices.Tokens.Length>0 &&
                 host.Call<int>("drawnSetup")==choices.Tokens[0])
                 setupDeadline=Time.unscaledTime+1.25f;
-            bool presenting=opening && host.Call<bool>("isPresenting");
+            bool presenting=opening && presentingHost;
             bool starting=titleStartup.Reserve(presenting,opening,Time.unscaledTime);
             if (opening && Time.unscaledTime<setupDeadline && (presenting || (starting && !OpenDsChoices.UpperOwnsSetup(opening)))) {
                 offers.Restore();

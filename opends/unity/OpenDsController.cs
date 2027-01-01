@@ -61,7 +61,7 @@ namespace OpenDS
         // Wide views are rendered only at the panel cadence, into a private target.
         public Camera extraSource;
         public float extraCoverage = 3f;
-        private Camera extra;
+        private Camera extra, extraCopiedSource;
         private RenderTexture surface;
         private bool failed;
         private int width, height;
@@ -76,6 +76,7 @@ namespace OpenDS
             if (extra) { extra.targetTexture = null; Destroy(extra.gameObject); }
             if (surface) { surface.Release(); Destroy(surface); }
             extra = null;
+            extraCopiedSource = null;
             surface = null;
             failed = false;
             _nextTickTime = 0;
@@ -89,22 +90,29 @@ namespace OpenDS
                 obj.transform.SetParent(transform, false);
                 extra = obj.AddComponent<Camera>();
                 extra.enabled = false;
-                surface = new RenderTexture(512,512,24,RenderTextureFormat.ARGB32);
+                surface = new RenderTexture(512,512,16,RenderTextureFormat.ARGB32);
                 surface.name = "OpenDS map";
                 if (!surface.Create()) throw new InvalidOperationException("Map texture unavailable");
+                extraCopiedSource = null;
             }
-            extra.CopyFrom(extraSource);
+            if (extraCopiedSource != extraSource)
+            {
+                extra.CopyFrom(extraSource);
+                extra.enabled = false;
+                extra.targetTexture = surface;
+                extra.rect = new Rect(0,0,1,1);
+                extra.allowHDR = extra.allowMSAA = false;
+                extra.useOcclusionCulling = false;
+                extra.depthTextureMode = DepthTextureMode.None;
+                extra.aspect = 1;
+                extraCopiedSource = extraSource;
+            }
             if (_minimapMuted && extraSource == _mutedMinimapCamera)
             {
                 extra.cullingMask = _savedMinimapMask;
                 extra.clearFlags = _savedMinimapClear;
             }
-            extra.enabled = false;
             extra.transform.SetPositionAndRotation(extraSource.transform.position,extraSource.transform.rotation);
-            extra.targetTexture = surface;
-            extra.rect = new Rect(0,0,1,1);
-            extra.allowHDR = extra.allowMSAA = false;
-            extra.aspect = 1;
             extra.orthographicSize = viewRadius * extraCoverage;
             extra.ResetProjectionMatrix();
             extra.Render();

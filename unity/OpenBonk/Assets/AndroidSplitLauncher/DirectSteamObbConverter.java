@@ -333,9 +333,9 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
         DirectUnitySerializedFile.readAlignedString(raw, sp);
         int trailingOff = sp[0];
 
+        int origMips = Math.max(1, b.getInt(fieldsOff + 20));
         int faces = Math.max(1, imgCount);
         int bsz = DirectBcnDecoder.blockSize(fmt);
-        int faceBytes = ((width + 3) >> 2) * ((height + 3) >> 2) * bsz;
         byte[] srcPixels;
         if (inlineLen > 0) {
             srcPixels = Arrays.copyOfRange(raw, imageDataOff + 4, imageDataOff + 4 + inlineLen);
@@ -347,16 +347,41 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
             return;
         }
 
-        int rgbaFaceSize = width * height * 4;
-        byte[] rgbaAll = new byte[rgbaFaceSize * faces];
         int srcFaceStride = (faces > 1) ? (srcPixels.length / faces) : srcPixels.length;
+        int mipCount = 0;
+        int bcnCheck = 0;
+        int rgbaFaceSize = 0;
+        for (int m = 0; m < origMips; m++) {
+            int mw = Math.max(1, width >> m);
+            int mh = Math.max(1, height >> m);
+            int mb = ((mw + 3) >> 2) * ((mh + 3) >> 2) * bsz;
+            if (bcnCheck + mb > srcFaceStride) break;
+            bcnCheck += mb;
+            rgbaFaceSize += mw * mh * 4;
+            mipCount++;
+        }
+        if (mipCount == 0) {
+            mipCount = 1;
+            rgbaFaceSize = width * height * 4;
+        }
+
+        byte[] rgbaAll = new byte[rgbaFaceSize * faces];
         for (int f = 0; f < faces; f++) {
-            int fStart = f * srcFaceStride;
-            byte[] faceSrc = (f == 0 && faces == 1)
-                    ? srcPixels
-                    : Arrays.copyOfRange(srcPixels, fStart, Math.min(srcPixels.length, fStart + faceBytes));
-            byte[] decoded = DirectBcnDecoder.decode(faceSrc, width, height, fmt);
-            System.arraycopy(decoded, 0, rgbaAll, f * rgbaFaceSize, rgbaFaceSize);
+            int fSrc = f * srcFaceStride;
+            int fDst = f * rgbaFaceSize;
+            for (int m = 0; m < mipCount; m++) {
+                int mw = Math.max(1, width >> m);
+                int mh = Math.max(1, height >> m);
+                int mb = ((mw + 3) >> 2) * ((mh + 3) >> 2) * bsz;
+                int mr = mw * mh * 4;
+                byte[] mipSrc = (fSrc == 0 && mb == srcPixels.length)
+                        ? srcPixels
+                        : Arrays.copyOfRange(srcPixels, fSrc, Math.min(srcPixels.length, fSrc + mb));
+                byte[] decoded = DirectBcnDecoder.decode(mipSrc, mw, mh, fmt);
+                System.arraycopy(decoded, 0, rgbaAll, fDst, mr);
+                fSrc += mb;
+                fDst += mr;
+            }
         }
 
         int trailingLen = raw.length - trailingOff;
@@ -366,7 +391,7 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
         ByteBuffer ob = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN);
         ob.putInt(fieldsOff + 8, rgbaAll.length); // m_CompleteImageSize
         ob.putInt(fieldsOff + 16, 4);             // m_TextureFormat = RGBA32
-        ob.putInt(fieldsOff + 20, 1);             // m_MipCount = 1
+        ob.putInt(fieldsOff + 20, mipCount);      // preserve full mipmap chain
         ob.putInt(imageDataOff, rgbaAll.length);  // image data length
         System.arraycopy(rgbaAll, 0, out, imageDataOff + 4, rgbaAll.length);
         int newStreamPos = imageDataOff + 4 + rgbaAll.length;
