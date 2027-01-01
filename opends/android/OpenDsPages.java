@@ -258,8 +258,9 @@ final class OpenDsPages extends LinearLayout {
     private Button button(String label,Runnable action,int role) {
         Button b=new Button(getContext());
         b.setText(label);skin.style(b,role);
-        b.setSoundEffectsEnabled(plans.getBoolean("panelSound",true));
+        b.setSoundEffectsEnabled(false);
         b.setOnClickListener(v -> {
+            if(plans.getBoolean("panelSound",true))listener.onUiSfx(2);
             if(v.isInTouchMode() && plans.getBoolean("panelHaptics",true))v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
             action.run();
         });return b;
@@ -2522,7 +2523,10 @@ final class OpenDsPages extends LinearLayout {
         int linked=key==21?cursor.getNextFocusLeftId():key==22?cursor.getNextFocusRightId():View.NO_ID;
         if(linked!=View.NO_ID) {
             View target=findViewById(linked);
-            if(target instanceof Button && target.isEnabled()){highlight((Button)target);return true;}
+            if(target instanceof Button && target.isEnabled()){
+                if(plans.getBoolean("panelSound",true))listener.onUiSfx(1);
+                highlight((Button)target);return true;
+            }
         }
         int[] from=new int[2],pos=new int[2];cursor.getLocationInWindow(from);
         boolean vertical=key==19 || key==20;
@@ -2555,6 +2559,7 @@ final class OpenDsPages extends LinearLayout {
         if(key==20 && !offerColumns && offerIndices.containsKey(cursor) && offerTools!=null &&
                 !offerIndices.containsKey(best))best=offerTools;
         if(best!=null) {
+            if(plans.getBoolean("panelSound",true))listener.onUiSfx(1);
             if(best.getTag() instanceof OpenDsBuilds.Plan && best.getTag()!=viewed)best.performClick();
             else if("Shop".equals(scene) && best.getTag() instanceof Integer && (Integer)best.getTag()!=shopItem)
                 selectProduct((Integer)best.getTag());

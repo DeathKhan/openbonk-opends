@@ -458,6 +458,11 @@ public final class OpenDsHost implements DisplayManager.DisplayListener, OpenDsP
     public void onChoice(int token) {
         if (map != null && (token > 3 || token<0)) command.compareAndSet(0, token);
     }
+    private final java.util.concurrent.atomic.AtomicInteger uiSfx = new java.util.concurrent.atomic.AtomicInteger();
+    public void onUiSfx(int kind) {
+        if (map != null && kind > 0) uiSfx.getAndUpdate(cur -> cur | kind);
+    }
+    public int takeUiSfx() { return uiSfx.getAndSet(0); }
     public boolean isPresenting() { return map != null; }
     public int takeCommand() { return command.getAndSet(0); }
     public void onTogglePause() { if (map != null) command.compareAndSet(0,3); }

@@ -13,6 +13,7 @@ public final class OpenDsPresentation extends Presentation {
     public interface ActionListener {
         void onTogglePause();
         void onChoice(int token);
+        default void onUiSfx(int kind) {}
     }
 
     private final OpenDsRoute route;

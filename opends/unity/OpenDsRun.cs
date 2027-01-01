@@ -417,6 +417,14 @@ namespace OpenDS
             bool hasChoices = flow.Decisions;
             if (hasChoices || ((previousDetail & 15)>=4 && (previousDetail & 15)<=11)) previews.Tick(host,details,choices);
             int command = host.Call<int>("takeCommand");
+#if UNITY_ANDROID && !UNITY_EDITOR
+            int uiSfx = host.Call<int>("takeUiSfx");
+            if (uiSfx != 0 && AudioManager.Instance)
+            {
+                if ((uiSfx & 2) != 0 && command <= 3) AudioManager.Instance.PlayButtonEnter();
+                else if ((uiSfx & 1) != 0 && (uiSfx & 2) == 0) AudioManager.Instance.PlayButtonSelect();
+            }
+#endif
             if (hasChoices && options.Tick(host,command,menu,modal)) {
                 choices.Clear();offers.Restore();setup.Restore();frames.enabled=false;
                 combat.Clear(host);nextPage=0;return;
