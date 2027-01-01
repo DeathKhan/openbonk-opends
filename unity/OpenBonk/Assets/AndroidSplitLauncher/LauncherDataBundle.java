@@ -13,7 +13,7 @@ import java.util.zip.*;
 /** Installs a locally prepared OBB and optional original-data ZIP together. */
 final class LauncherDataBundle {
     static final String OBB = "openbonk-data.obb", STEAM = "steam-data.zip";
-    private static final long OBB_LIMIT = 512L * 1024 * 1024;
+    private static final long OBB_LIMIT = 1024L * 1024 * 1024;
     private static final long STEAM_LIMIT = 1024L * 1024 * 1024;
 
     private static File transaction(File steam) {

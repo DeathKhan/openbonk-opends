@@ -174,10 +174,13 @@ public class MapGenerationController : MonoBehaviour
 
 	public int testSeed;
 
+	[NonSerialized]
 	public GameObject androidTreePrefab;
 
+	[NonSerialized]
 	public GameObject androidEnemyPrefab;
 
+	[NonSerialized]
 	public GameObject androidGroundTilePrefab;
 
 	public static int mapSeed;

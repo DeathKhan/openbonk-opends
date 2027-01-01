@@ -138,6 +138,31 @@ final class LauncherGameFolder {
                     if (!actual.toString().equals(hashes[i])) throw new IOException("incompatible game files");
                     zip.closeEntry();
                 }
+                // Extra metadata/scene files needed by the template-free DirectSteamObbConverter
+                String aaTarget = "Windows".equals(platform) ? "StandaloneWindows64" : "StandaloneLinux64";
+                String[] directExtras = {
+                    "globalgamemanagers",
+                    "level0",
+                    "level3",
+                    "sharedassets3.assets",
+                    "StreamingAssets/aa/catalog.json",
+                    "StreamingAssets/aa/settings.json",
+                    "StreamingAssets/aa/" + aaTarget + "/localization-locales_assets_all.bundle"
+                };
+                for (String extra : directExtras) {
+                    try (InputStream in = source.open(extra)) {
+                        if (in == null) continue;
+                        ZipEntry entry = new ZipEntry("Megabonk_Data/" + extra);
+                        entry.setTime(315532800000L);
+                        zip.putNextEntry(entry);
+                        int n;
+                        while ((n = in.read(buffer)) != -1) {
+                            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                            zip.write(buffer, 0, n);
+                        }
+                        zip.closeEntry();
+                    } catch (IOException ignored) { }
+                }
                 zip.finish();
                 zip.flush();
                 fos.getFD().sync();

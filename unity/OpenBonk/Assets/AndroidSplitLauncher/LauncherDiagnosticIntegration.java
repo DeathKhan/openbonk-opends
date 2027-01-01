@@ -10,6 +10,7 @@ final class LauncherDiagnosticIntegration {
  private static final String CLASS="com.megabonk.launcher.LauncherDiagnosticGenerator";
  private static final String MARKER="OPENBONK_PRIVATE_DIAGNOSTIC_V1";
  static boolean available(Context context){
+  if(DirectSteamObbConverter.available(context))return true;
   try(InputStream in=context.getAssets().open("openbonk-diagnostic/marker")){
    byte[] bytes=new byte[64];int total=0,n;while(total<bytes.length&&(n=in.read(bytes,total,bytes.length-total))!=-1){if(n>0)total+=n;}
    if(!MARKER.equals(new String(bytes,0,total,StandardCharsets.US_ASCII))||in.read()!=-1)return false;
@@ -17,6 +18,7 @@ final class LauncherDiagnosticIntegration {
   }catch(IOException|ClassNotFoundException|LinkageError|SecurityException e){return false;}
  }
  static LauncherPreparedSteamImport.Generator create(Context context,Consumer<String> progress)throws IOException{
+  if(DirectSteamObbConverter.available(context))return new DirectSteamObbConverter(context,progress);
   try{Constructor<?> c=Class.forName(CLASS).getDeclaredConstructor(Context.class,Consumer.class);c.setAccessible(true);return (LauncherPreparedSteamImport.Generator)c.newInstance(context,progress);}
   catch(ReflectiveOperationException|LinkageError|SecurityException e){throw new IOException("cannot start diagnostic preparer",e);}
  }

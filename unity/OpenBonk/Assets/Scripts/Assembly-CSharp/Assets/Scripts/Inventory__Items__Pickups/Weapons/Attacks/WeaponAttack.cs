@@ -119,6 +119,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Attacks
 
 		private AttackMuzzle muzzle;
 
+		[NonSerialized]
 		public float damageMultiplier = 1f;
 
 		public void SetAttack(WeaponBase weaponBase, MyPlayer player, float damageMultiplier = 1f)

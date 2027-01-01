@@ -73,7 +73,7 @@ public final class SplitDataLauncher extends Activity {
     private static final int PICK_MOD = 464;
     private static final int EXPORT_PROFILE_RECOVERY = 465;
     private static final int EXPORT_CURRENT_PROFILE = 466;
-    private static final long MAX_BYTES = 512L * 1024 * 1024;
+    private static final long MAX_BYTES = 1024L * 1024 * 1024;
     private static final long MAX_STEAM_BYTES = 1024L * 1024 * 1024;
     private static final long MAX_BUNDLE_BYTES = MAX_BYTES + MAX_STEAM_BYTES + 1024L * 1024;
     private static final long MAX_PROFILE_BYTES = 16L * 1024 * 1024;
@@ -1682,6 +1682,9 @@ public final class SplitDataLauncher extends Activity {
 
     private boolean valid(File file) {
         if (!file.isFile() || file.length() <= 0 || file.length() > MAX_BYTES) return false;
+        if (DirectSteamObbConverter.available(this) && DirectSteamObbConverter.isValidDirectObb(this, file)) {
+            return true;
+        }
         try (ZipFile zip = new ZipFile(file)) {
             if (!(zip.getEntry("assets/bin/Data/level1.split0") != null &&
                    zip.getEntry("assets/bin/Data/level2.split0") != null &&

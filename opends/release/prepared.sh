@@ -69,6 +69,14 @@ PY
 if [[ $render_profile == --duo-rendering ]]; then
     python3 opends/release/duo_audio.py "$project/$main/assets/bin/Data/globalgamemanagers"
 fi
+shader_bundle="${OPENDS_SHADER_BUNDLE:-$HOME/.local/share/opends-build/shader-pack/opends-shaders.bundle}"
+if [[ -f "$shader_bundle" ]]; then
+    uv run --with UnityPy python3 tools/build-direct-pack.py \
+        --shader-bundle "$shader_bundle" \
+        --data-dir "$project/$main/assets/bin/Data" \
+        --out-dir "$project/$main/assets/opends-direct" \
+        --strip-apk-files
+fi
 (
     cd "$project"
     java -classpath "$android/Tools/gradle/lib/gradle-launcher-7.6.jar" org.gradle.launcher.GradleMain \

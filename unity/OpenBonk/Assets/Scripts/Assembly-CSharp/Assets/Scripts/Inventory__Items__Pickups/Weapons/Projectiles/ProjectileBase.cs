@@ -13,6 +13,7 @@ namespace Assets.Scripts.Inventory__Items__Pickups.Weapons.Projectiles
 	{
 		public WeaponBase weaponBase;
 
+		[System.NonSerialized]
 		public float damageMultiplier = 1f;
 
 		protected WeaponAttack weaponAttack;
