@@ -1,32 +1,220 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #if (UNITY_ANDROID || (OPENDS_STUDIO && UNITY_STANDALONE_LINUX)) && !UNITY_EDITOR
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace OpenDS
 {
+    // Crisp geometric downward arrow with gentle vertical motion on unscaledTime.
+    internal sealed class OpenDsDownArrow : MaskableGraphic
+    {
+        private float offsetY;
+
+        private void Update()
+        {
+            float next = -Mathf.Sin(Time.unscaledTime * 4.2f) * 3.5f;
+            if (Mathf.Abs(next - offsetY) > 0.05f)
+            {
+                offsetY = next;
+                SetVerticesDirty();
+            }
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = GetPixelAdjustedRect();
+            float w = r.width, h = r.height;
+            if (w <= 2f || h <= 2f) return;
+            float cx = r.center.x, cy = r.center.y + offsetY;
+            float shaftHalf = Mathf.Max(2.5f, w * 0.13f);
+            float top = cy + h * 0.36f;
+            float neck = cy - h * 0.04f;
+            float tip = cy - h * 0.42f;
+            float headHalf = Mathf.Max(shaftHalf * 2.2f, w * 0.36f);
+            // Shaft
+            int v = vh.currentVertCount;
+            vh.AddVert(new Vector3(cx - shaftHalf, top), color, Vector2.zero);
+            vh.AddVert(new Vector3(cx + shaftHalf, top), color, Vector2.zero);
+            vh.AddVert(new Vector3(cx + shaftHalf, neck), color, Vector2.zero);
+            vh.AddVert(new Vector3(cx - shaftHalf, neck), color, Vector2.zero);
+            vh.AddTriangle(v, v + 1, v + 2);
+            vh.AddTriangle(v, v + 2, v + 3);
+            // Arrowhead
+            int h0 = vh.currentVertCount;
+            vh.AddVert(new Vector3(cx - headHalf, neck), color, Vector2.zero);
+            vh.AddVert(new Vector3(cx + headHalf, neck), color, Vector2.zero);
+            vh.AddVert(new Vector3(cx, tip), color, Vector2.zero);
+            vh.AddTriangle(h0, h0 + 1, h0 + 2);
+        }
+    }
+
     // Leave the encounter and its layout alive. Only the offer column and
-    // selection arrow travel to the panel. Stats and inventory stay on top.
+    // selection arrow travel to the panel. Stats, inventory and the game's
+    // own UI particles/rays stay on top, with a Megabonk-styled cue pointing below.
     internal sealed class OpenDsOfferMask
     {
         private readonly OpenDsPanelLayer picker = new OpenDsPanelLayer(), arrow = new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer[] reward = new OpenDsPanelLayer[8];
+        private GameObject cueRoot;
+        private Component cueOwner;
+        private TMP_Text cueTitle;
+        private static Sprite borderSprite, buttonSprite;
+        private static bool spritesLoaded;
+
         internal OpenDsOfferMask()
         {
             for (int i=0; i<reward.Length; i++) reward[i] = new OpenDsPanelLayer();
         }
+
+        private static void EnsureSprites()
+        {
+            if (spritesLoaded) return;
+            spritesLoaded = true;
+            foreach (var s in Resources.FindObjectsOfTypeAll<Sprite>())
+            {
+                if (!s) continue;
+                if (s.name == "BorderOnly" && !borderSprite) borderSprite = s;
+                else if (s.name == "MyButtonNew" && !buttonSprite) buttonSprite = s;
+            }
+        }
+
+        private void ClearCue()
+        {
+            if (cueRoot) { cueRoot.SetActive(false); Object.Destroy(cueRoot); cueRoot = null; }
+            cueOwner = null;
+            cueTitle = null;
+        }
+
+        private static TMP_Text FindFontSource(Component owner)
+        {
+            if (owner)
+            {
+                var t = owner.GetComponentInChildren<TMP_Text>(true);
+                if (t && t.font) return t;
+            }
+            var all = Resources.FindObjectsOfTypeAll<TMP_Text>();
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] && all[i].font) return all[i];
+            return null;
+        }
+
+        private void ShowCue(Component owner, Transform hostParent, string heading, bool chestMode)
+        {
+            if (!owner || !hostParent) { ClearCue(); return; }
+            string cleanHeading = string.IsNullOrWhiteSpace(heading) ? "Choose" : OpenDsHeroes.Plain(heading);
+            if (cueOwner == owner && cueRoot)
+            {
+                if (cueTitle && cueTitle.text != cleanHeading) cueTitle.text = cleanHeading;
+                return;
+            }
+            ClearCue();
+            EnsureSprites();
+            var fontSrc = FindFontSource(owner);
+            cueOwner = owner;
+
+            // Centered (or lower-center for chest) Megabonk-styled cue box pointing to the lower display.
+            cueRoot = new GameObject("OpenDS Lower Screen Cue", typeof(RectTransform));
+            var box = (RectTransform)cueRoot.transform;
+            box.SetParent(hostParent, false);
+            box.SetAsLastSibling();
+            if (chestMode)
+            {
+                box.anchorMin = new Vector2(0.36f, 0.06f);
+                box.anchorMax = new Vector2(0.64f, 0.22f);
+            }
+            else
+            {
+                box.anchorMin = new Vector2(0.36f, 0.40f);
+                box.anchorMax = new Vector2(0.64f, 0.60f);
+            }
+            box.offsetMin = box.offsetMax = Vector2.zero;
+
+            var bg = cueRoot.AddComponent<Image>();
+            bg.color = new Color32(24, 41, 35, 240);
+            if (buttonSprite) { bg.sprite = buttonSprite; bg.type = Image.Type.Sliced; }
+            bg.raycastTarget = false;
+
+            var borderObj = new GameObject("Border", typeof(RectTransform));
+            var borderRect = (RectTransform)borderObj.transform;
+            borderRect.SetParent(box, false);
+            borderRect.anchorMin = Vector2.zero; borderRect.anchorMax = Vector2.one;
+            borderRect.offsetMin = borderRect.offsetMax = Vector2.zero;
+            if (borderSprite)
+            {
+                var bi = borderObj.AddComponent<Image>();
+                bi.sprite = borderSprite; bi.type = Image.Type.Sliced;
+                bi.color = Color.white; bi.raycastTarget = false;
+            }
+            else
+            {
+                var frame = borderObj.AddComponent<OpenDsControlFrame>();
+                frame.color = new Color32(236, 192, 103, 255);
+                frame.raycastTarget = false;
+            }
+
+            if (fontSrc)
+            {
+                var titleObj = new GameObject("Title", typeof(RectTransform));
+                var titleRect = (RectTransform)titleObj.transform;
+                titleRect.SetParent(box, false);
+                titleRect.anchorMin = new Vector2(0.06f, 0.56f);
+                titleRect.anchorMax = new Vector2(0.94f, 0.92f);
+                titleRect.offsetMin = titleRect.offsetMax = Vector2.zero;
+                cueTitle = titleObj.AddComponent<TextMeshProUGUI>();
+                cueTitle.font = fontSrc.font;
+                cueTitle.fontSharedMaterial = fontSrc.fontSharedMaterial;
+                cueTitle.color = OpenDsPickerPanel.Gold;
+                cueTitle.alignment = TextAlignmentOptions.Center;
+                cueTitle.enableAutoSizing = true;
+                cueTitle.fontSizeMin = 18;
+                cueTitle.fontSizeMax = chestMode ? 32 : 40;
+                cueTitle.raycastTarget = false;
+                cueTitle.text = cleanHeading;
+
+                var subObj = new GameObject("Subtitle", typeof(RectTransform));
+                var subRect = (RectTransform)subObj.transform;
+                subRect.SetParent(box, false);
+                subRect.anchorMin = new Vector2(0.06f, 0.34f);
+                subRect.anchorMax = new Vector2(0.94f, 0.56f);
+                subRect.offsetMin = subRect.offsetMax = Vector2.zero;
+                var sub = subObj.AddComponent<TextMeshProUGUI>();
+                sub.font = fontSrc.font;
+                sub.fontSharedMaterial = fontSrc.fontSharedMaterial;
+                sub.color = OpenDsPickerPanel.Ink;
+                sub.alignment = TextAlignmentOptions.Center;
+                sub.enableAutoSizing = true;
+                sub.fontSizeMin = 14;
+                sub.fontSizeMax = chestMode ? 22 : 26;
+                sub.raycastTarget = false;
+                sub.text = "Choose below";
+            }
+
+            var arrowObj = new GameObject("Down Arrow", typeof(RectTransform));
+            var arrowRect = (RectTransform)arrowObj.transform;
+            arrowRect.SetParent(box, false);
+            arrowRect.anchorMin = new Vector2(0.42f, 0.06f);
+            arrowRect.anchorMax = new Vector2(0.58f, 0.34f);
+            arrowRect.offsetMin = arrowRect.offsetMax = Vector2.zero;
+            var downArrow = arrowObj.AddComponent<OpenDsDownArrow>();
+            downArrow.color = OpenDsPickerPanel.Gold;
+            downArrow.raycastTarget = false;
+        }
+
         private ChestWindowUi previousChest;
-        private UnityEngine.UI.RawImage fill;
+        private RawImage fill;
         private void FillTray(RectTransform tray, Camera camera)
         {
             if (fill || !camera || !tray || !tray.parent) return;
             // Sample the actual chest render through the same UI material. A
             // camera clear color can differ after color conversion and effects.
             var source = tray.parent.parent?.Find("WindowLayers/Content/RawImage");
-            var image = source ? source.GetComponent<UnityEngine.UI.RawImage>() : null;
+            var image = source ? source.GetComponent<RawImage>() : null;
             if (!image || !image.texture) return;
-            var go=new GameObject("OpenDS Chest Background",typeof(RectTransform),typeof(UnityEngine.UI.RawImage));
+            var go=new GameObject("OpenDS Chest Background",typeof(RectTransform),typeof(RawImage));
             go.layer=tray.gameObject.layer;
-            fill=go.GetComponent<UnityEngine.UI.RawImage>();
+            fill=go.GetComponent<RawImage>();
             fill.raycastTarget=false;
             fill.texture=image.texture;
             fill.material=image.material;
@@ -48,13 +236,16 @@ namespace OpenDS
             previousChest=null;
             foreach (var part in reward) part.Restore();
         }
-        internal void Restore() { picker.Restore(); arrow.Restore(); RestoreReward(); }
+        internal void Restore() { picker.Restore(); arrow.Restore(); RestoreReward(); ClearCue(); }
 
         internal void PresentDecision(Component panel)
         {
             RestoreReward();
             arrow.Restore();
             picker.Hide(panel.transform);
+            string heading = panel is MicrowaveUi ? "Microwave" :
+                panel is EncounterUi enc && enc.t_name && !string.IsNullOrWhiteSpace(enc.t_name.text) ? enc.t_name.text : "Shrine";
+            ShowCue(panel, panel.transform.parent, heading, false);
         }
         internal void Present(ChestWindowUi chest)
         {
@@ -80,6 +271,9 @@ namespace OpenDS
             HideReward(6, chest.t_itemDesc);
             var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
             arrow.Hide(cursor ? cursor.rectTransform : null);
+            string heading = chest.t_itemName && chest.t_itemName.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(chest.t_itemName.text)
+                ? chest.t_itemName.text : "Chest";
+            ShowCue(chest, chest.transform.parent, heading, true);
         }
 
         private void HideReward(int i, Component target)
@@ -109,6 +303,8 @@ namespace OpenDS
             picker.Hide(root);
             var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
             arrow.Hide(cursor ? cursor.rectTransform : null);
+            string heading = level.t_title && !string.IsNullOrWhiteSpace(level.t_title.text) ? level.t_title.text : "Level Up";
+            ShowCue(level, level.window.transform, heading, false);
         }
     }
 }

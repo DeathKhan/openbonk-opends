@@ -458,12 +458,8 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
             String ns = DirectUnitySerializedFile.readAlignedString(o.data, p);
             String asm = DirectUnitySerializedFile.readAlignedString(o.data, p);
             if (asm.endsWith(".dll")) asm = asm.substring(0, asm.length() - 4);
-            if ("Coffee.UIParticle".equals(asm)) {
-                pidMap.put(o.pathId, 0L);
-            } else {
-                Long andPid = androidScripts.get(asm + "\t" + ns + "\t" + cls);
-                pidMap.put(o.pathId, andPid != null ? andPid : 0L);
-            }
+            Long andPid = androidScripts.get(asm + "\t" + ns + "\t" + cls);
+            pidMap.put(o.pathId, andPid != null ? andPid : 0L);
         }
         return pidMap;
     }
