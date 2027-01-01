@@ -6,6 +6,78 @@ using UnityEngine.UI;
 
 namespace OpenDS
 {
+    // Rotating golden radial sunburst rendered behind the encounter cue box.
+    // Replaces Coffee.UIParticle's stubbed renderer on Android so Level Up,
+    // Chest, Shrine/Totem, and Microwave encounters show crisp center rays.
+    internal sealed class OpenDsSunburstRays : MaskableGraphic
+    {
+        private float angle;
+
+        private void Update()
+        {
+            angle = Time.unscaledTime * 0.28f;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = GetPixelAdjustedRect();
+            float radius = Mathf.Max(r.width, r.height) * 0.52f;
+            if (radius <= 4f) return;
+            Vector2 c = r.center;
+
+            // Soft warm core glow halo behind the cue box.
+            AddGlowDisc(vh, c, radius * 0.42f, new Color32(255, 224, 128, 96), new Color32(255, 198, 72, 0), 28);
+
+            // Back layer: 12 broad, soft amber rays rotating slowly counter-clockwise.
+            AddRays(vh, c, radius * 0.96f, 12, -angle * 0.55f, 0.145f,
+                new Color32(255, 196, 78, 82), new Color32(255, 180, 56, 0));
+
+            // Front layer: 16 brighter golden rays rotating clockwise.
+            AddRays(vh, c, radius, 16, angle, 0.088f,
+                new Color32(255, 232, 140, 148), new Color32(255, 206, 86, 0));
+        }
+
+        private static void AddGlowDisc(VertexHelper vh, Vector2 c, float radius, Color32 inner, Color32 outer, int segs)
+        {
+            int centerIdx = vh.currentVertCount;
+            vh.AddVert(c, inner, Vector2.zero);
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = (i / (float)segs) * Mathf.PI * 2f;
+                vh.AddVert(new Vector3(c.x + Mathf.Cos(a) * radius, c.y + Mathf.Sin(a) * radius), outer, Vector2.zero);
+            }
+            for (int i = 0; i < segs; i++)
+                vh.AddTriangle(centerIdx, centerIdx + 1 + i, centerIdx + 2 + i);
+        }
+
+        private static void AddRays(VertexHelper vh, Vector2 c, float radius, int count, float rot, float halfWidthRad,
+                                    Color32 inner, Color32 outer)
+        {
+            Color32 mid = new Color32(inner.r, inner.g, inner.b, (byte)(inner.a * 0.52f));
+            float midR = radius * 0.48f;
+            float step = Mathf.PI * 2f / count;
+            for (int i = 0; i < count; i++)
+            {
+                float a0 = rot + i * step;
+                float aL = a0 - halfWidthRad;
+                float aR = a0 + halfWidthRad;
+                float cL = Mathf.Cos(aL), sL = Mathf.Sin(aL);
+                float cR = Mathf.Cos(aR), sR = Mathf.Sin(aR);
+                int v = vh.currentVertCount;
+                vh.AddVert(c, inner, Vector2.zero);
+                vh.AddVert(new Vector3(c.x + cL * midR, c.y + sL * midR), mid, Vector2.zero);
+                vh.AddVert(new Vector3(c.x + cR * midR, c.y + sR * midR), mid, Vector2.zero);
+                vh.AddVert(new Vector3(c.x + cL * radius, c.y + sL * radius), outer, Vector2.zero);
+                vh.AddVert(new Vector3(c.x + cR * radius, c.y + sR * radius), outer, Vector2.zero);
+                vh.AddTriangle(v, v + 1, v + 2);
+                vh.AddTriangle(v + 1, v + 3, v + 4);
+                vh.AddTriangle(v + 1, v + 4, v + 2);
+            }
+        }
+    }
+
     // Crisp geometric downward arrow with gentle vertical motion on unscaledTime.
     internal sealed class OpenDsDownArrow : MaskableGraphic
     {
@@ -57,7 +129,7 @@ namespace OpenDS
     {
         private readonly OpenDsPanelLayer picker = new OpenDsPanelLayer(), arrow = new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer[] reward = new OpenDsPanelLayer[8];
-        private GameObject cueRoot;
+        private GameObject cueRoot, raysRoot;
         private Component cueOwner;
         private TMP_Text cueTitle;
         private static Sprite borderSprite;
@@ -81,6 +153,7 @@ namespace OpenDS
 
         private void ClearCue()
         {
+            if (raysRoot) { raysRoot.SetActive(false); Object.Destroy(raysRoot); raysRoot = null; }
             if (cueRoot) { cueRoot.SetActive(false); Object.Destroy(cueRoot); cueRoot = null; }
             cueOwner = null;
             cueTitle = null;
@@ -112,6 +185,18 @@ namespace OpenDS
             EnsureSprites();
             var fontSrc = FindFontSource(owner);
             cueOwner = owner;
+
+            // Rotating radial sunburst radiating from screen center behind Inventory/Stats/Cue.
+            raysRoot = new GameObject("OpenDS Encounter Rays", typeof(RectTransform));
+            var raysRect = (RectTransform)raysRoot.transform;
+            raysRect.SetParent(hostParent, false);
+            raysRect.SetAsFirstSibling();
+            raysRect.anchorMin = Vector2.zero;
+            raysRect.anchorMax = Vector2.one;
+            raysRect.offsetMin = raysRect.offsetMax = Vector2.zero;
+            var rays = raysRoot.AddComponent<OpenDsSunburstRays>();
+            rays.color = Color.white;
+            rays.raycastTarget = false;
 
             // Centered (or lower-center for chest) Megabonk-styled cue box pointing to the lower display.
             cueRoot = new GameObject("OpenDS Lower Screen Cue", typeof(RectTransform));
