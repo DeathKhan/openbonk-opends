@@ -20,7 +20,7 @@ MAX_ASSET = 1024 * 1024 * 1024
 MAX_TOTAL = 2 * MAX_ASSET
 
 
-def diagnostic_entries(archive):
+def diagnostic_entries(archive, platforms=('linux', 'windows')):
     result, names, total = [], set(), 0
     for info in archive.infolist():
         if not info.filename.startswith(PREFIX) or info.is_dir():
@@ -36,8 +36,18 @@ def diagnostic_entries(archive):
         if info.file_size > MAX_ASSET or total > MAX_TOTAL or len(names) > 200:
             raise ValueError('diagnostic assets exceed extraction limits')
         result.append((info, path))
-    if not {'dual-platform', 'generated-audio-mode', 'windows/generated-audio-mode'} <= names:
-        raise ValueError('APK is missing dual-platform diagnostic assets')
+    if set(platforms) == {'linux', 'windows'}:
+        required = {'dual-platform', 'generated-audio-mode', 'windows/generated-audio-mode'}
+        if not required <= names or names & {'steam-linux-only', 'steam-windows-only'}:
+            raise ValueError('APK is missing or mislabels its dual-platform diagnostic assets')
+    elif len(platforms) == 1 and platforms[0] in ('linux', 'windows'):
+        flag = 'steam-' + platforms[0] + '-only'
+        if ('generated-audio-mode' not in names or flag not in names or 'dual-platform' in names
+                or {'steam-linux-only', 'steam-windows-only'}.intersection(names) != {flag}
+                or any(name.startswith('windows/') for name in names)):
+            raise ValueError('APK does not contain exactly the requested Steam platform')
+    else:
+        raise ValueError('select the Steam platforms to verify')
     return result
 
 
@@ -54,16 +64,23 @@ def sources():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ('apk', 'linux-zip', 'windows-zip', 'expected-obb', 'host-library', 'json-jar', 'java-home', 'workdir'):
+    for name in ('apk', 'expected-obb', 'host-library', 'json-jar', 'java-home', 'workdir'):
         p.add_argument('--' + name, required=True, type=Path)
+    for name in ('linux-zip', 'windows-zip'):
+        p.add_argument('--' + name, type=Path)
     p.add_argument('--runner', help='optional executable used to run Java, e.g. steam-run')
     p.add_argument('--check', action='store_true', help='check initial inputs only')
     a = p.parse_args()
+    platforms = [platform for platform in ('linux', 'windows') if getattr(a, platform + '_zip')]
+    if not platforms:
+        p.error('supply a Steam ZIP for each platform supported by the APK')
     for key in ('apk', 'linux_zip', 'windows_zip', 'expected_obb', 'host_library', 'json_jar', 'java_home', 'workdir'):
+        if getattr(a, key) is None: continue
         try: setattr(a, key, getattr(a, key).expanduser().resolve(strict=True))
         except OSError: p.error(key + ' does not exist')
     java, javac = a.java_home / 'bin/java', a.java_home / 'bin/javac'
-    inputs = [a.apk, a.linux_zip, a.windows_zip, a.expected_obb, a.host_library, a.json_jar, java, javac]
+    zips = [getattr(a, platform + '_zip') for platform in platforms]
+    inputs = [a.apk, *zips, a.expected_obb, a.host_library, a.json_jar, java, javac]
     src = sources()
     if not a.workdir.is_dir() or not src or any(not f.is_file() for f in inputs + src):
         p.error('required files or work directory are missing')
@@ -72,7 +89,7 @@ def main():
     runner = shutil.which(a.runner) if a.runner else None
     if a.runner and not runner: p.error('runner not found')
     try:
-        with zipfile.ZipFile(a.apk) as archive: diagnostic_entries(archive)
+        with zipfile.ZipFile(a.apk) as archive: diagnostic_entries(archive, platforms)
         with zipfile.ZipFile(a.json_jar) as archive:
             if 'org/json/JSONObject.class' not in archive.namelist(): raise ValueError('JSON JAR is missing JSONObject')
     except (OSError, ValueError, zipfile.BadZipFile) as error:
@@ -85,7 +102,7 @@ def main():
         root = Path(temp); classes = root / 'classes'; classes.mkdir()
         assets = root / 'assets'; assets.mkdir()
         with zipfile.ZipFile(a.apk) as archive:
-            for info, path in diagnostic_entries(archive):
+            for info, path in diagnostic_entries(archive, platforms):
                 target = assets / 'openbonk-diagnostic' / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as source, target.open('xb') as output: shutil.copyfileobj(source, output, 1024 * 1024)
@@ -95,7 +112,7 @@ def main():
         subprocess.run(command + [str(java), '-Djava.library.path=' + str(a.host_library.parent),
                        '-cp', classpath,
                        'com.megabonk.launcher.DualResearchIntegrationCheck', str(assets), str(root / 'cache'),
-                       str(a.linux_zip), str(a.windows_zip), str(a.expected_obb)], check=True)
+                       *map(str, zips), str(a.expected_obb)], check=True)
     print('Temporary verification files removed; interactive behavior was not tested.')
 
 

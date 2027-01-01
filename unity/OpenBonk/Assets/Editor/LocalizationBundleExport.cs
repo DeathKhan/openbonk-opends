@@ -52,6 +52,8 @@ public static class LocalizationBundleExport
 	{
 		string projectRoot = Directory.GetParent(Application.dataPath).FullName;
 		string bundleRoot = Path.Combine(projectRoot, "Assets/StreamingAssets/aa/StandaloneLinux64");
+		if (!Directory.Exists(bundleRoot))
+			bundleRoot = Path.Combine(projectRoot, "Assets/StreamingAssets/aa/StandaloneWindows64");
 		string configured = Environment.GetEnvironmentVariable("OPENBONK_BUILD_ROOT");
 		string buildRoot = string.IsNullOrEmpty(configured) ? Path.GetFullPath(Path.Combine(projectRoot, "../../../build")) : Path.GetFullPath(configured);
 		string outputPath = Path.Combine(buildRoot, "android/localization-content.json");

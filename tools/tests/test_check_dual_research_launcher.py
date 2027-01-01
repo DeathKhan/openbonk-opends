@@ -26,6 +26,20 @@ class DiagnosticAssetTests(unittest.TestCase):
     def test_valid_dual_assets(self):
         with self.archive() as z: self.assertEqual(len(module.diagnostic_entries(z)), 3)
 
+    def test_single_depot_verifier_requires_its_exact_platform(self):
+        for platform, other in [('windows', 'linux'), ('linux', 'windows')]:
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, 'w') as z:
+                z.writestr(module.PREFIX + 'generated-audio-mode', b'x')
+                z.writestr(module.PREFIX + 'steam-' + platform + '-only', b'')
+            with zipfile.ZipFile(data) as z:
+                self.assertEqual(len(module.diagnostic_entries(z, [platform])), 2)
+                with self.assertRaises(ValueError): module.diagnostic_entries(z, [other])
+                with self.assertRaises(ValueError): module.diagnostic_entries(z)
+            with self.archive([(module.PREFIX + 'steam-' + platform + '-only', b'')]) as z:
+                with self.assertRaises(ValueError): module.diagnostic_entries(z, [platform])
+                with self.assertRaises(ValueError): module.diagnostic_entries(z)
+
     def test_traversal_and_duplicate_assets_rejected(self):
         for name in ('../escape', 'windows/../../escape', 'windows\\escape', 'dual-platform'):
             with self.subTest(name=name), self.archive([(module.PREFIX + name, b'x')]) as z:

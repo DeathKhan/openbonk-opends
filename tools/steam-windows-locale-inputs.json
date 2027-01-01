@@ -1,0 +1,74 @@
+{
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-chinese(simplified)(zh-hans)_assets_all.bundle": {
+    "size": 31844,
+    "sha256": "5a76e9b69b1e221e22a293def56467fa414a3e5026b79bbd6d628df5dabb9112"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-chinese(traditional)(zh-hant)_assets_all.bundle": {
+    "size": 31970,
+    "sha256": "fadfc3656362a9cfd828fc98fb83b062fd66f4acd32498645c50f27d13ba4b61"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-czech(cs)_assets_all.bundle": {
+    "size": 34308,
+    "sha256": "ad7d486411a327358d5ff6e2fe5ad0d16166e6d7a03403aec1971f8db935d70e"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-english(en)_assets_all.bundle": {
+    "size": 31716,
+    "sha256": "67fc28f87e5369ee37f587c944042c0938b218291e8f74757247e12859e85d35"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-french(fr)_assets_all.bundle": {
+    "size": 33753,
+    "sha256": "78181a12c9da801f5f7156ba3192bb797e6163dfba100a0558e58f603d7a86e0"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-german(de)_assets_all.bundle": {
+    "size": 33815,
+    "sha256": "525c12f9e42f6e70bcd1b92362af43b213f54a3b093f6484659b05d933eed728"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-italian(it)_assets_all.bundle": {
+    "size": 33062,
+    "sha256": "8a8f0e2d41179037122af0cf1cde237ebd3ac5b1248d4b7a22e5cdfe16f915fc"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-japanese(ja)_assets_all.bundle": {
+    "size": 33257,
+    "sha256": "c9ef68c0a2ef6ab0a135feb8810800db7079b057cfcdb6ee17693b0a99c2d771"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-korean(ko)_assets_all.bundle": {
+    "size": 33162,
+    "sha256": "41371622fe23c4b682117174a7b5e816083146c15a9de50a842b2290bc3bbdd6"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-polish(pl)_assets_all.bundle": {
+    "size": 33752,
+    "sha256": "75965880b19bffea1cb4ac4eed7ffdd9f5b735847c63a65f38d0aa5ddf37816b"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-portuguese(pt)_assets_all.bundle": {
+    "size": 33082,
+    "sha256": "bd8827738de781bd00c76b197c9f75f18185489086a257fd8b283f2c2718015a"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-russian(ru)_assets_all.bundle": {
+    "size": 35336,
+    "sha256": "e3cec3fab792d39448cf8e4c33028d216aeb78eb7c8fbd579082229110631482"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-spanish(es)_assets_all.bundle": {
+    "size": 33258,
+    "sha256": "b4c5c66405aae9c33d84ef94cae0929bd96f4141646602e9a77264fd90469981"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-spanish_latam_assets_all.bundle": {
+    "size": 33267,
+    "sha256": "bc6cc17efcc244067ecd7524654e3c4dd4e1d35da64d6bc5ed10c7f9b761a5e9"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-thai(th)_assets_all.bundle": {
+    "size": 34973,
+    "sha256": "a1a3a1476bd915fc6f854c83bc6a3e69bd6b9bc26e77bb84f94d48b755ac2095"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-turkish(tr)_assets_all.bundle": {
+    "size": 33284,
+    "sha256": "c6add2553e63b59c6ccf33485cbb9f3a3623825a6c68d152819351d94a098d64"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-string-tables-ukrainian(uk)_assets_all.bundle": {
+    "size": 35931,
+    "sha256": "c1b7f4712ad798334d71d319f26d3aedf2667b997ce92a39f9c3e29a300f3084"
+  },
+  "StreamingAssets/aa/StandaloneWindows64/localization-assets-shared_assets_all.bundle": {
+    "size": 23696,
+    "sha256": "e019ee56c0d08145c94374bf1694b068e255fb90aa1ba7e184863c0e20fad41e"
+  }
+}

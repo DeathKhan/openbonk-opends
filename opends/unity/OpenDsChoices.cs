@@ -13,6 +13,7 @@ using UnityEngine.EventSystems;
 using TMPro;
 using Assets.Scripts.Menu.Shop;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
+using Assets.Scripts.Saves___Serialization.Progression.Stats;
 using Assets.Scripts.Saves___Serialization.Progression.Unlocks;
 using Assets.Scripts._Data.Tomes;
 using Assets.Scripts.Inventory__Items__Pickups;
@@ -55,6 +56,7 @@ namespace OpenDS
             }
         }
         private static bool InUnlocks => main && main.tabUnlocks && main.tabUnlocks.activeInHierarchy;
+        internal bool InUnlocksMenu => InUnlocks;
         internal static GameObject ActiveUnlocks => InUnlocks ? main.tabUnlocks : null;
         private static ShopWindow shopWindow;
         internal static ShopWindow ActiveShop {
@@ -76,28 +78,42 @@ namespace OpenDS
         }
         private static string UnlockText(UnlockContainer tile, bool selected)
         {
-            var item=tile.unlockable;
+            var item = tile.unlockable;
             if (!tile.isUnlocked && item.IsUndiscoveredInMenus()) return "??\nLocked";
             string title = item.GetName();
             string state = !tile.isUnlocked ? "Locked" : tile.isPurchased ? "Owned" :
                 item.GetPrice().ToString("N0") + " silver";
-            if (!selected) return title + "\n" + state;
-            string name = TextOf(unlocks.t_unlockName);
-            string text = tile.isPurchased && unlocks.t_unlockDescription && unlocks.t_unlockDescription.isActiveAndEnabled
-                ? TextOf(unlocks.t_unlockDescription) : "";
-            var requirements = unlocks.requirementsContainer;
-            if (text.Length==0 && requirements && requirements.gameObject.activeInHierarchy &&
-                requirements.reqContainers != null) {
-                foreach (var row in requirements.reqContainers) {
-                    if (!row || !row.gameObject.activeInHierarchy) continue;
-                    string requirement=TextOf(row.t_requirement);
-                    if (requirement.Length==0) continue;
-                    string count=row.progress && row.progress.activeInHierarchy ? TextOf(row.t_progress) : "";
-                    if (text.Length>0) text+="\n";
-                    text+=requirement + (count.Length==0 ? "" : "  ("+count+")");
+            string text = "";
+            if (tile.isUnlocked && tile.isPurchased)
+            {
+                text = OpenDsHeroes.Plain(item.GetDescription());
+            }
+            else if (!tile.fullGameOnly)
+            {
+                var ach = item.GetUnlockRequirement();
+                if (ach != null)
+                {
+                    string req = OpenDsHeroes.Plain(ach.GetUnlockRequirement());
+                    if (req.Length > 0)
+                    {
+                        if (!tile.isUnlocked && ach.IsTrackingStat())
+                        {
+                            float value = MyStats.GetStat(ach.statName);
+                            req += "  (" + string.Format("{0:N0} / {1:N0}", Mathf.Min(value, ach.targetValue), ach.targetValue) + ")";
+                        }
+                        text = req;
+                    }
+                }
+                var reqUnlock = item.GetUnlockableRequirement();
+                if (reqUnlock != null)
+                {
+                    string buyReq = OpenDsHeroes.Plain(
+                        LocalizationUtility.GetLocalizedString("Main Menu", "BUTTON_BUY_PURCHASE") + ": " +
+                        reqUnlock.GetUnlockableTypeDisplayString() + " - " + reqUnlock.GetName());
+                    if (buyReq.Length > 0) text = text.Length > 0 ? text + "\n" + buyReq : buyReq;
                 }
             }
-            return (name.Length==0 ? title : name) + "\n" + state + "\n" + text;
+            return title + "\n" + state + (text.Length > 0 ? "\n" + text : "");
         }
 
         private EventSystem events;

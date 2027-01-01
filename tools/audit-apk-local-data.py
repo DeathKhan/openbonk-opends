@@ -115,7 +115,7 @@ def main():
             result['matches'].append({'entry': safe_name(label), 'kind': key})
         if email_found:
             result['email_pattern_files']['nested' if label.count('!/') > 1 else 'outer'] += 1
-        return (bytes(collected) if collected is not None else None), zip_like
+        return (bytes(collected) if zip_like and collected is not None else None), zip_like
 
     def archive(label, z, depth, known_scrubbed=False, masked_bytes=None):
         if depth > MAX_DEPTH:

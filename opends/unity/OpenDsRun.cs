@@ -389,7 +389,7 @@ namespace OpenDS
             if (Time.unscaledTime >= nextPage || hasChoices != previousChoices)
             {
                 previousChoices = hasChoices;
-                nextPage = Time.unscaledTime + (choices.HasSetupDetails ? .05f : hasChoices ? .25f : .75f);
+                nextPage = Time.unscaledTime + (choices.HasSetupDetails || choices.InUnlocksMenu ? .05f : hasChoices ? .25f : .75f);
                 if (hasChoices) {
                     InspectControls(true);
                     try { choices.Refresh(details); }

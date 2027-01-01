@@ -2052,7 +2052,7 @@ public final class SplitDataLauncher extends Activity {
         new Thread(() -> {
             boolean found = false;
             try {
-                LauncherGameFolder.identify(new LauncherDroidDeck(this, tree));
+                identifyInstallerFolder(new LauncherDroidDeck(this, tree));
                 found = true;
             } catch (IOException | RuntimeException ignored) { }
             final boolean connected = found;
@@ -2064,6 +2064,13 @@ public final class SplitDataLauncher extends Activity {
             });
         }, "OpenDS source discovery").start();
     }
+    private LauncherGameFolder identifyInstallerFolder(LauncherDroidDeck source) throws IOException {
+        LauncherGameFolder folder = LauncherGameFolder.identify(source);
+        String[] assets = getAssets().list("openbonk-diagnostic");
+        if (assets != null) LauncherPreparedSteamImport.requirePlatform(java.util.Arrays.asList(assets), folder.platform);
+        return folder;
+    }
+
     private void prepareGameFolder(android.net.Uri tree) {
         setImportBusy();
         long generation = IMPORT_GATE.generation();
@@ -2079,7 +2086,7 @@ public final class SplitDataLauncher extends Activity {
                     File destination = target();
                     if (destination == null) throw new IOException("data storage unavailable");
                     LauncherDroidDeck source = new LauncherDroidDeck(this, tree);
-                    LauncherGameFolder folder = LauncherGameFolder.identify(source);
+                    LauncherGameFolder folder = identifyInstallerFolder(source);
                     File work = getFilesDir();
                     File[] abandoned = work.listFiles(f -> f.getName().startsWith("opends-source-") && f.getName().endsWith(".zip"));
                     if (abandoned != null) for (File old : abandoned) old.delete();

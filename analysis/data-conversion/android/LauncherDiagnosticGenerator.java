@@ -43,8 +43,12 @@ final class LauncherDiagnosticGenerator implements LauncherPreparedSteamImport.G
    String[] available=context.getAssets().list(ROOT);
    if(available!=null&&Arrays.asList(available).contains("generated-audio-mode")){
     String researchRoot=ROOT;
-    if(Arrays.asList(available).contains("dual-platform")){
-     if("windows".equals(SteamResearchPlatform.select(steam)))researchRoot=ROOT+"windows/";
+    List<String> flags=Arrays.asList(available);
+    boolean dual=flags.contains("dual-platform");
+    if(dual || flags.contains("steam-linux-only") || flags.contains("steam-windows-only")){
+     String platform=SteamResearchPlatform.select(steam);
+     LauncherPreparedSteamImport.requirePlatform(flags,platform);
+     if(dual && "windows".equals(platform))researchRoot=ROOT+"windows/";
     }
     String mode;
     try(InputStream in=context.getAssets().open(researchRoot+"generated-audio-mode")){mode=smallAscii(in,64);}

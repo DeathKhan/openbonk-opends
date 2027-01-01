@@ -30,7 +30,9 @@ final class OpenDsPages extends LinearLayout {
     private static final int LOCKED=7;
     private final OpenDsOffers.Confirmation confirmation=new OpenDsOffers.Confirmation();
     private boolean stockOffers;
-    private int unlockPage=-1, unlockTab=-1, enterUnlockTabAtEnd=-1;
+    private int unlockPage=-1, unlockTab=-1, enterUnlockTabAtEnd=-1, unlockItem=-1;
+    private LinearLayout unlockDetail;
+    private final ArrayList<Button> unlockTiles=new ArrayList<>();
     volatile int drawnOffer, drawnSetup;
     private int setupToken;
     private View setupDetail;
@@ -371,7 +373,7 @@ final class OpenDsPages extends LinearLayout {
         setupToken=0;setupDetail=null;
         int focus=cursor==null || upperOwnsSetup() ? -1 : targets.indexOf(cursor);
         clearHeroes();
-        cursor=null;targets.clear();offerIndices.clear();offerTools=null;gearControls.clear();rows.removeAllViews();live=null;vitals=null;equipment=null;
+        cursor=null;targets.clear();offerIndices.clear();offerTools=null;gearControls.clear();unlockTiles.clear();unlockDetail=null;rows.removeAllViews();live=null;vitals=null;equipment=null;
         iconRequests.clear();pendingIcons.clear();routeLabels.clear();
         if (request!=0) detailPage();
         else if (showingMenu()) menu();
@@ -1654,29 +1656,34 @@ final class OpenDsPages extends LinearLayout {
             }
         }
         if(tabs.getChildCount()==0)rows.removeView(tabs);
-        int selected=currentOf(35);
         int columns=getWidth()>=dp(530)?3:2;
         int capacity=columns*listCapacity(230,54,4);
         int pages=Math.max(1,(entries.size()+capacity-1)/capacity);
         if(active>=0 && active!=unlockTab) {
             unlockPage=active==enterUnlockTabAtEnd ? pages-1 : unlockTab<0 ? -1 : 0;
-            unlockTab=active;enterUnlockTabAtEnd=-1;
+            unlockTab=active;enterUnlockTabAtEnd=-1;unlockItem=-1;
         }
+        int selected=(unlockItem>=0 && unlockItem<kinds.length && (kinds[unlockItem]==34 || kinds[unlockItem]==35)) ? unlockItem : currentOf(35);
+        if(selected>=0)unlockItem=selected;
         if(unlockPage<0)unlockPage=Math.max(0,entries.indexOf(selected))/capacity;
         unlockPage=Math.min(unlockPage,pages-1);
         listHeader(rows,"Unlocks",TEXT,unlockPage,pages,index->{
-            unlockPage=index;confirmation.cancel();cursor=null;render();
+            unlockPage=index;
+            int first=index*capacity;
+            unlockItem=first<entries.size()?entries.get(first):-1;
+            confirmation.cancel();cursor=null;render();
         });
         LinearLayout gridLine=null;
         for(int n=unlockPage*capacity;n<Math.min(entries.size(),(unlockPage+1)*capacity);n++) {
             if(n%columns==0)gridLine=row();
-            int i=entries.get(n);
+            final int i=entries.get(n);
             String[] data=names[i].split("\n",3);
             String state=data.length<2?"":data[1];
             String label=state.isEmpty() || state.equals("Owned") ? data[0] : data[0]+"\n"+state;
-            Button tile=compactButton(gridLine,label,choiceTap(i),NORMAL);
+            Button tile=compactButton(gridLine,label,()->selectUnlock(i),NORMAL);
             tile.setTag(i);
             tile.setSelected(selected==i);
+            unlockTiles.add(tile);
             if(selected==i)selectedEntry=tile;
             tile.getLayoutParams().height=dp(50);
             skin.size(tile,19);
@@ -1689,14 +1696,9 @@ final class OpenDsPages extends LinearLayout {
         if(gridLine!=null)while(gridLine.getChildCount()<columns)gridLine.addView(new Space(getContext()),new LayoutParams(0,1,1));
         gap(rows);
         if(selected>=0) {
-            String[] data=names[selected].split("\n",3);
-            boolean locked=data.length>1 && data[1].equals("Locked");
-            LinearLayout detail=row();
-            detail.setPadding(dp(12),0,dp(12),0);
-            picture(detail,(locked?"silhouette/":"choice/")+commands[selected],null,compact()?44:54);
-            LinearLayout description=side(detail,1);
-            text(description,data[0]+(data.length>1?" · "+data[1]:""),23,GOLD);
-            if(data.length>2 && !data[2].isEmpty())text(description,data[2],19,TEXT);
+            unlockDetail=row();
+            unlockDetail.setPadding(dp(12),0,dp(12),0);
+            fillUnlockDetail(unlockDetail,selected);
         } else if(entries.isEmpty())center(rows,"No items in this category.",21,MUTED);
         gap(rows);
         LinearLayout action=row();
@@ -1711,6 +1713,39 @@ final class OpenDsPages extends LinearLayout {
         }
         if(selectedEntry!=null)highlight(selectedEntry);
         else if(activeTab!=null)highlight(activeTab);
+    }
+
+    private void fillUnlockDetail(LinearLayout detail, int selected) {
+        String[] data=names[selected].split("\n",3);
+        boolean locked=data.length>1 && data[1].equals("Locked");
+        picture(detail,(locked?"silhouette/":"choice/")+commands[selected],null,compact()?44:54);
+        LinearLayout description=side(detail,1);
+        text(description,data[0]+(data.length>1?" · "+data[1]:""),23,GOLD);
+        if(data.length>2 && !data[2].isEmpty())text(description,data[2],19,TEXT);
+    }
+
+    private void selectUnlock(int entry) {
+        if(entry<0 || entry>=kinds.length || (kinds[entry]!=34 && kinds[entry]!=35))return;
+        unlockItem=entry;
+        confirmation.cancel();
+        Button match=null;
+        for(Button tile:unlockTiles) {
+            boolean hit=tile.getTag() instanceof Integer && (Integer)tile.getTag()==entry;
+            tile.setSelected(hit);
+            if(hit)match=tile;
+        }
+        if(match!=null && unlockDetail!=null) {
+            highlight(match);
+            unlockDetail.removeAllViews();
+            fillUnlockDetail(unlockDetail,entry);
+        } else {
+            cursor=null;
+            render();
+        }
+        String[] data=names[entry].split("\n",3);
+        boolean purchasable=data.length>1 && !data[1].equals("Locked") && !data[1].equals("Owned");
+        if(kinds[entry]==34 && (purchasable || currentOf(OpenDsOffers.UNLOCK_BUY)>=0 || currentOf(OpenDsOffers.LOCKED)>=0))
+            choose(entry);
     }
 
     private int shopItem;
@@ -2512,12 +2547,10 @@ final class OpenDsPages extends LinearLayout {
             if(best.getTag() instanceof OpenDsBuilds.Plan && best.getTag()!=viewed)best.performClick();
             else if("Shop".equals(scene) && best.getTag() instanceof Integer && (Integer)best.getTag()!=shopItem)
                 selectProduct((Integer)best.getTag());
+            else if("Unlocks".equals(scene) && best.getTag() instanceof Integer && (Integer)best.getTag()!=unlockItem)
+                selectUnlock((Integer)best.getTag());
             else {
                 highlight(best);
-                if ("Unlocks".equals(scene) && best.getTag() instanceof Integer) {
-                    int entry=(Integer)best.getTag();
-                    if (kinds[entry]==34) choose(entry);
-                }
             }
         }
         return true;
@@ -2685,7 +2718,7 @@ final class OpenDsPages extends LinearLayout {
             }
             if("Character".equals(title) || "Loading…".equals(title))returningToEntry=-1;
             shopItem=0;
-            unlockPage=unlockTab=enterUnlockTabAtEnd=-1;
+            unlockPage=unlockTab=enterUnlockTabAtEnd=unlockItem=-1;
             languagePage=-1;
             homeQuest=null;
             if("Character".equals(title) || "Loading…".equals(title) || title.isEmpty()){

@@ -249,8 +249,13 @@ def stage(assets, canonical, converter_root, contract):
     pin = re.search(r'\bSHA256\s*=\s*"([a-f0-9]{64})"', contract.read_text())
     if not pin or formats['file_hash'](canonical) != pin[1]:
         raise ValueError('canonical Android game data differs from the player contract')
-    platforms = [('linux', assets, converter_root/'research/steam.zip')]
+    primary = json.loads((assets/'localization-plan.json').read_bytes())['platform']
+    if primary not in ('linux', 'windows'):
+        raise ValueError('unknown primary Steam platform')
+    platforms = [(primary, assets, converter_root/'research/steam.zip')]
     if (assets/'dual-platform').is_file():
+        if primary != 'linux':
+            raise ValueError('the dual-platform installer requires Linux primary inputs')
         platforms.append(('windows', assets/'windows', converter_root/'windows-research/steam.zip'))
     inventories = json.loads((ROOT/'tools/launcher-steam-inputs.json').read_text())['platforms']
     with tempfile.TemporaryDirectory(dir=assets) as temp:
@@ -264,6 +269,8 @@ def stage(assets, canonical, converter_root, contract):
             output.replace(folder/'generated-audio-template.openbonk')
             (folder/'localization-plan.json').write_bytes(metadata)
             (folder/'localization-plan.sha256').write_text(digest(metadata), encoding='ascii')
+        if len(platforms) == 1:
+            (assets / ('steam-' + primary + '-only')).touch()
 
 
 if __name__ == '__main__':

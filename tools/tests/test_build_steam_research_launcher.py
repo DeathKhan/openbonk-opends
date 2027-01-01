@@ -17,6 +17,17 @@ spec.loader.exec_module(module)
 
 class SteamResearchBuildTests(unittest.TestCase):
     @patch.object(module.subprocess, 'run')
+    def test_windows_primary_does_not_request_linux_or_a_second_export(self, run):
+        run.return_value = subprocess.CompletedProcess([], 0)
+        self.invoke('--platform', 'windows')
+        chains = [call.args[0] for call in run.call_args_list
+                  if any(str(arg).endswith('build-local-research-chain.py') for arg in call.args[0])]
+        self.assertEqual(len(chains), 1)
+        self.assertEqual(chains[0][chains[0].index('--platform') + 1], 'windows')
+        with self.assertRaises(SystemExit):
+            self.invoke('--platform', 'windows', '--windows-game', str(self.game))
+
+    @patch.object(module.subprocess, 'run')
     def test_steam_chest_rgba_reaches_both_platforms_when_requested(self, run):
         run.return_value = subprocess.CompletedProcess([], 0)
         windows = self.root / 'windows'; (windows / 'Megabonk_Data').mkdir(parents=True)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build a personal ARM64 DroidDeck installer and verify both imports before delivering it."""
+"""Build a personal ARM64 DroidDeck installer and verify every supported Steam import."""
 import argparse
 import hashlib
 import json
@@ -30,6 +30,15 @@ def require_file(path):
     if not path.is_file():
         raise ValueError(f"File missing: {path}")
     return path
+
+
+def game_platform(game):
+    addressables = game / "Megabonk_Data/StreamingAssets/aa"
+    matches = [platform for platform, directory in (("linux", "StandaloneLinux64"), ("windows", "StandaloneWindows64"))
+               if (addressables / directory).is_dir()]
+    if len(matches) != 1:
+        raise ValueError("Select one complete Linux or Windows Megabonk installation.")
+    return matches[0]
 
 
 def check_launcher(apk):
@@ -74,22 +83,38 @@ def make(args):
     if not shutil.which("rsync"):
         raise ValueError("Install rsync to assemble the Android project.")
     if args.converter and (args.game or args.windows_game or args.assetripper or args.gradle_online):
-        raise ValueError("Choose a fresh Steam conversion or reuse an existing dual-platform conversion.")
-    if not args.converter and not all((args.game, args.windows_game, args.assetripper)):
-        raise ValueError("Supply --game, --windows-game and --assetripper for a fresh two-platform conversion.")
+        raise ValueError("Choose a fresh Steam conversion or reuse an existing conversion.")
+    if not args.converter and not all((args.game, args.assetripper)):
+        raise ValueError("Supply --game and --assetripper for a fresh conversion.")
     converter = args.converter or out / "converter"
-    convert = ["bash", LOCAL / "source-converter.sh", "--game", args.game, "--windows-game", args.windows_game,
+    dual = (converter / "dual-launcher").exists() if args.converter else bool(args.windows_game)
+    gradle = converter / ("dual-launcher/gradle" if dual else "research/launcher/gradle")
+    data = gradle / "unityLibrary/src/main/assets/openbonk-diagnostic"
+    if args.converter:
+        primary = json.loads(require_file(data / "localization-plan.json").read_bytes()).get("platform")
+        if primary not in ("linux", "windows") or dual != (data / "dual-platform").is_file():
+            raise ValueError("The converter export does not match its Steam platform.")
+    else:
+        primary = game_platform(args.game)
+    if dual and (primary != "linux" or (args.windows_game and game_platform(args.windows_game) != "windows")):
+        raise ValueError("A two-platform build requires a Linux --game and a Windows --windows-game.")
+    convert = ["bash", LOCAL / "source-converter.sh", "--game", args.game, "--platform", primary,
                "--assetripper", args.assetripper, "--unity", args.unity, "--json-jar", args.json_jar,
                "--application-id", "dev.opends.conversionresearch"]
+    if args.windows_game:
+        convert.extend(["--windows-game", args.windows_game])
     if args.gradle_online:
         convert.append("--gradle-online")
-    player = args.player or converter / "dual-launcher/gradle"
-    gradle = converter / "dual-launcher/gradle"
+    player = args.player or gradle
     reference = converter / "research/canonical/final.obb"
     package = converter / "steam/build/workspace/Library/PackageCache/com.unity.postprocessing@3.4.0"
-    inputs = [reference, converter / "research/steam.zip", converter / "windows-research/steam.zip",
-              converter / "research/native/libopenbonk_texture.so",
-              gradle / "unityLibrary/src/main/assets/openbonk-diagnostic/dual-platform"]
+    imports = {primary: converter / "research/steam.zip"}
+    if dual:
+        imports["windows"] = converter / "windows-research/steam.zip"
+    inputs = [reference, *imports.values(), converter / "research/native/libopenbonk_texture.so",
+              data / "localization-plan.json"]
+    if dual:
+        inputs.append(data / "dual-platform")
     metadata = player / "unityLibrary/src/main/assets/bin/Data/Managed/Metadata/global-metadata.dat"
     if args.converter:
         for source in inputs:
@@ -144,10 +169,11 @@ def make(args):
         report = result.parent / "build-paths.json"
         command(sys.executable, TOOLS / "audit-apk-local-data.py", apk, report, "--droiddeck-templates", env=env)
         inventory = json.loads(report.read_text())
-        if inventory["matches"] or inventory["incomplete"] or inventory["nested_archives"] < 2:
+        if inventory["matches"] or inventory["incomplete"] or inventory["nested_archives"] < len(imports):
             raise ValueError("Build paths remain or a converter archive was not fully checked. See " + str(report))
+        depot_args = [item for platform, archive in imports.items() for item in ("--" + platform + "-zip", archive)]
         command(sys.executable, TOOLS / "check-dual-research-launcher.py", "--apk", apk,
-                "--linux-zip", converter / "research/steam.zip", "--windows-zip", converter / "windows-research/steam.zip",
+                *depot_args,
                 "--expected-obb", reference, "--host-library", converter / "research/native/libopenbonk_texture.so",
                 "--json-jar", args.json_jar, "--java-home", jdk, "--workdir", out, env=env)
         with apk.open("rb") as stream:
@@ -160,7 +186,7 @@ def make(args):
                 signature.replace(result.with_suffix(".apk.idsig"))
             apk.replace(result)
         receipt.replace(result.parent / receipt.name)
-    print(f"Both imports rebuilt the expected game data. {'Signed' if args.keystore else 'Unsigned'} personal APK: {result}")
+    print(f"Verified {', '.join(imports)} import. {'Signed' if args.keystore else 'Unsigned'} personal APK: {result}")
 
 
 def main():
@@ -171,10 +197,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     for arg in ("unity", "json-jar"):
         parser.add_argument("--" + arg, type=path, required=True)
-    for arg, description in (("game", "compatible Linux Steam game folder"),
-                             ("windows-game", "compatible Windows Steam game folder"),
+    for arg, description in (("game", "compatible Linux or Windows Steam game folder"),
+                             ("windows-game", "optional second Steam installation for a two-platform build"),
                              ("assetripper", "AssetRipper 2.0.0 executable"),
-                             ("converter", "reuse a completed two-platform conversion directory"),
+                             ("converter", "reuse a completed conversion directory"),
                              ("player", "matching, freshly compiled OpenDS Gradle export"),
                              ("programs", "reuse independently built Unity post-processing bundles"),
                              ("keystore", "sign the local installer with this existing Android keystore"),

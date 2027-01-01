@@ -9,6 +9,16 @@ public final class PreparedSteamImportCheck {
  private static void require(boolean ok){if(!ok)throw new AssertionError();}
  private static void clean(File root)throws IOException{File[] files=root.listFiles((d,n)->n.startsWith("openbonk-steam-import-")||n.startsWith("openbonk-generated-obb-"));if(files==null||files.length!=0)throw new AssertionError("temporary file leaked");}
  public static void main(String[] a)throws Exception{
+  for (String platform : new String[]{"linux", "windows"}) {
+   java.util.List<String> flags = java.util.Collections.singletonList("steam-" + platform + "-only");
+   LauncherPreparedSteamImport.requirePlatform(flags, platform.toUpperCase(java.util.Locale.ROOT));
+   try {
+    LauncherPreparedSteamImport.requirePlatform(flags, platform.equals("linux") ? "windows" : "linux");
+    throw new AssertionError("accepted another Steam platform");
+   } catch (IOException expected) { require(expected.getMessage().startsWith("requires ")); }
+   LauncherPreparedSteamImport.requirePlatform(java.util.Collections.singletonList("dual-platform"), platform);
+   LauncherPreparedSteamImport.requirePlatform(java.util.Collections.emptyList(), platform);
+  }
   File root=Files.createTempDirectory("openbonk-prepared-import-").toFile(),obb=new File(root,"data.obb"),steam=new File(root,"steam.zip");
   SplitFileRecovery.Validator zip=f->{try{return read(f).equals("steam new");}catch(IOException e){return false;}};
   SplitFileRecovery.Validator data=f->{try{return read(f).equals("obb new");}catch(IOException e){return false;}};

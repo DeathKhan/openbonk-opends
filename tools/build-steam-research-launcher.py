@@ -96,7 +96,7 @@ def commands(a):
     runtime_obb = out / 'relocated/runtime.obb' if shared0 else original_obb
     runtime_apk = out / 'relocated/runtime.apk' if shared0 else original_apk
     gradle_project = out / 'relocated/gradle' if shared0 else original_gradle
-    chain = ['--steam-data', a.game / 'Megabonk_Data', '--runtime-obb', runtime_obb,
+    chain = ['--steam-data', a.game / 'Megabonk_Data', '--platform', a.platform, '--runtime-obb', runtime_obb,
              '--runtime-apk', runtime_apk,
              '--gradle-project', gradle_project, '--unity-project', workspace,
              '--unity-editor', a.unity.parent, '--json-jar', a.json_jar, '--application-id', a.application_id,
@@ -164,7 +164,7 @@ def commands(a):
     if shared0:
         steps.append(('relocate sharedassets0', tool('relocate-unity-shared0.py', '--runtime-apk', original_apk,
                      '--runtime-obb', original_obb, '--gradle-project', original_gradle, '--output', out / 'relocated')))
-    steps.append(('build Linux research launcher', tool('build-local-research-chain.py', *chain)))
+    steps.append((f'build {a.platform} research launcher', tool('build-local-research-chain.py', *chain)))
     if a.windows_game:
         linux_research = out / 'research'; windows_research = out / 'windows-research'
         windows_chain = ['--steam-data', a.windows_game / 'Megabonk_Data', '--platform', 'windows',
@@ -251,6 +251,8 @@ def main():
     for name in ('game', 'assetripper', 'unity', 'json-jar', 'output'): p.add_argument('--' + name, required=True, type=Path)
     for name in ('lua-library', 'steam-zip', 'host-library', 'android-library', 'decoder', 'gradle-user-home', 'windows-game', 'windows-steam-zip', 'obb-migration-library'): p.add_argument('--' + name, type=Path)
     p.add_argument('--application-id', required=True)
+    p.add_argument('--platform', choices=('linux', 'windows'), default='linux',
+                   help='platform of the primary Steam installation')
     p.add_argument('--version-code', type=int, help='override the Android package version code')
     p.add_argument('--version-name', help='override the Android package version name')
     p.add_argument('--runner', help='optional wrapper for AssetRipper, Unity and native tools')
@@ -358,6 +360,7 @@ def main():
             p.error('output filesystem must allow executing generated Gradle scripts; choose a mount without noexec')
     except OSError as error:
         p.error('cannot check output filesystem: ' + str(error))
+    if a.windows_game and a.platform != 'linux': p.error('a second depot requires a Linux primary installation')
     if a.windows_steam_zip and not a.windows_game: p.error('Windows ZIP requires --windows-game')
     if a.obb_migration_library and not a.windows_game: p.error('OBB migration packaging requires --windows-game')
     for name in ('game', 'assetripper', 'unity', 'json_jar', 'lua_library', 'steam_zip', 'host_library', 'android_library', 'decoder', 'gradle_user_home', 'windows_game', 'windows_steam_zip', 'obb_migration_library'):
@@ -411,7 +414,7 @@ def main():
     except ValueError as error:
         p.error(str(error) + '; install tools/requirements-conversion.txt and ensure native libraries are available to Python')
     try:
-        research_chain.validate_steam_inputs((a.game / 'Megabonk_Data').resolve(), a.steam_zip)
+        research_chain.validate_steam_inputs((a.game / 'Megabonk_Data').resolve(), a.steam_zip, a.platform)
         if a.windows_game:
             if not a.windows_game.is_dir(): raise ValueError('Windows game directory is missing')
             research_chain.validate_steam_inputs((a.windows_game / 'Megabonk_Data').resolve(strict=True), a.windows_steam_zip, 'windows')

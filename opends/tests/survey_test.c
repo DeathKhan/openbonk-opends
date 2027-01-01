@@ -12,9 +12,10 @@ int main(void) {
     assert(scan(4) == 0);
     fog[14] = fog[10] = fog[9] = 255;
     assert(scan(4) == 3);
-    assert(out[0].id == 2 && out[0].bearing == 0 && out[0].distance == 1);
-    assert(out[1].id == 3 && fabsf(out[1].bearing) == 180);
-    assert(out[2].id == 1 && out[2].bearing == -90);
+    // ARM64 can fuse the radian conversion and heading subtraction into one rounding.
+    assert(out[0].id == 2 && fabsf(out[0].bearing) < 0.0001f && out[0].distance == 1);
+    assert(out[1].id == 3 && fabsf(fabsf(out[1].bearing) - 180) < 0.0001f);
+    assert(out[2].id == 1 && fabsf(out[2].bearing + 90) < 0.0001f);
     assert(scan(1) == 1 && out[0].id == 2);
     assert(scan(0) == -1);
     assert(!opends_explored(fog, 4, 20, 10, 0));

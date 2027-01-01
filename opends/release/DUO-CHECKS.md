@@ -1,5 +1,13 @@
 # Pocket Duo Lite Plus checks
 
+## Alpha 16 on the Pocket Duo Lite Plus
+
+On 31 December 2026, signed ARM64 `0.1.0-alpha.16` (version code 16, release certificate `91:B6`, SHA-256 `bd2f790ac1a732722228e983f18cc5ef56f5d13fed0f2c5a7214299ade783130`, 49,744,401 bytes) installed over the existing OpenDS package on the muted Pocket Duo Lite Plus with all existing saves and prepared DroidDeck data intact.
+
+- **Instant Unlocks navigation & detail sync**: `OpenDsChoices.UnlockText` now computes every unlock entry's description, unlock requirement, stat progress, and prerequisite purchase text upfront, and `OpenDsPages.selectUnlock` updates the focused tile, highlight corners, detail icon, and detail text in place without tearing down the layout or churning command tokens. Verified live on the Duo across both touch (`Fox → Sir Oofie → Calcium`) and physical gamepad D-pad (`Calcium → CL4NK → Ogre`), confirming zero highlight glitches and immediate same-frame text and icon updates.
+- **Vulkan multithreaded rendering & hidden map camera suppression**: `prepared.sh` enables `gfx-disable-mt-rendering=0` with `job-worker-count=3` and `background-job-worker-count=2` (native Vulkan graphics jobs kept off), verified live via `simpleperf` (`UnityGfxDeviceW` active). `OpenDsRun` and `OpenDsController` suppress Megabonk's hidden 60 Hz `MapCamera` and `MinimapCamera` while the 20 Hz `OpenDS map camera` drives the lower display cleanly, verified on both screens in Forest Tier 1.
+- **Single-Steam-copy DroidDeck builder**: Updated the local DroidDeck builder (`droiddeck.py`, `rebuild-unity-localization.py`, `LocalizationBundleExport.cs`, `audit-apk-local-data.py`) to build from a single Steam copy (Windows or Linux) without requiring both depots, fixing empty-marker handling in `audit-apk-local-data.py` (`0 incomplete entries`) and adding pinned `StandaloneWindows64` localization inputs.
+
 ## Alpha 15 on the Pocket Duo Lite Plus
 
 On 31 December 2026, **Install from DroidDeck** opened the installed Windows game's folder on a Duo with an empty test profile. After Android granted access, the installer produced the 373,763,465-byte game data file in 3 minutes 21 seconds. Windows and Linux installations tested separately on Arch produced the same SHA-256, `ef8c792656b0b0c844a4b8394ae18b89872da7ffbbf41c7a367da8c2a83116c1`. A second clean test selected an older compatible OBB through **Import prepared Android data** and entered Forest.

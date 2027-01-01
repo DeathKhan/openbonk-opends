@@ -9,6 +9,15 @@ final class LauncherPreparedSteamImport {
     interface Generator { void prepare(File steamZip, File newObb) throws IOException; }
     interface RejectionReason { String explain(File steamZip); }
 
+    static void requirePlatform(java.util.List<String> assets, String actual) throws IOException {
+        boolean linux = assets.contains("steam-linux-only");
+        boolean windows = assets.contains("steam-windows-only");
+        if (linux && windows || (linux || windows) && assets.contains("dual-platform"))
+            throw new IOException("conflicting Steam platforms");
+        if (linux && !actual.equalsIgnoreCase("linux")) throw new IOException("requires Linux Steam files");
+        if (windows && !actual.equalsIgnoreCase("windows")) throw new IOException("requires Windows Steam files");
+    }
+
     static void install(InputStream selected, File work, File obb, File steam,
                         SplitFileRecovery.Validator steamValidator,
                         SplitFileRecovery.Validator obbValidator,

@@ -17,6 +17,12 @@ MARKER = {'schema': 1, 'kind': 'openbonk-local-unity-workspace'}
 DEFINES = b'-define:OPENBONK_NO_REWIRED\n-define:OPENBONK_BETA_NO_PROBES\n'
 LOCALES = ('localization-locales_assets_all.bundle', 3499,
            'f88c3d3b09b758b239ae08525cb3dd65b343f4ce966bad0c7852aba74e5e4a59')
+WINDOWS_LOCALES = ('localization-locales_assets_all.bundle', 3499,
+                   'b2d11e0161bed2cffc798249135fbbda04f43e544beafbf471490996ab306fa8')
+MANIFESTS = {
+    'StandaloneLinux64': 'steam-linux-locale-inputs.json',
+    'StandaloneWindows64': 'steam-windows-locale-inputs.json',
+}
 spec = importlib.util.spec_from_file_location('repair_localization_guids', Path(__file__).resolve().parent / 'repair-localization-guids.py')
 repair_guids = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(repair_guids)
@@ -53,10 +59,20 @@ def main():
     runner = shutil.which(args.runner) if args.runner else None
     if args.runner and not runner:
         parser.error('configured Unity runner not found')
-    manifest = json.loads((Path(__file__).resolve().parent / 'steam-linux-locale-inputs.json').read_text())
+    bundle_dir = None
+    platform_dir = None
+    for candidate in ('StandaloneLinux64', 'StandaloneWindows64'):
+        d = project / 'Assets/StreamingAssets/aa' / candidate
+        if d.is_dir():
+            bundle_dir = d
+            platform_dir = candidate
+            break
+    if bundle_dir is None:
+        parser.error('local Steam localization bundle set does not match the supported version')
+    manifest = json.loads((Path(__file__).resolve().parent / MANIFESTS[platform_dir]).read_text())
     expected = {Path(name).name: (item['size'], item['sha256']) for name, item in manifest.items()}
-    expected[LOCALES[0]] = LOCALES[1:]
-    bundle_dir = project / 'Assets/StreamingAssets/aa/StandaloneLinux64'
+    loc = LOCALES if platform_dir == 'StandaloneLinux64' else WINDOWS_LOCALES
+    expected[loc[0]] = loc[1:]
     bundles = list(bundle_dir.glob('*.bundle'))
     if {p.name for p in bundles} != set(expected):
         parser.error('local Steam localization bundle set does not match the supported version')

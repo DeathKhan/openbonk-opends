@@ -20,11 +20,11 @@ public final class DualResearchIntegrationCheck {
         return digest.digest();
     }
     public static void main(String[] args) throws Exception {
-        if (args.length != 5) throw new IllegalArgumentException("assets cache linux-zip windows-zip expected-obb");
+        if (args.length < 4 || args.length > 5) throw new IllegalArgumentException("assets cache steam-zip [second-zip] expected-obb");
         Path cache = Paths.get(args[1]); Files.createDirectory(cache);
         Context context = new Context(Paths.get(args[0]), cache.toFile());
-        byte[] expected = hash(Paths.get(args[4]));
-        for (int i = 2; i <= 3; i++) {
+        byte[] expected = hash(Paths.get(args[args.length - 1]));
+        for (int i = 2; i < args.length - 1; i++) {
             Path sentinel = cache.resolve("reclaimable-cache-sentinel");
             Files.write(sentinel, new byte[] { 1 });
             boolean[] checkedStaging = { false };
@@ -52,7 +52,7 @@ public final class DualResearchIntegrationCheck {
                 if (children.findAny().isPresent()) throw new AssertionError("private preparation files retained");
             }
         }
-        System.out.println("PASS: packaged dual plans selected and both OBBs restored exactly");
+        System.out.println("PASS: rebuilt the exact Android game data from " + (args.length - 3) + " Steam installation(s)");
     }
     private DualResearchIntegrationCheck() {}
 }

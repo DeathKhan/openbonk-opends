@@ -19,6 +19,11 @@ final class LauncherImportError {
             }
         }
         String message = error.getMessage();
+        if ("requires Linux Steam files".equals(message) || "requires Windows Steam files".equals(message)) {
+            String system = message.contains("Linux") ? "Linux" : "Windows";
+            return spanish ? "Este instalador necesita la copia de Megabonk para " + system + "."
+                           : "This installer needs the " + system + " Steam version of Megabonk.";
+        }
         if (error instanceof SecurityException || error instanceof java.io.FileNotFoundException ||
                 "folder unavailable".equals(message)) return spanish
                 ? "No se puede abrir la carpeta. Volvé a conectar el almacenamiento y elegí la carpeta de nuevo."
