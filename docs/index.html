@@ -20,7 +20,6 @@
     <a class="brand" href="./"><img src="opends.png" width="34" height="34" alt="">OpenBonk OpenDS</a>
     <nav aria-label="Main">
       <a href="#setup">Setup</a>
-      <a href="#screens-gallery">Screens</a>
       <a href="#dualkit">DualKit</a>
       <a href="#features">Features</a>
       <a href="https://github.com/DeathKhan/openbonk-opends">GitHub</a>
@@ -36,10 +35,12 @@
       <a class="primary" href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.28/OpenBonk-OpenDS.apk">Download Alpha 28 APK</a>
       <a class="secondary" href="https://github.com/DeathKhan/openbonk-opends">View on GitHub</a>
     </div>
-    <p class="meta">ARM64 Android · 60 MiB · Converts your DroidDeck Steam copy on-device</p>
+    <p class="meta">ARM64 Android · 60 MiB · Retroid Pocket Duo &amp; Anbernic RG DS</p>
 
     <div class="showcase">
-      <div class="tour" role="group" aria-label="Switch screenshot" hidden></div>
+      <div class="tour-wrap">
+        <div class="tour" role="group" aria-label="Switch screenshot" hidden></div>
+      </div>
       <figure id="screens">
         <div class="stack">
           <a class="screen top" href="shots/run-top.png"><img src="shots/run-top.png" alt="Forest run on the upper screen" width="1920" height="1080" fetchpriority="high"></a>
@@ -55,7 +56,7 @@
 
   <section class="section wrap" id="setup">
     <h2>Setup</h2>
-    <p class="lead">Uses your own Steam copy of Megabonk — no PC build required.</p>
+    <p class="lead">Uses your own Steam copy of Megabonk — converts directly to ASTC 4×4 on-device, no PC build required.</p>
     <div class="two-col">
       <div>
         <ol class="steps">
@@ -63,39 +64,11 @@
           <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.28/OpenBonk-OpenDS.apk">Alpha 28 APK</a> and open the <strong>Game</strong> tab.</li>
           <li>Tap <strong>Install from DroidDeck</strong>, approve Megabonk’s folder, wait ~15–20 seconds, and hit <strong>Play</strong>.</li>
         </ol>
-        <p class="note">Already have an Android <code>.obb</code> or Steam ZIP? Use <a href="install/opends.html">manual import</a>. Need your saves? Use <strong>Game → Save profile → Sync DroidDeck saves</strong> (<a href="install/opends.html#droiddeck-saves">guide</a>).</p>
+        <p class="note">Using an <strong>Anbernic RG DS</strong>, manual <code>.obb</code>, or PC Steam ZIP? See the <a href="install/opends.html">setup &amp; RG DS guide</a>. Sync saves anytime under <strong>Game → Save profile → Sync DroidDeck saves</strong>.</p>
       </div>
       <figure>
         <a class="screen" href="shots/alpha21-game.png"><img loading="lazy" src="shots/alpha21-game.png" width="1920" height="1080" alt="Launcher Game tab ready to play"></a>
         <figcaption class="fig-cap">Game tab after DroidDeck conversion.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="section wrap" id="screens-gallery">
-    <h2>Screens</h2>
-    <p class="lead">Click any screenshot to zoom in.</p>
-    <div class="gallery">
-      <figure>
-        <div class="pair">
-          <a class="screen" href="shots/character-top.png"><img src="shots/character-top.png" width="1920" height="1080" loading="lazy" alt="Character select on upper screen"></a>
-          <a class="screen" href="shots/character-bottom.png"><img src="shots/character-bottom.png" width="1280" height="960" loading="lazy" alt="Character details on lower screen"></a>
-        </div>
-        <figcaption><h3>Character select</h3>Pick heroes, skins, and hats up top while weapon, passive, and records follow below.</figcaption>
-      </figure>
-      <figure>
-        <div class="pair">
-          <a class="screen" href="shots/stage-top.png"><img src="shots/stage-top.png" width="1920" height="1080" loading="lazy" alt="Stage select on upper screen"></a>
-          <a class="screen" href="shots/stage-bottom.png"><img src="shots/stage-bottom.png" width="1280" height="960" loading="lazy" alt="Stage info on lower screen"></a>
-        </div>
-        <figcaption><h3>Stage select</h3>Choose map, tier, and challenge up top with stage info and records below.</figcaption>
-      </figure>
-      <figure>
-        <div class="pair">
-          <a class="screen" href="shots/alpha12-pause-top.png"><img src="shots/alpha12-pause-top.png" width="1920" height="1080" loading="lazy" alt="Paused game on upper screen"></a>
-          <a class="screen" href="shots/alpha12-pause-bottom.png"><img src="shots/alpha12-pause-bottom.png" width="1280" height="960" loading="lazy" alt="Pause menu on lower screen"></a>
-        </div>
-        <figcaption><h3>Pause</h3>Inventory and stats stay visible up top while pause actions open below.</figcaption>
       </figure>
     </div>
   </section>
@@ -142,7 +115,7 @@
   <div class="wrap foot-row">
     <span>OpenBonk OpenDS · GPL-3.0-or-later</span>
     <div class="foot-links">
-      <a href="install/opends.html">Setup &amp; saves</a>
+      <a href="install/opends.html">Setup &amp; RG DS</a>
       <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.28">Release notes</a>
       <a href="https://www.dafont.com/alagard.font">Alagard font</a>
       <a href="https://github.com/DeathKhan/openbonk-opends">Source</a>
