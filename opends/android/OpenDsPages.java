@@ -207,6 +207,11 @@ final class OpenDsPages extends LinearLayout {
             else listener.onTogglePause();
         });
         rail("−","Zoom out",2,() -> { route.step(false); map.invalidate(); });
+        rail(route.northUp?"North":"Head","Toggle map orientation",1.1f,() -> {
+            OpenDsMapOptions.setNorthUp(route, !route.northUp);
+            updateRailOrientation();
+            map.invalidate();
+        });
         rail("Route","Route",1.1f,() -> select(ROUTE));
         rail("Run","Run details",1.1f,() -> {
             if (browsingPause && currentOf(OpenDsOffers.PAUSE_MAP)>=0) openUpperMap();
@@ -214,19 +219,24 @@ final class OpenDsPages extends LinearLayout {
         });
         select(route.page);
     }
+    private void updateRailOrientation() {
+        if (rail == null || rail.getChildCount() < 4) return;
+        Button orient = (Button) rail.getChildAt(3);
+        orient.setText(route.northUp ? "North" : "Head");
+        orient.setContentDescription(route.northUp ? "Map orientation: North up" : "Map orientation: Heading up");
+    }
     @Override protected void onMeasure(int w,int h) {
         int width=MeasureSpec.getSize(w),height=MeasureSpec.getSize(h);
         int preferred=Math.max(width-height,Math.min(dp(86),width/4));
         rail.getLayoutParams().width=Math.min(preferred,Math.round(Math.min(width*.30f,height*.51f)));
-        // Size the three touch targets and two navigation keys against the same
-        // display height, regardless of the handheld's Android density.
+        // Size the touch targets against the same display height, regardless of Android density.
         if (rail.getVisibility()==VISIBLE && height>0) {
             int side=Math.round(height*.02f);
             if(rail.getPaddingLeft()!=side) rail.setPadding(side,0,side,0);
             for(int i=0;i<rail.getChildCount();i++){
                 LayoutParams cell=(LayoutParams)rail.getChildAt(i).getLayoutParams();
-                cell.topMargin=Math.round(height*(i==0?.035f:i<3?.03f:i==3?.023f:.015f));
-                cell.height=Math.round(height*(i<3?.21f:.11f));
+                cell.topMargin=Math.round(height*(i==0?.025f:.018f));
+                cell.height=Math.round(height*(i<3?.175f:.105f));
             }
         }
         super.onMeasure(w,h);
@@ -342,7 +352,8 @@ final class OpenDsPages extends LinearLayout {
         skin.size(pause,browsingPause?24:33);
         pause.setText(browsingPause?"Back":"II");
         pause.setContentDescription(browsingPause?"Return to pause menu":"Pause");
-        Button mapAction=(Button)rail.getChildAt(4);
+        updateRailOrientation();
+        Button mapAction=(Button)rail.getChildAt(5);
         boolean canMoveMap=browsingPause && currentOf(OpenDsOffers.PAUSE_MAP)>=0;
         mapAction.setText(canMoveMap?"Map on top":"Run");
         mapAction.setContentDescription(canMoveMap?"Open map on upper screen":"Run details");

@@ -6,91 +6,144 @@ using UnityEngine.UI;
 
 namespace OpenDS
 {
-    // Rotating golden radial sunburst rendered behind the encounter cue box.
-    // Replaces Coffee.UIParticle's stubbed renderer on Android so Level Up,
-    // Chest, Shrine/Totem, and Microwave encounters show crisp center rays.
-    internal sealed class OpenDsSunburstRays : MaskableGraphic
+    // Renders the game's actual ParticleSystems (e.g. Levelup -> TreasureCircleRays,
+    // CrystalBlueFountain, Sparkle, Sparks) onto CanvasRenderer using their real
+    // ParticleSystemRenderer materials (Atlas01Glow_UI.mat / atlas01.png).
+    // Replaces the stubbed Coffee.UIParticle.dll on Android.
+    internal sealed class OpenDsGameParticleBridge : MonoBehaviour
     {
-        private float angle;
+        private static Camera bakeCam;
+        private readonly System.Collections.Generic.List<Entry> entries = new System.Collections.Generic.List<Entry>();
 
-        private void Update()
+        private sealed class Entry
         {
-            angle = Time.unscaledTime * 0.28f;
-            SetVerticesDirty();
+            public ParticleSystem ps;
+            public ParticleSystemRenderer psr;
+            public CanvasRenderer cr;
+            public Mesh mesh;
+            public GameObject holder;
         }
 
-        protected override void OnPopulateMesh(VertexHelper vh)
+        private static Camera GetBakeCamera()
         {
-            vh.Clear();
-            var r = GetPixelAdjustedRect();
-            float radius = Mathf.Max(r.width, r.height) * 0.52f;
-            if (radius <= 4f) return;
-            Vector2 c = r.center;
-
-            // Soft warm core glow halo behind the cue box.
-            AddGlowDisc(vh, c, radius * 0.42f, new Color32(255, 224, 128, 96), new Color32(255, 198, 72, 0), 28);
-
-            // Back layer: 12 broad, soft amber rays rotating slowly counter-clockwise.
-            AddRays(vh, c, radius * 0.96f, 12, -angle * 0.55f, 0.145f,
-                new Color32(255, 196, 78, 82), new Color32(255, 180, 56, 0));
-
-            // Front layer: 16 brighter golden rays rotating clockwise.
-            AddRays(vh, c, radius, 16, angle, 0.088f,
-                new Color32(255, 232, 140, 148), new Color32(255, 206, 86, 0));
+            if (bakeCam) return bakeCam;
+            var go = new GameObject("OpenDS Particle Bake Camera");
+            DontDestroyOnLoad(go);
+            go.hideFlags = HideFlags.HideAndDontSave;
+            bakeCam = go.AddComponent<Camera>();
+            bakeCam.enabled = false;
+            bakeCam.orthographic = true;
+            bakeCam.orthographicSize = 540f;
+            bakeCam.nearClipPlane = 0.01f;
+            bakeCam.farClipPlane = 10000f;
+            return bakeCam;
         }
 
-        private static void AddGlowDisc(VertexHelper vh, Vector2 c, float radius, Color32 inner, Color32 outer, int segs)
+        internal static void Attach(GameObject effectsRoot)
         {
-            int centerIdx = vh.currentVertCount;
-            vh.AddVert(c, inner, Vector2.zero);
-            for (int i = 0; i <= segs; i++)
+            if (!effectsRoot) return;
+            Transform container = effectsRoot.transform.parent;
+            if (container && container.name == "Particles_UI")
             {
-                float a = (i / (float)segs) * Mathf.PI * 2f;
-                vh.AddVert(new Vector3(c.x + Mathf.Cos(a) * radius, c.y + Mathf.Sin(a) * radius), outer, Vector2.zero);
+                for (int i = 0; i < container.childCount; i++)
+                    AttachOne(container.GetChild(i).gameObject);
             }
-            for (int i = 0; i < segs; i++)
-                vh.AddTriangle(centerIdx, centerIdx + 1 + i, centerIdx + 2 + i);
+            else
+            {
+                AttachOne(effectsRoot);
+            }
         }
 
-        private static void AddRays(VertexHelper vh, Vector2 c, float radius, int count, float rot, float halfWidthRad,
-                                    Color32 inner, Color32 outer)
+        private static void AttachOne(GameObject root)
         {
-            Color32 mid = new Color32(inner.r, inner.g, inner.b, (byte)(inner.a * 0.52f));
-            float midR = radius * 0.48f;
-            float step = Mathf.PI * 2f / count;
-            for (int i = 0; i < count; i++)
+            if (!root) return;
+            var bridge = root.GetComponent<OpenDsGameParticleBridge>();
+            if (!bridge) bridge = root.AddComponent<OpenDsGameParticleBridge>();
+            bridge.RefreshChildren();
+        }
+
+        private void RefreshChildren()
+        {
+            if (entries.Count > 0) return;
+            var systems = GetComponentsInChildren<ParticleSystem>(true);
+            for (int i = 0; i < systems.Length; i++)
             {
-                float a0 = rot + i * step;
-                float aL = a0 - halfWidthRad;
-                float aR = a0 + halfWidthRad;
-                float cL = Mathf.Cos(aL), sL = Mathf.Sin(aL);
-                float cR = Mathf.Cos(aR), sR = Mathf.Sin(aR);
-                int v = vh.currentVertCount;
-                vh.AddVert(c, inner, Vector2.zero);
-                vh.AddVert(new Vector3(c.x + cL * midR, c.y + sL * midR), mid, Vector2.zero);
-                vh.AddVert(new Vector3(c.x + cR * midR, c.y + sR * midR), mid, Vector2.zero);
-                vh.AddVert(new Vector3(c.x + cL * radius, c.y + sL * radius), outer, Vector2.zero);
-                vh.AddVert(new Vector3(c.x + cR * radius, c.y + sR * radius), outer, Vector2.zero);
-                vh.AddTriangle(v, v + 1, v + 2);
-                vh.AddTriangle(v + 1, v + 3, v + 4);
-                vh.AddTriangle(v + 1, v + 4, v + 2);
+                var ps = systems[i];
+                if (!ps) continue;
+                var psr = ps.GetComponent<ParticleSystemRenderer>();
+                if (!psr || !psr.sharedMaterial) continue;
+
+                var holder = new GameObject("OpenDS_UIP_" + ps.name, typeof(RectTransform), typeof(CanvasRenderer));
+                var rt = (RectTransform)holder.transform;
+                rt.SetParent(transform, false);
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
+                rt.localScale = Vector3.one;
+
+                var cr = holder.GetComponent<CanvasRenderer>();
+                cr.SetMaterial(psr.sharedMaterial, 0);
+                var mesh = new Mesh { name = "OpenDS_UIP_" + ps.name };
+                mesh.MarkDynamic();
+                entries.Add(new Entry { ps = ps, psr = psr, cr = cr, mesh = mesh, holder = holder });
             }
+        }
+
+        private void OnEnable()
+        {
+            RefreshChildren();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var e = entries[i];
+                if (e.ps && !e.ps.isPlaying) e.ps.Play(true);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (entries.Count == 0) return;
+            var cam = GetBakeCamera();
+            var rootPos = transform.position;
+            cam.transform.position = new Vector3(rootPos.x, rootPos.y, rootPos.z - 500f);
+            cam.transform.rotation = Quaternion.identity;
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var e = entries[i];
+                if (!e.ps || !e.psr || !e.cr || !e.mesh) continue;
+                e.mesh.Clear();
+                if (e.ps.gameObject.activeInHierarchy && e.ps.particleCount > 0)
+                {
+                    e.psr.BakeMesh(e.mesh, cam, ParticleSystemBakeMeshOptions.BakeRotationAndScale);
+                    e.cr.SetMaterial(e.psr.sharedMaterial, 0);
+                    e.cr.SetMesh(e.mesh);
+                }
+                else
+                {
+                    e.cr.SetMesh(e.mesh);
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].mesh) Destroy(entries[i].mesh);
+                if (entries[i].holder) Destroy(entries[i].holder);
+            }
+            entries.Clear();
         }
     }
 
-    // Crisp geometric downward arrow with gentle vertical motion on unscaledTime.
+    // Crisp geometric downward arrow animated via RectTransform (zero per-frame mesh rebuilds).
     internal sealed class OpenDsDownArrow : MaskableGraphic
     {
-        private float offsetY;
-
         private void Update()
         {
-            float next = -Mathf.Sin(Time.unscaledTime * 4.2f) * 3.5f;
-            if (Mathf.Abs(next - offsetY) > 0.05f)
-            {
-                offsetY = next;
-                SetVerticesDirty();
-            }
+            var pos = rectTransform.anchoredPosition;
+            pos.y = -Mathf.Sin(Time.unscaledTime * 4.2f) * 3.5f;
+            rectTransform.anchoredPosition = pos;
         }
 
         protected override void OnPopulateMesh(VertexHelper vh)
@@ -99,7 +152,7 @@ namespace OpenDS
             var r = GetPixelAdjustedRect();
             float w = r.width, h = r.height;
             if (w <= 2f || h <= 2f) return;
-            float cx = r.center.x, cy = r.center.y + offsetY;
+            float cx = r.center.x, cy = r.center.y;
             float shaftHalf = Mathf.Max(2.5f, w * 0.13f);
             float top = cy + h * 0.36f;
             float neck = cy - h * 0.04f;
@@ -129,7 +182,7 @@ namespace OpenDS
     {
         private readonly OpenDsPanelLayer picker = new OpenDsPanelLayer(), arrow = new OpenDsPanelLayer();
         private readonly OpenDsPanelLayer[] reward = new OpenDsPanelLayer[8];
-        private GameObject cueRoot, raysRoot;
+        private GameObject cueRoot;
         private Component cueOwner;
         private TMP_Text cueTitle;
         private static Sprite borderSprite;
@@ -153,7 +206,6 @@ namespace OpenDS
 
         private void ClearCue()
         {
-            if (raysRoot) { raysRoot.SetActive(false); Object.Destroy(raysRoot); raysRoot = null; }
             if (cueRoot) { cueRoot.SetActive(false); Object.Destroy(cueRoot); cueRoot = null; }
             cueOwner = null;
             cueTitle = null;
@@ -185,18 +237,6 @@ namespace OpenDS
             EnsureSprites();
             var fontSrc = FindFontSource(owner);
             cueOwner = owner;
-
-            // Rotating radial sunburst radiating from screen center behind Inventory/Stats/Cue.
-            raysRoot = new GameObject("OpenDS Encounter Rays", typeof(RectTransform));
-            var raysRect = (RectTransform)raysRoot.transform;
-            raysRect.SetParent(hostParent, false);
-            raysRect.SetAsFirstSibling();
-            raysRect.anchorMin = Vector2.zero;
-            raysRect.anchorMax = Vector2.one;
-            raysRect.offsetMin = raysRect.offsetMax = Vector2.zero;
-            var rays = raysRoot.AddComponent<OpenDsSunburstRays>();
-            rays.color = Color.white;
-            rays.raycastTarget = false;
 
             // Centered (or lower-center for chest) Megabonk-styled cue box pointing to the lower display.
             cueRoot = new GameObject("OpenDS Lower Screen Cue", typeof(RectTransform));
@@ -354,8 +394,9 @@ namespace OpenDS
             HideReward(6, chest.t_itemDesc);
             var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
             arrow.Hide(cursor ? cursor.rectTransform : null);
-            string heading = chest.t_itemName && chest.t_itemName.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(chest.t_itemName.text)
-                ? chest.t_itemName.text : "Chest";
+            bool waitingToOpen = chest.b_open && chest.b_open.gameObject.activeInHierarchy;
+            string heading = !waitingToOpen && chest.t_itemName && chest.t_itemName.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(chest.t_itemName.text)
+                ? chest.t_itemName.text : "Open Chest";
             ShowCue(chest, chest.transform.parent, heading, true);
         }
 
@@ -386,6 +427,7 @@ namespace OpenDS
             picker.Hide(root);
             var cursor = AlwaysUi.Instance ? AlwaysUi.Instance.selectionArrow : null;
             arrow.Hide(cursor ? cursor.rectTransform : null);
+            if (level.effects) OpenDsGameParticleBridge.Attach(level.effects);
             string heading = level.t_title && !string.IsNullOrWhiteSpace(level.t_title.text) ? level.t_title.text : "Level Up";
             ShowCue(level, level.window.transform, heading, false);
         }

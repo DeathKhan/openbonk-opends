@@ -20,7 +20,7 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
     static final String GGM_PARTS_ASSET = DIRECT_ROOT + "android-ggm-parts.bin";
     static final String SCRIPTS_ASSET = DIRECT_ROOT + "android-scripts.txt";
     static final String MARKER_ENTRY = "opends-direct-obb.marker";
-    static final String MARKER_VALUE = "OPENDS_DIRECT_OBB_V2";
+    static final String MARKER_VALUE = "OPENDS_DIRECT_OBB_V3";
 
     private static final String[] ASSET_FILES = {
         "level0", "level1", "level2", "level3", "level4",

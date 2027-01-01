@@ -3,141 +3,158 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101716">
+  <meta name="theme-color" content="#0e1413">
   <meta name="description" content="OpenBonk OpenDS: dual-screen Android port of Megabonk with a live lower-screen map, route planner, and upgrade picker.">
   <meta property="og:title" content="OpenBonk OpenDS">
   <meta property="og:description" content="Play Megabonk on two screens with a live map, route planner, and upgrade picker below.">
   <meta property="og:image" content="https://deathkhan.github.io/openbonk-opends/shots/dual-forest.png">
-  <title>OpenBonk OpenDS · Megabonk on two screens</title>
+  <title>OpenBonk OpenDS</title>
   <link rel="icon" href="opends.png" type="image/png">
   <link rel="preload" as="font" type="font/ttf" href="fonts/alagard.ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="tour.js" defer></script>
 </head>
 <body>
-<header class="wrap">
-  <a class="brand" href="./"><img src="opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a>
-  <nav aria-label="Main"><a href="#setup">Setup</a><a href="#run-setup">Screens</a><a href="#dualkit">DualKit</a><a href="#controls">Features</a><a href="https://github.com/DeathKhan/openbonk-opends">GitHub</a></nav>
+<header>
+  <div class="wrap nav-row">
+    <a class="brand" href="./"><img src="opends.png" width="34" height="34" alt="">OpenBonk OpenDS</a>
+    <nav aria-label="Main">
+      <a href="#setup">Setup</a>
+      <a href="#screens-gallery">Screens</a>
+      <a href="#dualkit">DualKit</a>
+      <a href="#features">Features</a>
+      <a href="https://github.com/DeathKhan/openbonk-opends">GitHub</a>
+    </nav>
+  </div>
 </header>
+
 <main>
-  <section class="hero wrap" aria-label="OpenDS preview">
-    <div class="intro">
-      <h1>OpenBonk <span>OpenDS</span></h1>
-      <div class="summary">
-        <p>Play Megabonk up top. Keep your map, route, and upgrades below.</p>
-        <p class="requirement">Built for dual-screen Android handhelds.</p>
-      </div>
+  <section class="hero wrap">
+    <h1>OpenBonk <span>OpenDS</span></h1>
+    <p class="hero-sub">Dual-screen Android port of Megabonk. Play up top while your map, route planner, and upgrades run below.</p>
+    <div class="cta-row">
+      <a class="primary" href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.26/OpenBonk-OpenDS.apk">Download Alpha 26 APK</a>
+      <a class="secondary" href="https://github.com/DeathKhan/openbonk-opends">View on GitHub</a>
     </div>
-    <div class="availability">
-      <a class="primary" href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.25/OpenBonk-OpenDS.apk">Download Alpha 25 APK</a>
-      <a href="#setup">Setup guide</a>
-      <p>ARM64 Android · 60 MiB<br>Installs directly from your DroidDeck copy of Megabonk, or imports a prepared OBB / ZIP.</p>
-    </div>
-    <div class="tour" role="group" aria-label="Preview a scene" hidden></div>
-    <figure id="screens">
-      <div class="stack">
-        <a class="screen top" href="shots/run-top.png"><img src="shots/run-top.png" alt="Forest run on the upper display" width="1920" height="1080" fetchpriority="high"></a>
-        <a class="screen bottom" href="shots/run-bottom.png"><img src="shots/run-bottom.png" alt="Live map on the lower display" width="1280" height="960" fetchpriority="high"></a>
-      </div>
-      <figcaption><span id="caption" aria-live="polite">Check the map without covering the fight.</span>
-        <button class="enlarge" type="button" hidden>Enlarge</button></figcaption>
-      <p class="credit">Captured on a Retroid Pocket Duo Lite Plus.</p>
-    </figure>
-  </section>
-  <section class="chapter wrap" id="setup">
-    <h2>Setup</h2>
-    <p class="lead">Uses your own Steam copy of Megabonk — no PC build step needed.</p>
-    <div class="setup">
-      <div>
-        <details open>
-          <summary>Install from DroidDeck</summary>
-          <ol>
-            <li>Install Megabonk in <strong>DroidDeck</strong>, then install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.25/OpenBonk-OpenDS.apk">Alpha 25 APK</a>.</li>
-            <li>Open the <strong>Game</strong> tab, tap <strong>Install from DroidDeck</strong>, and approve Megabonk’s folder.</li>
-            <li>Wait ~15–20 seconds for conversion to finish, then hit <strong>Play</strong>.</li>
-          </ol>
-          <p><a href="install/opends.html">Manual import &amp; troubleshooting</a> · <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.25">Release notes &amp; SHA-256</a></p>
-        </details>
-        <details>
-          <summary>Sync saves with DroidDeck</summary>
-          <p>In the launcher, go to <strong>Game → Save profile → Sync DroidDeck saves</strong>, pick Megabonk’s <strong>Saves</strong> folder, and choose <strong>Import</strong> or <strong>Export</strong>. Backups are created automatically before overwriting.</p>
-          <p><a href="install/opends.html#droiddeck-saves">Save sync details</a> · <a href="install/opends.html#saves">Profile ZIPs &amp; updates</a></p>
-        </details>
-      </div>
-      <figure class="setupShot">
-        <a class="screen" href="shots/alpha21-game.png"><img loading="lazy" src="shots/alpha21-game.png" width="1920" height="1080" alt="Launcher Game tab ready to play"></a>
-        <figcaption id="setupCaption">Game tab once your Megabonk files are ready.</figcaption>
-      </figure>
-    </div>
-  </section>
-  <section class="chapter wrap" id="run-setup" aria-labelledby="screen-guide-heading">
-    <h2 id="screen-guide-heading">Screens</h2>
-    <p class="lead">Menus, gear details, and choices stay on the lower display so the upper screen stays clear.</p>
-    <div class="scene-guide">
-      <figure>
-        <div class="scene-pair">
-          <a class="screen" href="shots/character-top.png"><img src="shots/character-top.png" width="1920" height="1080" loading="lazy" alt="Character select on upper screen"></a>
-          <a class="screen" href="shots/character-bottom.png"><img src="shots/character-bottom.png" width="1280" height="960" loading="lazy" alt="Character weapon, passive, and records on lower screen"></a>
+    <p class="meta">ARM64 Android · 60 MiB · Converts your DroidDeck Steam copy on-device</p>
+
+    <div class="showcase">
+      <div class="tour" role="group" aria-label="Switch screenshot" hidden></div>
+      <figure id="screens">
+        <div class="stack">
+          <a class="screen top" href="shots/run-top.png"><img src="shots/run-top.png" alt="Forest run on the upper screen" width="1920" height="1080" fetchpriority="high"></a>
+          <a class="screen bottom" href="shots/run-bottom.png"><img src="shots/run-bottom.png" alt="Live map on the lower screen" width="1280" height="960" fetchpriority="high"></a>
         </div>
-        <figcaption><h3>Character</h3>Pick characters, skins, and hats up top while weapon, passive, and records follow below.</figcaption>
-      </figure>
-      <figure>
-        <div class="scene-pair">
-          <a class="screen" href="shots/stage-top.png"><img src="shots/stage-top.png" width="1920" height="1080" loading="lazy" alt="Stage select on upper screen"></a>
-          <a class="screen" href="shots/stage-bottom.png"><img src="shots/stage-bottom.png" width="1280" height="960" loading="lazy" alt="Stage description and tier records on lower screen"></a>
-        </div>
-        <figcaption><h3>Stage</h3>Pick map, tier, and challenge up top with stage info and records below.</figcaption>
-      </figure>
-      <figure>
-        <div class="scene-pair">
-          <a class="screen" href="shots/alpha12-pause-top.png"><img src="shots/alpha12-pause-top.png" width="1920" height="1080" loading="lazy" alt="Paused game with inventory and stats on upper screen"></a>
-          <a class="screen" href="shots/alpha12-pause-bottom.png"><img src="shots/alpha12-pause-bottom.png" width="1280" height="960" loading="lazy" alt="Pause menu on lower screen"></a>
-        </div>
-        <figcaption><h3>Pause</h3>Inventory and stats stay visible above while pause controls open below.</figcaption>
-      </figure>
-    </div>
-  </section>
-  <section class="chapter wrap" id="dualkit">
-    <h2>DualKit support</h2>
-    <div class="guide">
-      <div>
-        <p>OpenDS integrates with <a href="https://github.com/DeathKhan/DualKit/releases">DualKit</a> for dual-screen multitasking.</p>
-        <p>Swipe up on the lower screen to open the DualKit switcher and toggle OpenBonk OpenDS between <strong>Top only</strong> and <strong>Use both</strong> at any time, or run another app below while the game moves its controls up top.</p>
-        <p>Without DualKit, you can still use <strong>Settings → Single screen</strong> or return the lower display to Home.</p>
-      </div>
-      <figure><a class="screen" href="shots/restore-panel.png"><img src="shots/restore-panel.png" loading="lazy" width="1280" height="960" alt="DualKit switcher showing OpenBonk OpenDS with Top only toggle"></a><figcaption>DualKit switcher on the lower screen.</figcaption></figure>
-    </div>
-  </section>
-  <section class="chapter wrap" id="controls">
-    <h2>On the lower screen</h2>
-    <div class="guide">
-      <dl>
-        <dt>Map &amp; route</dt><dd>Pinch to zoom, drag to pan, double-tap to recenter. Tap landmarks or long-press to pin up to six waypoints, with optional shortest-route sorting and stage-wide map view.</dd>
-        <dt>Upgrades &amp; builds</dt><dd>Compare level-up offers, chests, shrines, and microwaves below with stat diffs, banish/skip/refresh, and build presets while inventory and stats stay up top.</dd>
-        <dt>Menus</dt><dd>Browse Quests, Shop, Unlocks, Language, History, and Settings directly on the lower screen with touch or D-pad.</dd>
-        <dt>Panel options</dt><dd>Toggle North up or Heading up, enemy radar, boss auto-zoom, tool side, button swap, and performance modes under <strong>Settings → Panel</strong>.</dd>
-      </dl>
-      <figure><a class="screen" href="shots/map-preview.png"><img loading="lazy" src="shots/map-preview.png" alt="Live route from the player to a shrine, chest, and waypoint" width="1280" height="960"></a>
-        <figcaption>Live route in Forest.
-          <span class="panel-shots">
-            <a href="shots/route-preview.png">Route</a>
-            <a href="shots/run-preview.png">Run stats</a>
-            <a href="shots/gear-preview.png">Gear</a>
-          </span>
-          <span class="panel-shots">On device
-            <a href="shots/locked-character.png">Locked character</a>
-            <a href="shots/quest-focus.png">Quests</a>
-          </span>
-          <span class="panel-shots">Preview
-            <a href="shots/builds-preview.png">Builds</a>
-            <a href="shots/journal-preview.png">Timeline</a>
-          </span>
+        <figcaption>
+          <span id="caption" aria-live="polite">Live map, compass, and route controls below while combat stays clear up top.</span>
+          <button class="enlarge" type="button" hidden>Zoom</button>
         </figcaption>
       </figure>
     </div>
   </section>
+
+  <section class="section wrap" id="setup">
+    <h2>Setup</h2>
+    <p class="lead">Uses your own Steam copy of Megabonk — no PC build required.</p>
+    <div class="two-col">
+      <div>
+        <ol class="steps">
+          <li>Install Megabonk from Steam in <strong>DroidDeck</strong>.</li>
+          <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.26/OpenBonk-OpenDS.apk">Alpha 26 APK</a> and open the <strong>Game</strong> tab.</li>
+          <li>Tap <strong>Install from DroidDeck</strong>, approve Megabonk’s folder, wait ~15–20 seconds, and hit <strong>Play</strong>.</li>
+        </ol>
+        <p class="note">Already have an Android <code>.obb</code> or Steam ZIP? Use <a href="install/opends.html">manual import</a>. Need your saves? Use <strong>Game → Save profile → Sync DroidDeck saves</strong> (<a href="install/opends.html#droiddeck-saves">guide</a>).</p>
+      </div>
+      <figure>
+        <a class="screen" href="shots/alpha21-game.png"><img loading="lazy" src="shots/alpha21-game.png" width="1920" height="1080" alt="Launcher Game tab ready to play"></a>
+        <figcaption class="fig-cap">Game tab after DroidDeck conversion.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section wrap" id="screens-gallery">
+    <h2>Screens</h2>
+    <p class="lead">Click any screenshot to zoom in.</p>
+    <div class="gallery">
+      <figure>
+        <div class="pair">
+          <a class="screen" href="shots/character-top.png"><img src="shots/character-top.png" width="1920" height="1080" loading="lazy" alt="Character select on upper screen"></a>
+          <a class="screen" href="shots/character-bottom.png"><img src="shots/character-bottom.png" width="1280" height="960" loading="lazy" alt="Character details on lower screen"></a>
+        </div>
+        <figcaption><h3>Character select</h3>Pick heroes, skins, and hats up top while weapon, passive, and records follow below.</figcaption>
+      </figure>
+      <figure>
+        <div class="pair">
+          <a class="screen" href="shots/stage-top.png"><img src="shots/stage-top.png" width="1920" height="1080" loading="lazy" alt="Stage select on upper screen"></a>
+          <a class="screen" href="shots/stage-bottom.png"><img src="shots/stage-bottom.png" width="1280" height="960" loading="lazy" alt="Stage info on lower screen"></a>
+        </div>
+        <figcaption><h3>Stage select</h3>Choose map, tier, and challenge up top with stage info and records below.</figcaption>
+      </figure>
+      <figure>
+        <div class="pair">
+          <a class="screen" href="shots/alpha12-pause-top.png"><img src="shots/alpha12-pause-top.png" width="1920" height="1080" loading="lazy" alt="Paused game on upper screen"></a>
+          <a class="screen" href="shots/alpha12-pause-bottom.png"><img src="shots/alpha12-pause-bottom.png" width="1280" height="960" loading="lazy" alt="Pause menu on lower screen"></a>
+        </div>
+        <figcaption><h3>Pause</h3>Inventory and stats stay visible up top while pause actions open below.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section wrap" id="dualkit">
+    <h2>DualKit support</h2>
+    <div class="two-col">
+      <div class="dualkit-copy">
+        <p>OpenDS integrates with <a href="https://github.com/DeathKhan/DualKit/releases">DualKit</a> for dual-screen multitasking.</p>
+        <p>Swipe up on the lower screen to toggle <strong>OpenBonk OpenDS</strong> between <strong>Top only</strong> and <strong>Use both</strong>, or open another app below while the game moves its controls up top.</p>
+        <p>Without DualKit, you can still use <strong>Settings → Single screen</strong> or return the lower display to Home.</p>
+      </div>
+      <figure>
+        <a class="screen" href="shots/restore-panel.png"><img src="shots/restore-panel.png" loading="lazy" width="1280" height="960" alt="DualKit switcher showing OpenBonk OpenDS with Top only toggle"></a>
+        <figcaption class="fig-cap">DualKit app switcher on the lower screen.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section wrap" id="features">
+    <h2>Features</h2>
+    <div class="features">
+      <div class="feature">
+        <h3>Map &amp; route planner</h3>
+        <p>Pinch to zoom, drag to pan, double-tap to recenter, and switch between North up and Heading up right from the map rail. Tap landmarks or long-press to pin up to six waypoints.</p>
+      </div>
+      <div class="feature">
+        <h3>Upgrades &amp; builds</h3>
+        <p>Level-up offers, chests, shrines, and microwaves open on the lower screen with stat diffs, banish/skip/refresh, and 10 editable build presets while inventory and stats stay up top.</p>
+      </div>
+      <div class="feature">
+        <h3>Lower-screen menus</h3>
+        <p>Quests, Shop, Unlocks, Language, History, and Panel Settings all run on the lower display with touch or D-pad navigation.</p>
+      </div>
+      <div class="feature">
+        <h3>Saves &amp; updates</h3>
+        <p>Sync saves in either direction with DroidDeck (automatic backups included), export/import profile ZIPs, and update in-place from the launcher.</p>
+      </div>
+    </div>
+  </section>
 </main>
-<footer class="wrap"><span>OpenBonk OpenDS</span><a href="https://www.dafont.com/alagard.font">Alagard by Hewett Tsoi</a><a href="install/opends.html#troubleshooting">Troubleshooting</a><a href="https://github.com/DeathKhan/openbonk-opends">Source</a></footer>
-<dialog aria-label="Larger screenshot"><div class="viewer"><button class="close" type="button" autofocus>Close</button><img alt=""></div></dialog>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>OpenBonk OpenDS · GPL-3.0-or-later</span>
+    <div class="foot-links">
+      <a href="install/opends.html">Setup &amp; saves</a>
+      <a href="https://github.com/DeathKhan/openbonk-opends/releases/tag/v0.1.0-alpha.26">Release notes</a>
+      <a href="https://www.dafont.com/alagard.font">Alagard font</a>
+      <a href="https://github.com/DeathKhan/openbonk-opends">Source</a>
+    </div>
+  </div>
+</footer>
+
+<dialog aria-label="Screenshot viewer">
+  <div class="viewer">
+    <button class="close" type="button" autofocus>Close</button>
+    <img alt="">
+  </div>
+</dialog>
 </body>
 </html>
