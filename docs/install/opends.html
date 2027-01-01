@@ -1,41 +1,37 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prepare Megabonk · OpenBonk OpenDS</title>
+<title>Setup · OpenBonk OpenDS</title>
 <link rel="stylesheet" href="../style.css"><link rel="icon" href="../opends.png">
 <style>.wrap{max-width:760px}h2{margin-bottom:18px}h3{font-size:1.25rem;margin:2rem 0 .6em}p{margin-bottom:1rem}strong{color:var(--white)}article{color:var(--soft)}h2,h3{color:var(--white)}code{overflow-wrap:anywhere}details{padding-block:1rem}details p{margin-block:1rem}details code{display:block;color:var(--white);font-size:.93em}</style>
 </head><body>
-<header class="wrap"><a class="brand" href="../"><img src="../opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a><a href="../#setup">Back to setup</a></header>
-<main class="wrap"><article class="chapter"><h2>Install OpenDS Alpha 23</h2>
-<p>Alpha 23 converts your own <strong>DroidDeck</strong> copy of Megabonk directly on the handheld — no PC build required. If you already have a compatible Android <strong>.obb</strong> or <strong>OpenBonk-data.zip</strong>, you can import that instead. When updating a working OpenDS installation, install the new APK over it.</p>
-<h3 id="converter">Install directly from DroidDeck</h3>
+<header class="wrap"><a class="brand" href="../"><img src="../opends.png" width="42" height="42" alt="">OpenBonk OpenDS</a><a href="../#setup">Back</a></header>
+<main class="wrap"><article class="chapter"><h2>Setup &amp; Saves</h2>
+<p>OpenDS converts your own Steam copy of Megabonk directly on Android — no PC build required.</p>
+<h3 id="converter">Install from DroidDeck</h3>
 <ol>
-  <li>Install Megabonk from your Steam library in <strong>DroidDeck</strong>.</li>
-  <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.23/OpenBonk-OpenDS.apk">Alpha 23 APK</a> and open the <strong>Game</strong> tab.</li>
-  <li>Tap <strong>Install from DroidDeck</strong>. On the first run, approve Megabonk’s <strong>Megabonk_Data</strong> folder in Android’s picker. Keep OpenDS open while it converts the game data (~15–20 seconds). When <strong>Game files: ready</strong> appears, press <strong>Play</strong>.</li>
+  <li>Install Megabonk in <strong>DroidDeck</strong>.</li>
+  <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.24/OpenBonk-OpenDS.apk">Alpha 24 APK</a> and open the <strong>Game</strong> tab.</li>
+  <li>Tap <strong>Install from DroidDeck</strong> and approve Megabonk’s <strong>Megabonk_Data</strong> folder. Keep the app open while it converts (~15–20 seconds), then press <strong>Play</strong>.</li>
 </ol>
-<figure><a class="screen" href="../shots/alpha21-game.png"><img width="1920" height="1080" src="../shots/alpha21-game.png" alt="The Alpha 23 Game tab showing Data ready from DroidDeck and Play enabled"></a></figure>
-<h3 id="prepared">Import a prepared Android file</h3>
-<p>If you already have a compatible <strong>.obb</strong> file or <strong>OpenBonk-data.zip</strong>, copy it to <strong>Downloads</strong> (leave the ZIP compressed), open <strong>Game → Import prepared Android data</strong>, and select the file. Wait for <strong>Game files: ready</strong>, then press <strong>Play</strong>.</p>
-<h3 id="smaller-zip">What does Megabonk game files ZIP do?</h3>
-<p>It imports a compressed copy of your Steam <strong>Megabonk_Data</strong> folder directly on-device when DroidDeck isn’t installed.</p>
-<h3 id="droiddeck-saves">Copy a save between DroidDeck and OpenDS</h3>
-<p>With DroidDeck installed, the Alpha 23 launcher can copy your Megabonk progress in either direction. Finish playing and close the game before copying.</p>
+<figure><a class="screen" href="../shots/alpha21-game.png"><img width="1920" height="1080" src="../shots/alpha21-game.png" alt="Game tab ready to play"></a></figure>
+<h3 id="prepared">Manual import</h3>
+<p><strong>Prepared Android data:</strong> Copy a compatible <code>.obb</code> or <code>OpenBonk-data.zip</code> to Downloads, then tap <strong>Game → Import prepared Android data</strong>.</p>
+<p id="smaller-zip"><strong>Steam files ZIP:</strong> If DroidDeck isn’t installed, zip your PC <code>Megabonk_Data</code> folder and import it with <strong>Megabonk game files ZIP</strong>.</p>
+<h3 id="droiddeck-saves">Sync saves with DroidDeck</h3>
+<p>Close the game first, then open <strong>Game → Save profile → Sync DroidDeck saves</strong>.</p>
 <ol>
-  <li>In the OpenDS launcher, choose <strong>Game → Save profile → Sync DroidDeck saves</strong>.</li>
-  <li>The first time, Android asks for a folder. Choose Megabonk’s <strong>Saves</strong> folder in DroidDeck, then <strong>Use this folder → Allow</strong>. OpenDS remembers the folder.</li>
-  <li>Choose <strong>Import from DroidDeck</strong> to play your DroidDeck save in OpenDS, or <strong>Export to DroidDeck</strong> to send your OpenDS save back. If both copies have changed, choose the one to keep. If they match, the launcher tells you they’re already identical.</li>
+  <li>On first use, select Megabonk’s <strong>Saves</strong> folder in DroidDeck and tap <strong>Use this folder → Allow</strong>.</li>
+  <li>Choose <strong>Import from DroidDeck</strong> or <strong>Export to DroidDeck</strong>. OpenDS automatically backs up the destination save before overwriting (up to 5 backups per side).</li>
 </ol>
-<p>OpenDS backs up the existing destination save before replacing it and keeps up to five backups for each side. Export checks that the save is compatible with the unmodded game. Run the command again when you want to copy later progress. Steam Cloud has its own sign-in and starts off for new profiles.</p>
-<details id="save-folder"><summary>Find the Saves folder manually</summary>
-<p>In the Android picker, open DroidDeck and browse to this folder inside your Steam library. <strong>Saves</strong> contains <strong>CloudDir</strong>.</p>
+<details id="save-folder"><summary>Manual Saves folder path</summary>
+<p>Inside DroidDeck’s Steam library:</p>
 <code>steamapps/compatdata/3405340/pfx/drive_c/users/steamuser/AppData/LocalLow/Ved/Megabonk/Saves</code>
 </details>
-<h3 id="saves">Updates and profile ZIPs</h3>
-<p><strong>Update this installation.</strong> Choose <strong>Updates → Check for updates</strong> in the launcher. You can also install the signed OpenDS APK over the existing app. If Android refuses the update, keep the existing app and its saves.</p>
-<p><strong>Move an OpenDS profile.</strong> Choose <strong>Game → Save profile → Export profile</strong> and save the ZIP outside the app. Back up any profile on the destination first. There, choose <strong>Import profile ZIP</strong>. The import replaces that account’s progress on the next launch. Check your unlocks before removing the old installation.</p>
-<h3 id="troubleshooting">If setup stops</h3>
-<p>Check that the download has finished, that the storage card is available and that you have space for temporary files. If a complete copy fails validation, keep your current install. A newly released Steam build may need support in OpenDS.</p>
-<p>If the personal installer opens the wrong folder, select DroidDeck in the picker sidebar and browse to <strong>steamapps → common → Megabonk → Megabonk_Data</strong>. For a save transfer, open the <a href="#save-folder">Saves folder</a>.</p>
+<h3 id="saves">Updates &amp; profile ZIPs</h3>
+<p><strong>Updates:</strong> Install the new APK over your existing install, or use <strong>Updates → Check for updates</strong> in the launcher.</p>
+<p><strong>Move profiles:</strong> Use <strong>Game → Save profile → Export profile</strong> to save a ZIP, and <strong>Import profile ZIP</strong> on another device.</p>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>Make sure the Steam download is complete and you have at least 2 GB free for conversion. If the folder picker opens in the wrong spot, choose DroidDeck in the sidebar and browse to <strong>steamapps → common → Megabonk → Megabonk_Data</strong>.</p>
 </article></main>
 <footer class="wrap"><a href="https://www.dafont.com/alagard.font">Alagard by Hewett Tsoi</a></footer>
 </body></html>

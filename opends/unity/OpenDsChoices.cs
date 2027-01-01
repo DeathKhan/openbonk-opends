@@ -472,8 +472,11 @@ namespace OpenDS
                         !unlocks.buyContainer || !unlocks.buyContainer.activeInHierarchy) return "";
                     var data=selected.unlockable;
                     kind=data.CanBuy() ? Kind.UnlockBuy : Kind.Locked;
-                    return "Buy "+data.GetName()+"    "+data.GetPrice().ToString("N0")+" silver";
+                    return data.CanBuy()
+                        ? "Buy · " + data.GetPrice().ToString("N0") + " silver"
+                        : "Need " + data.GetPrice().ToString("N0") + " silver";
                 }
+                if (unlocks && unlocks.buyContainer && HasParent(b, unlocks.buyContainer)) return "";
             }
             var character = b.GetComponent<MyButtonCharacter>();
             var select = b.GetComponentInParent<CharacterMenu>();

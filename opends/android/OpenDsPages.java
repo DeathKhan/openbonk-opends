@@ -1703,7 +1703,7 @@ final class OpenDsPages extends LinearLayout {
         gap(rows);
         LinearLayout action=row();
         for(int i=0;i<kinds.length;i++) {
-            if(kinds[i]>=34 && kinds[i]<=37)continue;
+            if(kinds[i]!=OpenDsOffers.MENU_BACK && kinds[i]!=OpenDsOffers.UNLOCK_BUY && kinds[i]!=LOCKED)continue;
             choice(action,i,kinds[i]==OpenDsOffers.UNLOCK_BUY?ACTION:NAV);
         }
         if(action.getChildCount()==0)rows.removeView(action);
