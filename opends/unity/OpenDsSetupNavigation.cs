@@ -68,7 +68,7 @@ namespace OpenDS
                 var close = hats.GetComponentInChildren<BackEscape>();
                 if (close) Row(close.GetComponent<Button>());
             } else if (hero) {
-                Grid<MyButtonCharacter>(hero.characterGridParent, 4);
+                Grid<MyButtonCharacter>(hero.characterGridParent, 5);
                 Grid<SkinContainer>(hero.skinSelection, int.MaxValue);
                 Row(hero.b_hats.GetButton());
                 Row(back, hero.b_confirm.GetButton(), hero.b_purchase ? hero.b_purchase.GetButton() : null);

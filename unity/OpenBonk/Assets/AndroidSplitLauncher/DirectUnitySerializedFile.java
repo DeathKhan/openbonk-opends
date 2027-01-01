@@ -33,7 +33,9 @@ final class DirectUnitySerializedFile {
         int byteSize;
         int typeId;
         int classId;
-        byte[] data; // non-null if loaded/modified in memory; null means stream from source file
+        byte[] data; // non-null if loaded/modified in memory; null means stream from source or spill file
+        long spillOffset = -1L;
+        int spillSize;
     }
 
     static final class ScriptTypeRef {
@@ -179,7 +181,7 @@ final class DirectUnitySerializedFile {
         for (ObjectEntry o : objects) {
             rel = (rel + 7L) & ~7L;
             o.byteStart = rel;
-            o.byteSize = (o.data != null) ? o.data.length : o.origByteSize;
+            o.byteSize = (o.data != null) ? o.data.length : (o.spillOffset >= 0 ? o.spillSize : o.origByteSize);
             rel += o.byteSize;
         }
         long dataTotal = rel;
@@ -249,7 +251,7 @@ final class DirectUnitySerializedFile {
     }
 
     /** Streams the converted SerializedFile directly into a STORED ZipEntry without large heap allocation. */
-    void writeStoredToZip(RandomAccessFile srcRaf, java.util.zip.ZipOutputStream zos, String entryName) throws IOException {
+    void writeStoredToZip(RandomAccessFile srcRaf, RandomAccessFile spillRaf, java.util.zip.ZipOutputStream zos, String entryName) throws IOException {
         long[] dataOffRef = new long[1];
         long[] totalRef = new long[1];
         byte[] prefix = buildHeaderAndMeta(dataOffRef, totalRef);
@@ -269,10 +271,11 @@ final class DirectUnitySerializedFile {
             if (o.data != null) {
                 crc.update(o.data);
             } else {
-                srcRaf.seek(origDataOffset + o.origByteStart);
-                int rem = o.origByteSize;
+                RandomAccessFile rf = (o.spillOffset >= 0) ? spillRaf : srcRaf;
+                rf.seek((o.spillOffset >= 0) ? o.spillOffset : (origDataOffset + o.origByteStart));
+                int rem = (o.spillOffset >= 0) ? o.spillSize : o.origByteSize;
                 while (rem > 0) {
-                    int n = srcRaf.read(ioBuf, 0, Math.min(ioBuf.length, rem));
+                    int n = rf.read(ioBuf, 0, Math.min(ioBuf.length, rem));
                     if (n < 0) throw new EOFException("Unexpected EOF streaming object");
                     crc.update(ioBuf, 0, n);
                     rem -= n;
@@ -299,10 +302,11 @@ final class DirectUnitySerializedFile {
             if (o.data != null) {
                 zos.write(o.data);
             } else {
-                srcRaf.seek(origDataOffset + o.origByteStart);
-                int rem = o.origByteSize;
+                RandomAccessFile rf = (o.spillOffset >= 0) ? spillRaf : srcRaf;
+                rf.seek((o.spillOffset >= 0) ? o.spillOffset : (origDataOffset + o.origByteStart));
+                int rem = (o.spillOffset >= 0) ? o.spillSize : o.origByteSize;
                 while (rem > 0) {
-                    int n = srcRaf.read(ioBuf, 0, Math.min(ioBuf.length, rem));
+                    int n = rf.read(ioBuf, 0, Math.min(ioBuf.length, rem));
                     if (n < 0) throw new EOFException("Unexpected EOF streaming object");
                     zos.write(ioBuf, 0, n);
                     rem -= n;

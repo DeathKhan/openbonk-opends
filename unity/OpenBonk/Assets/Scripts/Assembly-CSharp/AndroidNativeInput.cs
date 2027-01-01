@@ -324,8 +324,25 @@ internal sealed class AndroidNativeTriggerSampler : MonoBehaviour
 		AndroidNativeInput.SampleTriggers();
 		var events = EventSystem.current;
 		if (events == null) { lastEventSystem = null; return; }
+		var rewired = events.GetComponent<Rewired.Integration.UnityUI.RewiredStandaloneInputModule>();
 		var module = events.GetComponent<StandaloneInputModule>();
-		if (module == null) return;
+		bool swapped = false;
+		if (rewired != null && rewired.enabled) { rewired.enabled = false; swapped = true; }
+		if (module == null)
+		{
+			module = events.gameObject.AddComponent<StandaloneInputModule>();
+			module.horizontalAxis = "Horizontal";
+			module.verticalAxis = "Vertical";
+			module.submitButton = "Submit";
+			module.cancelButton = "Cancel";
+			swapped = true;
+		}
+		else if (!module.enabled)
+		{
+			module.enabled = true;
+			swapped = true;
+		}
+		if (swapped) events.UpdateModules();
 		if (events != lastEventSystem || module.inputOverride == null)
 		{
 			var input = events.GetComponent<AndroidUiInputOverride>();

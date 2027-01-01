@@ -171,11 +171,11 @@ namespace OpenDS
             var scroll = panel.Borrow(list.transform, panel.Page, .05f, .330f, .95f, .878f);
             var cell = grid.cellSize; var constraint = grid.constraint; int count = grid.constraintCount;
             var align = grid.childAlignment;
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 4;
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 5;
             grid.childAlignment = TextAnchor.UpperCenter;
             panel.RestoreWith(() => { if (grid) {grid.constraint = constraint; grid.constraintCount = count; grid.cellSize = cell; grid.childAlignment = align;} });
             panel.Follow(() => {
-                float width = (scroll.rect.width - grid.padding.horizontal - grid.spacing.x*3 - 20) / 4;
+                float width = (scroll.rect.width - grid.padding.horizontal - grid.spacing.x*4 - 20) / 5;
                 if (width <= 0) return;
                 float size = Mathf.Min(width, scroll.rect.height*.235f);
                 var target = new Vector2(size, size);

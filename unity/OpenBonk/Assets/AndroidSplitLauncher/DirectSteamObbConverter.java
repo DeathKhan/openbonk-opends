@@ -160,8 +160,10 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
                 File workDir = outputObb.getParentFile();
                 File tmpAsset = File.createTempFile("opends-asset-", ".tmp", workDir);
                 File tmpRess = File.createTempFile("opends-ress-", ".tmp", workDir);
+                File tmpSpill = File.createTempFile("opends-spill-", ".tmp", workDir);
                 String loadedRessName = null;
                 RandomAccessFile ressRaf = null;
+                RandomAccessFile spillRaf = new RandomAccessFile(tmpSpill, "rw");
                 try {
                     int idx = 0;
                     for (String assetName : ASSET_FILES) {
@@ -170,6 +172,8 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
                         if (ze == null) throw new IOException("Missing Steam asset: " + assetName);
                         report("Convirtiendo " + assetName + " (" + idx + "/" + ASSET_FILES.length + ")");
                         extractToFile(steamZip, ze, tmpAsset);
+                        spillRaf.setLength(0L);
+                        spillRaf.seek(0L);
                         try (RandomAccessFile raf = new RandomAccessFile(tmpAsset, "r")) {
                             DirectUnitySerializedFile sf = DirectUnitySerializedFile.parseFromFile(raf);
                             sf.targetPlatform = 13;
@@ -203,7 +207,7 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
                                         ressRaf = new RandomAccessFile(tmpRess, "r");
                                         loadedRessName = needRess;
                                     }
-                                    transcodeTextureIfBcn(o, rawObj, ressRaf);
+                                    transcodeTextureIfBcn(o, rawObj, ressRaf, spillRaf);
                                 } else if (o.classId == DirectUnitySerializedFile.CLASS_SHADER) {
                                     if (fileShaders != null) {
                                         String sname = fileShaders.get(o.pathId);
@@ -223,13 +227,15 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
                                     if (replacement != null) o.data = replacement;
                                 }
                             }
-                            sf.writeStoredToZip(raf, zos, "assets/bin/Data/" + assetName);
+                            sf.writeStoredToZip(raf, spillRaf, zos, "assets/bin/Data/" + assetName);
                         }
                     }
                 } finally {
                     if (ressRaf != null) try { ressRaf.close(); } catch (IOException ignored) {}
+                    try { spillRaf.close(); } catch (IOException ignored) {}
                     tmpAsset.delete();
                     tmpRess.delete();
+                    tmpSpill.delete();
                 }
 
                 zos.finish();
@@ -302,7 +308,8 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
     private static void transcodeTextureIfBcn(
             DirectUnitySerializedFile.ObjectEntry o,
             byte[] raw,
-            RandomAccessFile ressRaf) throws IOException {
+            RandomAccessFile ressRaf,
+            RandomAccessFile spillRaf) throws IOException {
         int[] p = {0};
         DirectUnitySerializedFile.readAlignedString(raw, p); // m_Name
         p[0] += 4; // m_IsAlphaChannelOptional (aligned4)
@@ -401,7 +408,10 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
         if (trailingLen > 0) {
             System.arraycopy(raw, trailingOff, out, newStreamPos + 16, trailingLen);
         }
-        o.data = out;
+        o.spillOffset = spillRaf.getFilePointer();
+        o.spillSize = out.length;
+        spillRaf.write(out);
+        o.data = null;
     }
 
     private static void swapShaderPreservingTail(DirectUnitySerializedFile.ObjectEntry o, byte[] cleanHead, int extCount) {
