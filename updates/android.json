@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "dev.opends.megabonk",
-  "tag": "v0.1.0-alpha.31",
-  "version_code": 31,
-  "url": "https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.31/OpenBonk-OpenDS.apk",
-  "size": 52836986,
-  "sha256": "e6125d214b3d1401832f40f76088cf57b7d096991740ab61ea5f972846e503b3"
+  "tag": "v0.1.0-alpha.32",
+  "version_code": 32,
+  "url": "https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.32/OpenBonk-OpenDS.apk",
+  "size": 52841082,
+  "sha256": "85776549a7e4e2bd8f465ccf5ed6504f991176ccf5b302e4349e9d85145185be"
 }

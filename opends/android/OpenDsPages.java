@@ -2313,7 +2313,7 @@ final class OpenDsPages extends LinearLayout {
             LinearLayout actions=row();
             Button back=compactButton(actions,"Back",this::closeHomeQuest,NAV);
             int claim=homeQuest.ready?dashboardClaim(homeQuest.id):-1;
-            highlight(claim>=0?compactButton(actions,"Claim",choiceTap(claim),ACTION):back);
+            highlight(claim>=0?compactButton(actions,"Claim",()->{choose(claim);closeHomeQuest();},ACTION):back);
             if(!homeQuest.claimed && !homeQuest.ready) {
                 String key=homeQuest.id;
                 boolean tracked=key.equals(plans.getString("trackedQuest",""));
@@ -2365,7 +2365,7 @@ final class OpenDsPages extends LinearLayout {
             gap(rows);
             LinearLayout actions=row();
             Button close=compactButton(actions,"Back",this::questBack,NAV);
-            highlight(kinds[index]==66?compactButton(actions,"Claim",choiceTap(index),ACTION):close);
+            highlight(kinds[index]==66?compactButton(actions,"Claim",()->{choose(index);questBack();},ACTION):close);
             space(rows,24);
             return;
         }

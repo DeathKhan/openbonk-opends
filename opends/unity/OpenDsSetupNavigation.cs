@@ -87,7 +87,12 @@ namespace OpenDS
                     var row = rows[r]; var b = row[c];
                     var nav = new Navigation {mode=Navigation.Mode.Explicit};
                     if (r > 0) nav.selectOnUp = Near(rows[r-1], c);
-                    if (r+1 < rows.Count) nav.selectOnDown = Near(rows[r+1], c);
+                    if (r+1 < rows.Count) {
+                        var next = rows[r+1];
+                        // Prefer Continue / Start run / Buy over Back when pressing Down into the footer.
+                        bool footer = r + 1 == rows.Count - 1 && next.Count >= 2 && next[0] == back;
+                        nav.selectOnDown = footer ? next[1] : Near(next, c);
+                    }
                     if (c > 0) nav.selectOnLeft = row[c-1];
                     if (c+1 < row.Count) nav.selectOnRight = row[c+1];
                     if (stage && b.GetComponent<MapEntry>()) {
