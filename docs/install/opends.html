@@ -10,7 +10,7 @@
 <h3 id="converter">Install from DroidDeck</h3>
 <ol>
   <li>Install Megabonk in <strong>DroidDeck</strong>.</li>
-  <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.26/OpenBonk-OpenDS.apk">Alpha 26 APK</a> and open the <strong>Game</strong> tab.</li>
+  <li>Install the <a href="https://github.com/DeathKhan/openbonk-opends/releases/download/v0.1.0-alpha.28/OpenBonk-OpenDS.apk">Alpha 28 APK</a> and open the <strong>Game</strong> tab.</li>
   <li>Tap <strong>Install from DroidDeck</strong> and approve Megabonk’s <strong>Megabonk_Data</strong> folder. Keep the app open while it converts (~15–20 seconds), then press <strong>Play</strong>.</li>
 </ol>
 <figure><a class="screen" href="../shots/alpha21-game.png"><img width="1920" height="1080" src="../shots/alpha21-game.png" alt="Game tab ready to play"></a></figure>
@@ -30,6 +30,9 @@
 <h3 id="saves">Updates &amp; profile ZIPs</h3>
 <p><strong>Updates:</strong> Install the new APK over your existing install, or use <strong>Updates → Check for updates</strong> in the launcher.</p>
 <p><strong>Move profiles:</strong> Use <strong>Game → Save profile → Export profile</strong> to save a ZIP, and <strong>Import profile ZIP</strong> on another device.</p>
+<h3 id="rgds">Anbernic RG DS (Android 14 / GammaOS)</h3>
+<p>The same APK runs on the Android <strong>Anbernic RG DS</strong> (3 GB RAM; GammaOS recommended for extra free RAM). OpenDS automatically detects the RG DS lower screen, encodes textures to hardware-compressed <strong>ASTC 4×4</strong> (~4× less VRAM), uses a 256×256 map buffer, and defaults to <strong>Eco 60</strong>.</p>
+<p>You can install directly on-device via DroidDeck, or push the APK and your PC <code>Megabonk_Data</code> folder over USB using <code>./tools/install-rgds.sh</code>.</p>
 <h3 id="troubleshooting">Troubleshooting</h3>
 <p>Make sure the Steam download is complete and you have at least 2 GB free for conversion. If the folder picker opens in the wrong spot, choose DroidDeck in the sidebar and browse to <strong>steamapps → common → Megabonk → Megabonk_Data</strong>.</p>
 </article></main>

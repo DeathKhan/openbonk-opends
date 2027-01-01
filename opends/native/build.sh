@@ -27,5 +27,5 @@ done
 "$compiler++" -O2 -fPIC -fno-rtti -fno-exceptions -I"$etc" -c "$sources/panel_textures.cpp" -o "$tmp/border.o"
 mkdir -p "$out"
 "$compiler" -O2 -Wall -Wextra -shared -fPIC -Wl,-z,max-page-size=16384 -Wl,--gc-sections \
-    "$sources/opends_blit.c" "$sources/survey.c" "$tmp/"*.o -Wl,-soname,libopends.so -Wl,--no-undefined -lm -ljnigraphics -o "$out/libopends.so"
+    "$sources/opends_blit.c" "$sources/survey.c" "$sources/astc_encode.c" "$tmp/"*.o -Wl,-soname,libopends.so -Wl,--no-undefined -lm -ljnigraphics -o "$out/libopends.so"
 echo "Built $out/libopends.so"

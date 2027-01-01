@@ -73,16 +73,24 @@ namespace OpenDS
                 var psr = ps.GetComponent<ParticleSystemRenderer>();
                 if (!psr || !psr.sharedMaterial) continue;
 
+                // Parent directly under the ParticleSystem so CanvasRenderer inherits its
+                // exact Canvas position, rotation, ScaleOnAwake, and localScale, while
+                // BakeMesh(..., useTransform: false) bakes vertices in PS local space.
                 var holder = new GameObject("OpenDS_UIP_" + ps.name, typeof(RectTransform), typeof(CanvasRenderer));
+                holder.layer = gameObject.layer;
                 var rt = (RectTransform)holder.transform;
-                rt.SetParent(transform, false);
-                rt.anchorMin = new Vector2(0.5f, 0.5f);
-                rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = Vector2.zero;
-                rt.localScale = Vector3.one;
+                rt.SetParent(ps.transform, false);
+                rt.localPosition = Vector3.zero;
+                rt.localRotation = Quaternion.identity;
+                rt.localScale = new Vector3(2f, 2f, 2f); // Matches Levelup UIParticle.m_Scale3D = (2,2,2)
 
                 var cr = holder.GetComponent<CanvasRenderer>();
+                cr.cull = false;
+                cr.materialCount = 1;
                 cr.SetMaterial(psr.sharedMaterial, 0);
+                cr.SetColor(Color.white);
+                cr.SetAlpha(1f);
+
                 var mesh = new Mesh { name = "OpenDS_UIP_" + ps.name };
                 mesh.MarkDynamic();
                 entries.Add(new Entry { ps = ps, psr = psr, cr = cr, mesh = mesh, holder = holder });
@@ -103,8 +111,6 @@ namespace OpenDS
         {
             if (entries.Count == 0) return;
             var cam = GetBakeCamera();
-            var rootPos = transform.position;
-            cam.transform.position = new Vector3(rootPos.x, rootPos.y, rootPos.z - 500f);
             cam.transform.rotation = Quaternion.identity;
 
             for (int i = 0; i < entries.Count; i++)
@@ -114,8 +120,14 @@ namespace OpenDS
                 e.mesh.Clear();
                 if (e.ps.gameObject.activeInHierarchy && e.ps.particleCount > 0)
                 {
-                    e.psr.BakeMesh(e.mesh, cam, ParticleSystemBakeMeshOptions.BakeRotationAndScale);
+                    var p = e.ps.transform.position;
+                    cam.transform.position = new Vector3(p.x, p.y, p.z - 500f);
+                    e.psr.BakeMesh(e.mesh, cam, false);
+                    e.cr.cull = false;
+                    e.cr.materialCount = 1;
                     e.cr.SetMaterial(e.psr.sharedMaterial, 0);
+                    e.cr.SetColor(Color.white);
+                    e.cr.SetAlpha(1f);
                     e.cr.SetMesh(e.mesh);
                 }
                 else

@@ -17,4 +17,10 @@ public final class OpenDsNative {
      * Returns 0 on success.
      */
     public static native int blitRgbaFlipped(long srcPtr, int width, int height, Bitmap bitmap);
+
+    /**
+     * Encodes RGBA8888 pixels into Khronos ASTC 4x4 (16 bytes per 4x4 block).
+     * Returns 0 on success.
+     */
+    public static native int encodeAstc4x4(byte[] rgba, int width, int height, byte[] dst);
 }

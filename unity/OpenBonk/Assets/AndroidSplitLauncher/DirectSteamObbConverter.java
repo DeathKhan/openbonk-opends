@@ -20,7 +20,7 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
     static final String GGM_PARTS_ASSET = DIRECT_ROOT + "android-ggm-parts.bin";
     static final String SCRIPTS_ASSET = DIRECT_ROOT + "android-scripts.txt";
     static final String MARKER_ENTRY = "opends-direct-obb.marker";
-    static final String MARKER_VALUE = "OPENDS_DIRECT_OBB_V3";
+    static final String MARKER_VALUE = "OPENDS_DIRECT_OBB_V4";
 
     private static final String[] ASSET_FILES = {
         "level0", "level1", "level2", "level3", "level4",
@@ -357,51 +357,55 @@ final class DirectSteamObbConverter implements LauncherPreparedSteamImport.Gener
         int srcFaceStride = (faces > 1) ? (srcPixels.length / faces) : srcPixels.length;
         int mipCount = 0;
         int bcnCheck = 0;
-        int rgbaFaceSize = 0;
+        int astcFaceSize = 0;
         for (int m = 0; m < origMips; m++) {
             int mw = Math.max(1, width >> m);
             int mh = Math.max(1, height >> m);
             int mb = ((mw + 3) >> 2) * ((mh + 3) >> 2) * bsz;
             if (bcnCheck + mb > srcFaceStride) break;
             bcnCheck += mb;
-            rgbaFaceSize += mw * mh * 4;
+            astcFaceSize += ((mw + 3) >> 2) * ((mh + 3) >> 2) * 16;
             mipCount++;
         }
         if (mipCount == 0) {
             mipCount = 1;
-            rgbaFaceSize = width * height * 4;
+            astcFaceSize = ((width + 3) >> 2) * ((height + 3) >> 2) * 16;
         }
 
-        byte[] rgbaAll = new byte[rgbaFaceSize * faces];
+        byte[] astcAll = new byte[astcFaceSize * faces];
         for (int f = 0; f < faces; f++) {
             int fSrc = f * srcFaceStride;
-            int fDst = f * rgbaFaceSize;
+            int fDst = f * astcFaceSize;
             for (int m = 0; m < mipCount; m++) {
                 int mw = Math.max(1, width >> m);
                 int mh = Math.max(1, height >> m);
                 int mb = ((mw + 3) >> 2) * ((mh + 3) >> 2) * bsz;
-                int mr = mw * mh * 4;
+                int ma = ((mw + 3) >> 2) * ((mh + 3) >> 2) * 16;
                 byte[] mipSrc = (fSrc == 0 && mb == srcPixels.length)
                         ? srcPixels
                         : Arrays.copyOfRange(srcPixels, fSrc, Math.min(srcPixels.length, fSrc + mb));
                 byte[] decoded = DirectBcnDecoder.decode(mipSrc, mw, mh, fmt);
-                System.arraycopy(decoded, 0, rgbaAll, fDst, mr);
+                byte[] astcMip = new byte[ma];
+                if (dev.opends.OpenDsNative.encodeAstc4x4(decoded, mw, mh, astcMip) != 0) {
+                    throw new IOException("ASTC 4x4 encode failed for " + mw + "x" + mh);
+                }
+                System.arraycopy(astcMip, 0, astcAll, fDst, ma);
                 fSrc += mb;
-                fDst += mr;
+                fDst += ma;
             }
         }
 
         int trailingLen = raw.length - trailingOff;
-        int newLen = imageDataOff + 4 + rgbaAll.length + 16 + trailingLen;
+        int newLen = imageDataOff + 4 + astcAll.length + 16 + trailingLen;
         byte[] out = new byte[newLen];
         System.arraycopy(raw, 0, out, 0, imageDataOff);
         ByteBuffer ob = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN);
-        ob.putInt(fieldsOff + 8, rgbaAll.length); // m_CompleteImageSize
-        ob.putInt(fieldsOff + 16, 4);             // m_TextureFormat = RGBA32
-        ob.putInt(fieldsOff + 20, mipCount);      // preserve full mipmap chain
-        ob.putInt(imageDataOff, rgbaAll.length);  // image data length
-        System.arraycopy(rgbaAll, 0, out, imageDataOff + 4, rgbaAll.length);
-        int newStreamPos = imageDataOff + 4 + rgbaAll.length;
+        ob.putInt(fieldsOff + 8, astcAll.length);  // m_CompleteImageSize
+        ob.putInt(fieldsOff + 16, 48);             // m_TextureFormat = ASTC_4x4 (4x smaller VRAM & OBB!)
+        ob.putInt(fieldsOff + 20, mipCount);       // preserve full mipmap chain
+        ob.putInt(imageDataOff, astcAll.length);   // image data length
+        System.arraycopy(astcAll, 0, out, imageDataOff + 4, astcAll.length);
+        int newStreamPos = imageDataOff + 4 + astcAll.length;
         ob.putLong(newStreamPos, 0L);
         ob.putInt(newStreamPos + 8, 0);
         ob.putInt(newStreamPos + 12, 0);

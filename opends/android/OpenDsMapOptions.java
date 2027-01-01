@@ -7,7 +7,8 @@ import android.content.SharedPreferences;
 final class OpenDsMapOptions {
     private OpenDsMapOptions(){}
     static void load(OpenDsRoute r,SharedPreferences p) {
-        r.profile=Math.min(3,Math.max(0,p.getInt("mapProfile",0)));
+        int defaultProfile = OpenDsDisplayFinder.isAnbernicRgDs() ? 2 : 0; // Eco 60 on RK3568 RG DS, Quality on Duo/Thor
+        r.profile=Math.min(3,Math.max(0,p.getInt("mapProfile",defaultProfile)));
         if (!p.getBoolean("mapNorthUpV2", false)) {
             r.northUp = true;
             p.edit().putBoolean("mapNorthUp", true).putBoolean("mapNorthUpV2", true).apply();

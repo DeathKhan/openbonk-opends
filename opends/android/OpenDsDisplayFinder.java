@@ -3,17 +3,32 @@ package dev.opends;
 
 import android.content.Context;
 import android.hardware.display.DisplayManager;
+import android.os.Build;
 import android.view.Display;
+import java.util.Locale;
 
 /**
  * Finds the built-in secondary touchscreen on dual-screen Android handhelds
- * (Retroid Pocket Duo Lite Plus, AYN Thor, and generic presentation panels).
+ * (Retroid Pocket Duo Lite Plus, AYN Thor, Anbernic RG DS, and generic presentation panels).
  */
 public final class OpenDsDisplayFinder {
     // android.view.Display.FLAG_TRUSTED (hidden API constant)
     public static final int FLAG_TRUSTED = 1 << 7;
 
     private OpenDsDisplayFinder() {}
+
+    /** True on Anbernic RG DS / RK3568 dual-screen Android handhelds (stock Android 14 or GammaOS). */
+    public static boolean isAnbernicRgDs() {
+        String fingerprint = (
+            safe(Build.MANUFACTURER) + " " + safe(Build.BRAND) + " " +
+            safe(Build.MODEL) + " " + safe(Build.DEVICE) + " " +
+            safe(Build.PRODUCT) + " " + safe(Build.HARDWARE) + " " + safe(Build.BOARD)
+        ).toLowerCase(Locale.ROOT);
+        if (fingerprint.contains("rg ds") || fingerprint.contains("rg_ds") || fingerprint.contains("rgds")) return true;
+        return fingerprint.contains("anbernic") && fingerprint.contains("rk3568");
+    }
+
+    private static String safe(String s) { return s == null ? "" : s; }
 
     public static boolean isRetroidDuoPanel(int displayId, String name, int flags) {
         int required = FLAG_TRUSTED | Display.FLAG_PRESENTATION;
@@ -63,8 +78,10 @@ public final class OpenDsDisplayFinder {
                 if (score > 0 && selection.equals(d.getName())) return d;
                 continue;
             }
-            // Generic presentations may be projectors or remote cast targets. Require opt-in.
-            if (score > 50 && score > bestScore) {
+            // Generic presentations may be projectors or remote cast targets. Require opt-in
+            // unless we know this device is a built-in dual-screen handheld like Anbernic RG DS.
+            int minAutoScore = isAnbernicRgDs() ? 50 : 51;
+            if (score >= minAutoScore && score > bestScore) {
                 bestScore = score;
                 best = d;
             }
